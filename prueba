@@ -1364,21 +1364,23 @@ Cheats:Dropdown({ Title = "TARGET PARTE", Values = {"Cabeza","Torso","Cuerpo Com
 Cheats:Toggle({ Title = "AUTO SACAR ARMA", Value = false, Callback = function(v) autoSacarArmaEnabled = v end })
 
 -- ============================================================
--- MATRIX HUB // MACRO SLOT 2 + DOBLE TOQUE (CHEATS)
--- Con la opción activa, cualquier toque/click en pantalla:
---   1) Equipa slot 2 (pistola)
---   2) Simula 2 toques en el punto donde picaste
---   3) Guarda (desequipa) el slot 2
+-- MATRIX HUB // MACRO GUN (móvil)
+-- No usa la tecla "2". Equipa la pistola con EquipTool.
+-- Con la opción activa, cualquier toque en pantalla:
+--   1) Equipa la pistola (slot 2 del inventario)
+--   2) Simula 2 toques táctiles en el punto donde picaste
+--   3) Guarda (desequipa) el arma
 -- ============================================================
 do
     local UIS = game:GetService("UserInputService")
     local VIM = game:GetService("VirtualInputManager")
-    local MACRO_ENABLED = false
-    local MACRO_BUSY = false
-    local MACRO_DELAY_BETWEEN_TAPS = 0.04
-    local MACRO_HOLD = 0.02
-    local MACRO_COOLDOWN = 0.12
-    local lastMacroAt = 0
+    local MACRO_GUN_ENABLED = false
+    local MACRO_GUN_BUSY = false
+    local MACRO_GUN_DELAY = 0.04
+    local MACRO_GUN_HOLD = 0.03
+    local MACRO_GUN_COOLDOWN = 0.15
+    local lastMacroGunAt = 0
+    local touchIdCounter = 9000
 
     local function isPistolTool(tool)
         if not tool or not tool:IsA("Tool") then return false end
@@ -1386,10 +1388,19 @@ do
             local ok, result = pcall(esPistola, tool)
             if ok then return result == true end
         end
+        -- Detección por nombre / hijos típicos de armas (móvil)
+        local name = string.lower(tool.Name)
+        if string.find(name, "gun", 1, true)
+            or string.find(name, "pistol", 1, true)
+            or string.find(name, "rifle", 1, true)
+            or string.find(name, "weapon", 1, true) then
+            return true
+        end
         return tool:FindFirstChild("showBeam") ~= nil
+            or tool:FindFirstChild("Handle") ~= nil and tool:FindFirstChild("Ammo") ~= nil
     end
 
-    local function findSlot2Pistol()
+    local function findGun()
         local character = LocalPlayer.Character
         if character then
             for _, item in ipairs(character:GetChildren()) do
@@ -1405,48 +1416,83 @@ do
         return nil, false
     end
 
-    local function equipSlot2()
+    local function equipGun()
         local character = LocalPlayer.Character
         local humanoid = character and character:FindFirstChildOfClass("Humanoid")
         if not humanoid then return false end
-        local pistol, alreadyEquipped = findSlot2Pistol()
-        if not pistol then return false end
+        local gun, alreadyEquipped = findGun()
+        if not gun then return false end
         if not alreadyEquipped then
-            pcall(function() humanoid:EquipTool(pistol) end)
-            task.wait(0.05)
+            pcall(function()
+                humanoid:UnequipTools()
+            end)
+            task.wait(0.03)
+            pcall(function()
+                humanoid:EquipTool(gun)
+            end)
+            task.wait(0.06)
         end
         return true
     end
 
-    local function saveSlot2()
+    local function saveGun()
         local character = LocalPlayer.Character
         local humanoid = character and character:FindFirstChildOfClass("Humanoid")
         if not humanoid then return end
         pcall(function() humanoid:UnequipTools() end)
     end
 
-    local function simulateTap(x, y)
-        local ok = pcall(function()
+    -- Toque táctil (móvil). Fallback a mouse si el ejecutor no expone touch.
+    local function simulateMobileTap(x, y)
+        touchIdCounter += 1
+        local touchId = touchIdCounter
+
+        -- 1) API táctil de VirtualInputManager (varios ejecutores móviles)
+        local okTouch = pcall(function()
+            -- state: 0 = Begin, 1 = Change, 2 = End  (variante común)
+            VIM:SendTouchEvent(touchId, 0, x, y)
+            task.wait(MACRO_GUN_HOLD)
+            VIM:SendTouchEvent(touchId, 2, x, y)
+        end)
+        if okTouch then return true end
+
+        okTouch = pcall(function()
+            -- Otra firma vista en ejecutores: (touchId, isBegin, x, y)
+            VIM:SendTouchEvent(touchId, true, x, y)
+            task.wait(MACRO_GUN_HOLD)
+            VIM:SendTouchEvent(touchId, false, x, y)
+        end)
+        if okTouch then return true end
+
+        -- 2) Mouse emulado (muchos ejecutores Android mapean esto a toque)
+        local okMouse = pcall(function()
             VIM:SendMouseButtonEvent(x, y, 0, true, game, 1)
-            task.wait(MACRO_HOLD)
+            task.wait(MACRO_GUN_HOLD)
             VIM:SendMouseButtonEvent(x, y, 0, false, game, 1)
         end)
-        if ok then return end
-        if type(mouse1press) == "function" and type(mouse1release) == "function" then
-            pcall(mouse1press)
-            task.wait(MACRO_HOLD)
-            pcall(mouse1release)
-            return
-        end
+        if okMouse then return true end
+
+        -- 3) APIs del ejecutor
         if type(mouse1click) == "function" then
             pcall(mouse1click)
+            return true
         end
+        if type(mouse1press) == "function" and type(mouse1release) == "function" then
+            pcall(mouse1press)
+            task.wait(MACRO_GUN_HOLD)
+            pcall(mouse1release)
+            return true
+        end
+        return false
     end
 
     local function isHubUiAt(x, y)
         local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
         if not playerGui then return false end
-        local objects = playerGui:GetGuiObjectsAtPosition(x, y)
+        local ok, objects = pcall(function()
+            return playerGui:GetGuiObjectsAtPosition(x, y)
+        end)
+        if not ok or type(objects) ~= "table" then return false end
         for _, gui in ipairs(objects) do
             local root = gui:FindFirstAncestorOfClass("ScreenGui")
             if root then
@@ -1461,29 +1507,33 @@ do
         return false
     end
 
-    local function runMacroAt(screenX, screenY)
-        if MACRO_BUSY then return end
+    local function runMacroGun(screenX, screenY)
+        if MACRO_GUN_BUSY then return end
         local now = os.clock()
-        if now - lastMacroAt < MACRO_COOLDOWN then return end
-        lastMacroAt = now
-        MACRO_BUSY = true
+        if now - lastMacroGunAt < MACRO_GUN_COOLDOWN then return end
+        lastMacroGunAt = now
+        MACRO_GUN_BUSY = true
 
         task.spawn(function()
-            if not equipSlot2() then
-                MACRO_BUSY = false
+            if not equipGun() then
+                MACRO_GUN_BUSY = false
                 return
             end
-            simulateTap(screenX, screenY)
-            task.wait(MACRO_DELAY_BETWEEN_TAPS)
-            simulateTap(screenX, screenY)
-            task.wait(0.03)
-            saveSlot2()
-            MACRO_BUSY = false
+
+            -- Dos toques táctiles en el mismo punto donde el usuario picó
+            simulateMobileTap(screenX, screenY)
+            task.wait(MACRO_GUN_DELAY)
+            simulateMobileTap(screenX, screenY)
+
+            task.wait(0.04)
+            saveGun()
+            MACRO_GUN_BUSY = false
         end)
     end
 
+    -- Solo Touch en móvil; también MouseButton1 por si el ejecutor reporta click
     UIS.InputBegan:Connect(function(input, gameProcessed)
-        if not MACRO_ENABLED then return end
+        if not MACRO_GUN_ENABLED then return end
         if UIS:GetFocusedTextBox() then return end
 
         local isTouch = input.UserInputType == Enum.UserInputType.Touch
@@ -1493,22 +1543,22 @@ do
         local pos = input.Position
         if isHubUiAt(pos.X, pos.Y) then return end
 
-        runMacroAt(pos.X, pos.Y)
+        runMacroGun(pos.X, pos.Y)
     end)
 
-    Cheats:Section({ Title = "MACRO // SLOT 2 + DOBLE TOQUE", Icon = "mouse-pointer-click", Opened = true })
+    Cheats:Section({ Title = "MACRO GUN", Icon = "crosshair", Opened = true })
     Cheats:Paragraph({
-        Title = "CÓMO FUNCIONA",
-        Desc = "Con la macro activa, toca en cualquier parte de la pantalla.\n1) Equipa slot 2\n2) Hace 2 toques en ese punto\n3) Guarda el arma automáticamente"
+        Title = "SOLO MÓVIL / TOQUE",
+        Desc = "No usa la tecla 2. Equipa la pistola del inventario, hace 2 toques donde picaste y la guarda.\nActívala y toca cualquier parte de la pantalla."
     })
     Cheats:Toggle({
-        Title = "MACRO SLOT 2 (PANTALLA COMPLETA)",
+        Title = "MACRO GUN",
         Icon = "zap",
         Value = false,
         Callback = function(v)
-            MACRO_ENABLED = v == true
-            if not MACRO_ENABLED then
-                MACRO_BUSY = false
+            MACRO_GUN_ENABLED = v == true
+            if not MACRO_GUN_ENABLED then
+                MACRO_GUN_BUSY = false
             end
             if type(PlayMatrixUISound) == "function" then
                 pcall(PlayMatrixUISound, "Toggle")
@@ -1521,7 +1571,7 @@ do
         Step = 5,
         Value = { Min = 20, Max = 120, Default = 40 },
         Callback = function(v)
-            MACRO_DELAY_BETWEEN_TAPS = math.clamp((tonumber(v) or 40) / 1000, 0.02, 0.12)
+            MACRO_GUN_DELAY = math.clamp((tonumber(v) or 40) / 1000, 0.02, 0.12)
         end
     })
 end
