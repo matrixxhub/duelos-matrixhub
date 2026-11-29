@@ -5303,7 +5303,7 @@ end -- FIN DEL ÁMBITO FAKE AVATAR
 
 do -- MATRIXHUB_KORBLOX_VISUAL // COSMÉTICO LOCAL
     local KorbloxEnabled = false
-    local savedLimbModifiers = setmetatable({}, { __mode = "k" })
+    local savedLimbTransparency = setmetatable({}, { __mode = "k" })
     local assetName = "MATRIXHUB_KORBLOX_RIGHT_LEG"
 
     local function restoreKorblox()
@@ -5312,11 +5312,11 @@ do -- MATRIXHUB_KORBLOX_VISUAL // COSMÉTICO LOCAL
             local oldAsset = character:FindFirstChild(assetName)
             if oldAsset then oldAsset:Destroy() end
         end
-        for limb, original in pairs(savedLimbModifiers) do
+        for limb, original in pairs(savedLimbTransparency) do
             if limb and limb.Parent then
-                pcall(function() limb.LocalTransparencyModifier = original end)
+                pcall(function() limb.Transparency = original end)
             end
-            savedLimbModifiers[limb] = nil
+            savedLimbTransparency[limb] = nil
         end
     end
 
@@ -5335,10 +5335,10 @@ do -- MATRIXHUB_KORBLOX_VISUAL // COSMÉTICO LOCAL
         for _, partName in ipairs({"RightUpperLeg", "RightLowerLeg", "RightFoot"}) do
             local limb = character:FindFirstChild(partName)
             if limb and limb:IsA("BasePart") then
-                if savedLimbModifiers[limb] == nil then
-                    savedLimbModifiers[limb] = limb.LocalTransparencyModifier
+                if savedLimbTransparency[limb] == nil then
+                    savedLimbTransparency[limb] = limb.Transparency
                 end
-                limb.LocalTransparencyModifier = 1
+                limb.Transparency = 1
             end
         end
 
