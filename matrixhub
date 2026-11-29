@@ -2162,6 +2162,915 @@ AutoKills:Toggle({
     end
 })
 
+
+-- ============================================================
+-- MATRIX HUB // KILL ALL (independiente)
+-- Usa la misma lógica de enemigos/partida (esEnemigoValido / IsInMatchStrict)
+-- ============================================================
+do
+    local ConnectionManager = {}
+    ConnectionManager.__index = ConnectionManager
+    function ConnectionManager.new()
+        return setmetatable({ list = {} }, ConnectionManager)
+    end
+    function ConnectionManager:Add(conn)
+        if conn then
+            self.list[#self.list + 1] = conn
+        end
+        return conn
+    end
+    function ConnectionManager:Cleanup()
+        for i = #self.list, 1, -1 do
+            local c = self.list[i]
+            self.list[i] = nil
+            if c then
+                pcall(function()
+                    if c.Connected ~= false then
+                        c:Disconnect()
+                    end
+                end)
+            end
+        end
+    end
+
+    local KILLALL_MOVE_SPEED               = 30
+    local KILLALL_APPROACH_DISTANCE        = 2.0
+    local KILLALL_APPROACH_TOLERANCE       = 0.35
+    local KILLALL_SWING_INTERVAL           = 0.3
+    local KILLALL_SAFE_GROUND_THRESHOLD    = 3
+    local KILLALL_STICK_MAX_TIME           = 1.8
+    local KILLALL_STICK_MAX_DISTANCE       = 20
+    local KILLALL_VOID_PROTECTION          = 15
+    local KILLALL_HEALTH_STALL_TIME        = 1.2
+    local KILLALL_TARGET_GRACE_TIME        = 1.2
+    local KILLALL_PITCH_DEGREES            = 90
+    local KILLALL_HEIGHT_OFFSET            = 1.9
+    local KILLALL_HIDE_DEPTH               = 4
+    local KILLALL_HIDE_DURATION            = 0.5
+    local KILLALL_KNIFE_RANGE_Y            = 6
+    local KILLALL_PREDICTION_TIME          = 0.08
+
+    local KILLALL_JITTER_AMPLITUDE         = 0.8
+    local KILLALL_JITTER_SWITCH_MIN        = 0.05
+    local KILLALL_JITTER_SWITCH_MAX        = 0.12
+    local KILLALL_JITTER_LERP_SPEED        = 25
+
+    local KILLALL_UNDERGROUND_DEPTH        = 2.5
+    local KILLALL_UNDERGROUND_TOLERANCE    = 1.5
+
+    local KILLALL_TRIGGER_RADIUS           = 5.0
+    local KILLALL_VALIDATION_TOLERANCE     = 1.0
+    local KILLALL_VALIDATION_FRAMES        = 3
+
+    local KILLALL_MAX_TARGET_DISTANCE      = 400
+    local KILLALL_CROSSHAIR_PRIORITY       = false
+    local KILLALL_REQUIRE_KNIFE            = true
+    local KILLALL_INSTANT_MODE             = false
+
+    local KillAll = {}
+    KillAll.__index = KillAll
+
+    function KillAll.new()
+        return setmetatable({
+            running = false,
+            connections = ConnectionManager.new(),
+            savedCollisions = {},
+            swingAccumulator = 0,
+            safePosition = nil,
+            sticking = false,
+            stickingStartTime = 0,
+            lastEnemyHealth = nil,
+            lastHealthChangeTime = 0,
+            lastTargetSeenTime = 0,
+            currentTarget = nil,
+            lockedTargetPlayer = nil,
+            lastStickTarget = nil,
+            lastStickTargetHum = nil,
+            hiding = false,
+            hidingUntil = 0,
+            targetFloor = nil,
+            targetFloorY = nil,
+            lastFloorTarget = nil,
+            inKnifeRangeNow = false,
+            forceDescent = false,
+            jitterSide = 1,
+            jitterCurrent = 0,
+            jitterNextSwitch = 0,
+            lastSetCFrame = nil,
+            validFrames = 0,
+            killActivated = false,
+            crossRoot = nil,
+            equipAt = 0,
+        }, KillAll)
+    end
+
+    function KillAll:DisableCollisions()
+        local char = player.Character
+        if not char then return end
+        for _, part in ipairs(char:GetDescendants()) do
+            if part:IsA("BasePart") and part.CanCollide then
+                if self.savedCollisions[part] == nil then
+                    self.savedCollisions[part] = part.CanCollide
+                end
+                part.CanCollide = false
+            end
+        end
+    end
+
+    function KillAll:RestoreCollisions()
+        for part, value in pairs(self.savedCollisions) do
+            if part.Parent then
+                pcall(function() part.CanCollide = value end)
+            end
+        end
+        table.clear(self.savedCollisions)
+    end
+
+    function KillAll:GetRoot(p)
+        local char = p and p.Character
+        if not char then return nil end
+        local root = char:FindFirstChild("HumanoidRootPart")
+        if root and root:IsA("BasePart") then return root end
+        return nil
+    end
+
+    function KillAll:GetHumanoid(p)
+        local char = p and p.Character
+        return char and char:FindFirstChildOfClass("Humanoid") or nil
+    end
+
+    function KillAll:GetFloorY(targetRoot)
+        local hum = targetRoot.Parent and targetRoot.Parent:FindFirstChildOfClass("Humanoid")
+        local hip = hum and tonumber(hum.HipHeight) or 2
+        return targetRoot.Position.Y - hip - targetRoot.Size.Y / 2
+    end
+
+    function KillAll:GetPlatformFloorY(targetRoot)
+        if not targetRoot then return nil end
+        if self.lastFloorTarget == targetRoot and self.targetFloorY then
+            return self.targetFloorY
+        end
+        local params = RaycastParams.new()
+        params.FilterType = Enum.RaycastFilterType.Exclude
+        params.FilterDescendantsInstances = { player.Character, targetRoot.Parent }
+        local origin = targetRoot.Position + Vector3.new(0, 3, 0)
+        local result = workspace:Raycast(origin, Vector3.new(0, -500, 0), params)
+        if result then
+            self.targetFloorY = result.Position.Y
+            self.lastFloorTarget = targetRoot
+            return self.targetFloorY
+        end
+        self.targetFloorY = self:GetFloorY(targetRoot)
+        self.lastFloorTarget = targetRoot
+        return self.targetFloorY
+    end
+
+    function KillAll:IsInKnifeRange(myRoot, targetRoot)
+        if not myRoot or not targetRoot then return false end
+        local delta = targetRoot.Position - myRoot.Position
+        local horizontal = Vector3.new(delta.X, 0, delta.Z).Magnitude
+        local vertical = math.abs(delta.Y)
+        return horizontal <= (KILLALL_APPROACH_DISTANCE + KILLALL_APPROACH_TOLERANCE) and vertical <= KILLALL_KNIFE_RANGE_Y
+    end
+
+    function KillAll:IsLockedTargetValid()
+        local lp = self.lockedTargetPlayer
+        if not lp then return false end
+        if not lp.Parent then return false end
+        if not esEnemigoValido(lp) then return false end
+        local char = lp.Character
+        if not char then return false end
+        local root = char:FindFirstChild("HumanoidRootPart")
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if not root or not hum then return false end
+        if hum.Health <= 0 then return false end
+        return root
+    end
+
+    function KillAll:GetPredictedPos(targetRoot)
+        local vel = Vector3.zero
+        if targetRoot:IsA("BasePart") then
+            vel = targetRoot.AssemblyLinearVelocity
+        end
+        vel = Vector3.new(vel.X, 0, vel.Z)
+        return targetRoot.Position + vel * KILLALL_PREDICTION_TIME
+    end
+
+    function KillAll:GetClosestEnemy()
+        local myRoot = self:GetRoot(player)
+        if not myRoot then return nil end
+
+        local lockedRoot = self:IsLockedTargetValid()
+        if lockedRoot then
+            if (lockedRoot.Position - myRoot.Position).Magnitude <= KILLALL_MAX_TARGET_DISTANCE then
+                return lockedRoot
+            end
+            self.lockedTargetPlayer = nil
+        end
+
+        self.lockedTargetPlayer = nil
+        self.currentTarget = nil
+        self.crossRoot = nil
+
+        local cam = workspace.CurrentCamera
+        local center = cam and Vector2.new(cam.ViewportSize.X / 2, cam.ViewportSize.Y / 2) or Vector2.zero
+
+        local best, bestDist, bestPlayer = nil, nil, nil
+        local bestScreen, bestScreenPlayer = nil, nil
+
+        for _, other in ipairs(Players:GetPlayers()) do
+            if other ~= player and esEnemigoValido(other) then
+                local hum = self:GetHumanoid(other)
+                local root = self:GetRoot(other)
+                if root and hum and hum.Health > 0 then
+                    local dist = (root.Position - myRoot.Position).Magnitude
+                    if dist <= KILLALL_MAX_TARGET_DISTANCE then
+                        if not bestDist or dist < bestDist then
+                            best, bestDist, bestPlayer = root, dist, other
+                        end
+                        if KILLALL_CROSSHAIR_PRIORITY and cam then
+                            local head = root.Parent and root.Parent:FindFirstChild("Head")
+                            local probe = head and head.Position or root.Position
+                            local sp, onScreen = cam:WorldToViewportPoint(probe)
+                            if onScreen then
+                                local d2 = (Vector2.new(sp.X, sp.Y) - center).Magnitude
+                                if not bestScreen or d2 < bestScreen then
+                                    bestScreen = d2
+                                    bestScreenPlayer = other
+                                    self.crossRoot = root
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+
+        if KILLALL_CROSSHAIR_PRIORITY and bestScreenPlayer and self.crossRoot then
+            self.lockedTargetPlayer = bestScreenPlayer
+            return self.crossRoot
+        end
+
+        if bestPlayer then
+            self.lockedTargetPlayer = bestPlayer
+        end
+
+        return best
+    end
+
+    function KillAll:IsInMatch()
+        return IsInMatchStrict()
+    end
+
+    function KillAll:ResetState()
+        self.sticking = false
+        self.stickingStartTime = 0
+        self.lastEnemyHealth = nil
+        self.lastHealthChangeTime = 0
+        self.targetFloor = nil
+        self.inKnifeRangeNow = false
+        self.forceDescent = false
+        self.jitterSide = 1
+        self.jitterCurrent = 0
+        self.jitterNextSwitch = 0
+        self.lastSetCFrame = nil
+        self.validFrames = 0
+        self.killActivated = false
+        self:RestoreCollisions()
+        local hum = self:GetHumanoid(player)
+        if hum and hum.PlatformStand then
+            pcall(function() hum.PlatformStand = false end)
+        end
+    end
+
+    function KillAll:ReturnToSafePosition(myRoot)
+        if not self.safePosition or not myRoot then return end
+        local currentY = myRoot.Position.Y
+        if currentY < (self.safePosition.Y - KILLALL_SAFE_GROUND_THRESHOLD) then
+            pcall(function()
+                myRoot.CFrame = CFrame.new(self.safePosition)
+                myRoot.AssemblyLinearVelocity  = Vector3.zero
+                myRoot.AssemblyAngularVelocity = Vector3.zero
+            end)
+        end
+    end
+
+    function KillAll:ForceReturnToSafe(myRoot)
+        if not self.safePosition or not myRoot then return end
+        pcall(function()
+            myRoot.CFrame = CFrame.new(self.safePosition)
+            myRoot.AssemblyLinearVelocity  = Vector3.zero
+            myRoot.AssemblyAngularVelocity = Vector3.zero
+        end)
+    end
+
+    function KillAll:IsFallingIntoVoid(myRoot)
+        if not self.safePosition or not myRoot then return false end
+        return myRoot.Position.Y < (self.safePosition.Y - KILLALL_VOID_PROTECTION)
+    end
+
+    function KillAll:HideBelowMap()
+        local myRoot = self:GetRoot(player)
+        if not myRoot then return end
+        local baseY = self.safePosition and self.safePosition.Y or myRoot.Position.Y
+        local hideY = baseY - KILLALL_HIDE_DEPTH
+        local currentX, currentZ = myRoot.Position.X, myRoot.Position.Z
+        pcall(function()
+            myRoot.CFrame = CFrame.new(currentX, hideY, currentZ)
+            myRoot.AssemblyLinearVelocity  = Vector3.zero
+            myRoot.AssemblyAngularVelocity = Vector3.zero
+        end)
+        self.hiding = true
+        self.hidingUntil = os.clock() + KILLALL_HIDE_DURATION
+    end
+
+    function KillAll:IsKnife(tool)
+        if not (tool and tool:IsA("Tool")) then return false end
+        if tool:FindFirstChild("fire") or tool:FindFirstChild("showBeam") then return false end
+        return tool:FindFirstChild("Slash") ~= nil or tool:FindFirstChild("SlashStart") ~= nil
+    end
+
+    function KillAll:FindKnife()
+        local char = player.Character
+        if char then
+            for _, child in ipairs(char:GetChildren()) do
+                if self:IsKnife(child) then return child, true end
+            end
+        end
+        local backpack = player:FindFirstChildOfClass("Backpack")
+        if backpack then
+            for _, child in ipairs(backpack:GetChildren()) do
+                if self:IsKnife(child) then return child, false end
+            end
+        end
+        return nil, false
+    end
+
+    function KillAll:EquipKnife()
+        local tool, equipped = self:FindKnife()
+        if not tool or equipped then return tool, equipped end
+        local hum = self:GetHumanoid(player)
+        if not hum then return tool, equipped end
+        pcall(function() hum:EquipTool(tool) end)
+        self.equipAt = os.clock() + 0.3
+        return tool, true
+    end
+
+    function KillAll:SwingKnife(dt)
+        if os.clock() < (self.equipAt or 0) then return end
+
+        self.swingAccumulator = self.swingAccumulator + dt
+        if self.swingAccumulator < KILLALL_SWING_INTERVAL then return end
+        self.swingAccumulator = 0
+
+        local tool, equipped = self:FindKnife()
+        if not tool then return end
+
+        if not equipped then
+            self:EquipKnife()
+            return
+        end
+
+        pcall(function() tool:Activate() end)
+        task.delay(0.06, function()
+            pcall(function() if tool.Parent == player.Character then tool:Deactivate() end end)
+        end)
+    end
+
+    function KillAll:UpdateJitter(dt)
+        local now = os.clock()
+        if now >= self.jitterNextSwitch then
+            self.jitterSide = (math.random() < 0.5) and 1 or -1
+            self.jitterNextSwitch = now + KILLALL_JITTER_SWITCH_MIN + math.random() * (KILLALL_JITTER_SWITCH_MAX - KILLALL_JITTER_SWITCH_MIN)
+        end
+        local targetOffset = self.jitterSide * KILLALL_JITTER_AMPLITUDE
+        self.jitterCurrent = self.jitterCurrent + (targetOffset - self.jitterCurrent) * math.clamp(dt * KILLALL_JITTER_LERP_SPEED, 0, 1)
+    end
+
+    function KillAll:CheckServerValidation(myRoot)
+        if self.killActivated then return true end
+        if not self.lastSetCFrame then return false end
+        local desiredPos = self.lastSetCFrame.Position
+        local actualPos = myRoot.Position
+        local diff = (actualPos - desiredPos).Magnitude
+
+        if diff <= KILLALL_VALIDATION_TOLERANCE then
+            self.validFrames = self.validFrames + 1
+            if self.validFrames >= KILLALL_VALIDATION_FRAMES then
+                self.killActivated = true
+                self.swingAccumulator = KILLALL_SWING_INTERVAL
+                return true
+            end
+        else
+            self.validFrames = 0
+        end
+        return false
+    end
+
+    function KillAll:ForceUnderground(myRoot, targetRoot)
+        if not myRoot or not targetRoot then return end
+        local floorY = self:GetPlatformFloorY(targetRoot)
+        if not floorY then return end
+        local targetY = floorY - KILLALL_UNDERGROUND_DEPTH
+        if myRoot.Position.Y > targetY + KILLALL_UNDERGROUND_TOLERANCE then
+            pcall(function()
+                myRoot.CFrame = CFrame.new(myRoot.Position.X, targetY, myRoot.Position.Z)
+                myRoot.AssemblyLinearVelocity  = Vector3.zero
+                myRoot.AssemblyAngularVelocity = Vector3.zero
+            end)
+        end
+    end
+
+    function KillAll:ApproachTarget(myRoot, targetRoot, dt)
+        dt = dt or 0
+        local myPos = myRoot.Position
+        local targetPos = targetRoot.Position
+
+        local deltaXZ = Vector3.new(targetPos.X - myPos.X, 0, targetPos.Z - myPos.Z)
+        local hDist = deltaXZ.Magnitude
+
+        if hDist <= KILLALL_TRIGGER_RADIUS or KILLALL_INSTANT_MODE then
+            if not self.sticking then
+                local dir = Vector3.new(myPos.X - targetPos.X, 0, myPos.Z - targetPos.Z)
+                if dir.Magnitude < 0.05 then
+                    dir = Vector3.new(0, 0, 1)
+                else
+                    dir = dir.Unit
+                end
+
+                local baseY = myPos.Y
+                if KILLALL_INSTANT_MODE then
+                    local floorY = self:GetPlatformFloorY(targetRoot)
+                    if floorY then baseY = floorY - KILLALL_HEIGHT_OFFSET end
+                end
+
+                local placePos = Vector3.new(targetPos.X + dir.X * KILLALL_APPROACH_DISTANCE, baseY, targetPos.Z + dir.Z * KILLALL_APPROACH_DISTANCE)
+                local lookTarget = Vector3.new(targetPos.X, baseY, targetPos.Z)
+                local targetCF = CFrame.lookAt(placePos, lookTarget)
+
+                if KILLALL_INSTANT_MODE then
+                    if (myPos - placePos).Magnitude > 3 then
+                        self.lastSetCFrame = targetCF
+                        pcall(function()
+                            myRoot.CFrame = targetCF
+                            myRoot.AssemblyLinearVelocity = Vector3.zero
+                            myRoot.AssemblyAngularVelocity = Vector3.zero
+                        end)
+                    end
+                else
+                    self.lastSetCFrame = targetCF
+                    pcall(function()
+                        myRoot.CFrame = targetCF
+                        myRoot.AssemblyLinearVelocity = Vector3.zero
+                        myRoot.AssemblyAngularVelocity = Vector3.zero
+                    end)
+                end
+
+                if KILLALL_INSTANT_MODE or self:CheckServerValidation(myRoot) then
+                    self.sticking = true
+                    self.stickingStartTime = os.clock()
+                    self.lastStickTarget = targetRoot
+                    self.targetFloor = nil
+                    self.forceDescent = true
+                    local hum = self:GetHumanoid(targetRoot.Parent)
+                    self.lastEnemyHealth = hum and hum.Health or nil
+                    self.lastHealthChangeTime = os.clock()
+                    self.lastStickTargetHum = hum
+                    self.jitterCurrent = 0
+                    if KILLALL_INSTANT_MODE then
+                        self.killActivated = true
+                        self.swingAccumulator = KILLALL_SWING_INTERVAL
+                    end
+                end
+            end
+            return
+        end
+
+        self.lastSetCFrame = nil
+        self.validFrames = 0
+
+        local dir = deltaXZ.Unit
+        local perp = Vector3.new(-dir.Z, 0, dir.X)
+
+        self:UpdateJitter(dt)
+
+        local step = KILLALL_MOVE_SPEED * dt
+        local travel = math.min(step, math.max(0, hDist - KILLALL_TRIGGER_RADIUS))
+
+        local maxJitterByDistance = math.sqrt(math.max(0, travel * (2 * hDist - travel))) * 0.85
+        local jitterFactor = math.clamp((hDist - KILLALL_TRIGGER_RADIUS) / 8, 0, 1)
+        local desiredJitter = self.jitterCurrent * jitterFactor
+        local actualJitter = math.clamp(desiredJitter, -maxJitterByDistance, maxJitterByDistance)
+
+        local baseX = myPos.X + dir.X * travel
+        local baseZ = myPos.Z + dir.Z * travel
+        local newX = baseX + perp.X * actualJitter
+        local newZ = baseZ + perp.Z * actualJitter
+
+        local floorY = self:GetPlatformFloorY(targetRoot)
+        local newY
+        if floorY then
+            newY = floorY - KILLALL_UNDERGROUND_DEPTH
+        else
+            newY = myPos.Y
+        end
+
+        local newPos = Vector3.new(newX, newY, newZ)
+        local lookTarget = Vector3.new(targetPos.X, newPos.Y, targetPos.Z)
+        local newCFrame = CFrame.lookAt(newPos, lookTarget)
+
+        pcall(function()
+            myRoot.CFrame = newCFrame
+            myRoot.AssemblyLinearVelocity = Vector3.zero
+            myRoot.AssemblyAngularVelocity = Vector3.zero
+        end)
+    end
+
+    function KillAll:CanStickToTarget(myRoot, targetRoot)
+        if not targetRoot or not targetRoot.Parent then return false end
+
+        local targetPlayer = Players:GetPlayerFromCharacter(targetRoot.Parent)
+        if not targetPlayer or not esEnemigoValido(targetPlayer) then return false end
+
+        local targetHum = targetRoot.Parent:FindFirstChildOfClass("Humanoid")
+        if not targetHum or targetHum.Health <= 0 then return false end
+
+        local distHorizontal = (Vector3.new(myRoot.Position.X, 0, myRoot.Position.Z) - Vector3.new(targetRoot.Position.X, 0, targetRoot.Position.Z)).Magnitude
+        if distHorizontal > KILLALL_STICK_MAX_DISTANCE then return false end
+
+        return true
+    end
+
+    function KillAll:StickToTarget(myRoot, targetRoot)
+        local targetPos = targetRoot.Position
+        local targetHum = targetRoot.Parent and targetRoot.Parent:FindFirstChildOfClass("Humanoid")
+        local onGround  = targetHum and targetHum.FloorMaterial ~= Enum.Material.Air
+
+        if targetRoot ~= self.lastStickTarget then
+            self.lastStickTarget = targetRoot
+            self.targetFloor     = nil
+        end
+
+        if onGround or not self.targetFloor then
+            self.targetFloor = self:GetFloorY(targetRoot)
+        end
+
+        local myPos = myRoot.Position
+        local dir = Vector3.new(myPos.X - targetPos.X, 0, myPos.Z - targetPos.Z)
+        if dir.Magnitude < 0.05 then
+            dir = Vector3.new(0, 0, 1)
+        else
+            dir = dir.Unit
+        end
+
+        local x = targetPos.X + dir.X * KILLALL_APPROACH_DISTANCE
+        local z = targetPos.Z + dir.Z * KILLALL_APPROACH_DISTANCE
+
+        local inRange = self:IsInKnifeRange(myRoot, targetRoot)
+        local y
+        if inRange and not self.forceDescent then
+            y = myPos.Y
+        else
+            y = self.targetFloor - KILLALL_HEIGHT_OFFSET
+            if inRange then
+                self.forceDescent = false
+            end
+        end
+
+        pcall(function()
+            myRoot.CFrame = CFrame.new(x, y, z) * CFrame.Angles(math.rad(KILLALL_PITCH_DEGREES), 0, 0)
+            myRoot.AssemblyLinearVelocity  = Vector3.zero
+            myRoot.AssemblyAngularVelocity = Vector3.zero
+        end)
+    end
+
+    function KillAll:CheckEnemyHealth(targetRoot)
+        local targetHum = targetRoot.Parent and targetRoot.Parent:FindFirstChildOfClass("Humanoid")
+        if not targetHum then return false end
+
+        local currentHealth = targetHum.Health
+
+        if self.lastEnemyHealth == nil then
+            self.lastEnemyHealth = currentHealth
+            self.lastHealthChangeTime = os.clock()
+            return false
+        end
+
+        if currentHealth < self.lastEnemyHealth then
+            self.lastEnemyHealth = currentHealth
+            self.lastHealthChangeTime = os.clock()
+            return false
+        end
+
+        if (os.clock() - self.lastHealthChangeTime) >= KILLALL_HEALTH_STALL_TIME then
+            return true
+        end
+
+        return false
+    end
+
+    function KillAll:Update(dt)
+        if not self:IsInMatch() then
+            self:ResetState()
+            self.currentTarget = nil
+            self.lockedTargetPlayer = nil
+            self.lastStickTarget = nil
+            self.lastFloorTarget = nil
+            self.targetFloorY = nil
+            return
+        end
+
+        local myRoot = self:GetRoot(player)
+        if not myRoot then
+            self:ResetState()
+            self.currentTarget = nil
+            self.lockedTargetPlayer = nil
+            return
+        end
+
+        if KILLALL_REQUIRE_KNIFE then
+            local knife, equipada = self:FindKnife()
+            if not knife then
+                local humNoKnife = self:GetHumanoid(player)
+                if humNoKnife and humNoKnife.PlatformStand then
+                    pcall(function() humNoKnife.PlatformStand = false end)
+                end
+                self.sticking = false
+                self.lastStickTarget = nil
+                self.inKnifeRangeNow = false
+                return
+            end
+            if not equipada then
+                self:EquipKnife()
+            end
+        end
+
+        if self.lastStickTargetHum then
+            local hum = self.lastStickTargetHum
+            if not hum.Parent or hum.Health <= 0 then
+                self:HideBelowMap()
+                self.inKnifeRangeNow      = false
+                self.forceDescent         = false
+                self.lastStickTargetHum   = nil
+                self.lastStickTarget      = nil
+                self.sticking             = false
+                self.stickingStartTime    = 0
+                self.lastEnemyHealth      = nil
+                self.lastHealthChangeTime = 0
+                self.targetFloor          = nil
+                self.killActivated        = false
+                self.validFrames          = 0
+                self.lastSetCFrame        = nil
+                return
+            end
+        end
+
+        if self.hiding then
+            if os.clock() >= self.hidingUntil then
+                self.hiding = false
+            else
+                pcall(function()
+                    myRoot.AssemblyLinearVelocity  = Vector3.zero
+                    myRoot.AssemblyAngularVelocity = Vector3.zero
+                end)
+                return
+            end
+        end
+
+        if self:IsFallingIntoVoid(myRoot) then
+            self:ForceReturnToSafe(myRoot)
+            self:ResetState()
+            self.currentTarget = nil
+            self.lockedTargetPlayer = nil
+            self.lastStickTarget = nil
+            local hum = self:GetHumanoid(player)
+            if hum then
+                pcall(function() hum.PlatformStand = false end)
+            end
+            return
+        end
+
+        local target = self:GetClosestEnemy()
+
+        if target then
+            self.currentTarget      = target
+            self.lastTargetSeenTime = os.clock()
+        end
+
+        if not target then
+            local justLostTarget = (os.clock() - (self.lastTargetSeenTime or 0)) < KILLALL_TARGET_GRACE_TIME
+            local isUnderground  = self.safePosition and myRoot.Position.Y < (self.safePosition.Y - 2)
+
+            if justLostTarget and isUnderground then
+                pcall(function()
+                    myRoot.AssemblyLinearVelocity  = Vector3.zero
+                    myRoot.AssemblyAngularVelocity = Vector3.zero
+                end)
+                return
+            end
+
+            self:ReturnToSafePosition(myRoot)
+            self:ResetState()
+            self.currentTarget = nil
+            self.lockedTargetPlayer = nil
+            self.lastStickTarget = nil
+            self.lastFloorTarget = nil
+            self.targetFloorY = nil
+            if self.safePosition then
+                local hum = self:GetHumanoid(player)
+                if hum then
+                    pcall(function() hum.PlatformStand = false end)
+                end
+            end
+            return
+        end
+
+        self:DisableCollisions()
+
+        if self.lastStickTarget then
+            local inRange = self:IsInKnifeRange(myRoot, self.lastStickTarget)
+            if inRange and not self.inKnifeRangeNow then
+                self.swingAccumulator = KILLALL_SWING_INTERVAL
+                self.inKnifeRangeNow = true
+            elseif not inRange then
+                self.inKnifeRangeNow = false
+            end
+        end
+
+        self:SwingKnife(dt or 0)
+
+        local hum = self:GetHumanoid(player)
+        if hum and not hum.PlatformStand then
+            pcall(function() hum.PlatformStand = true end)
+        end
+
+        if self.safePosition and myRoot.Position.Y >= (self.safePosition.Y - KILLALL_SAFE_GROUND_THRESHOLD) then
+            self.safePosition = Vector3.new(myRoot.Position.X, self.safePosition.Y, myRoot.Position.Z)
+        end
+
+        if not self.sticking and not KILLALL_INSTANT_MODE then
+            self:ForceUnderground(myRoot, target)
+        end
+
+        if self.sticking then
+            local lostTarget  = (target ~= self.lastStickTarget)
+            local timedOut    = (os.clock() - self.stickingStartTime) > KILLALL_STICK_MAX_TIME
+            local cannotStick = not self:CanStickToTarget(myRoot, target)
+            local cannotKill  = self:CheckEnemyHealth(target)
+
+            if lostTarget or timedOut or cannotStick or cannotKill then
+                self.sticking             = false
+                self.stickingStartTime    = 0
+                self.lastEnemyHealth      = nil
+                self.lastHealthChangeTime = 0
+                self.targetFloor          = nil
+                self.inKnifeRangeNow      = false
+                self.forceDescent         = false
+                self.killActivated        = false
+                self.validFrames          = 0
+                self.lastSetCFrame        = nil
+
+                if lostTarget then
+                    self.lastStickTarget = nil
+                end
+            else
+                self:StickToTarget(myRoot, target)
+                return
+            end
+        end
+
+        self:ApproachTarget(myRoot, target, dt or 0)
+    end
+
+    function KillAll:Start()
+        if self.running then return end
+        self.running = true
+        self.swingAccumulator      = 0
+        self.sticking              = false
+        self.stickingStartTime     = 0
+        self.lastEnemyHealth       = nil
+        self.lastHealthChangeTime  = 0
+        self.lastTargetSeenTime    = 0
+        self.currentTarget         = nil
+        self.lockedTargetPlayer    = nil
+        self.lastStickTarget       = nil
+        self.lastStickTargetHum    = nil
+        self.hiding                = false
+        self.hidingUntil           = 0
+        self.targetFloor           = nil
+        self.targetFloorY          = nil
+        self.lastFloorTarget       = nil
+        self.inKnifeRangeNow       = false
+        self.forceDescent          = false
+        self.jitterSide = 1
+        self.jitterCurrent = 0
+        self.jitterNextSwitch = 0
+        self.lastSetCFrame = nil
+        self.validFrames = 0
+        self.killActivated = false
+        self.crossRoot = nil
+        self.equipAt = 0
+
+        local myRoot = self:GetRoot(player)
+        if myRoot then
+            local params = RaycastParams.new()
+            params.FilterType = Enum.RaycastFilterType.Exclude
+            params.FilterDescendantsInstances = { player.Character }
+
+            local origin = myRoot.Position + Vector3.new(0, 5, 0)
+            local result = workspace:Raycast(origin, Vector3.new(0, -500, 0), params)
+
+            if result then
+                self.safePosition = Vector3.new(myRoot.Position.X, result.Position.Y + 3, myRoot.Position.Z)
+            else
+                self.safePosition = myRoot.Position
+            end
+        else
+            self.safePosition = nil
+        end
+
+        self.connections:Add(RunService.Heartbeat:Connect(function(dt)
+            if not self.running then return end
+            self:Update(dt)
+        end))
+
+        self.connections:Add(player.CharacterAdded:Connect(function()
+            table.clear(self.savedCollisions)
+            self.sticking              = false
+            self.safePosition          = nil
+            self.stickingStartTime     = 0
+            self.lastEnemyHealth       = nil
+            self.lastHealthChangeTime  = 0
+            self.lastTargetSeenTime    = 0
+            self.currentTarget         = nil
+            self.lockedTargetPlayer    = nil
+            self.lastStickTarget       = nil
+            self.lastStickTargetHum    = nil
+            self.hiding                = false
+            self.hidingUntil           = 0
+            self.targetFloor           = nil
+            self.targetFloorY          = nil
+            self.lastFloorTarget       = nil
+            self.inKnifeRangeNow       = false
+            self.forceDescent          = false
+            self.jitterSide = 1
+            self.jitterCurrent = 0
+            self.jitterNextSwitch = 0
+            self.lastSetCFrame = nil
+            self.validFrames = 0
+            self.killActivated = false
+            self.crossRoot = nil
+            self.equipAt = 0
+        end))
+    end
+
+    function KillAll:Stop()
+        if not self.running then return end
+
+        local myRoot = self:GetRoot(player)
+        if myRoot and self.safePosition then
+            pcall(function()
+                myRoot.CFrame = CFrame.new(self.safePosition)
+                myRoot.AssemblyLinearVelocity  = Vector3.zero
+                myRoot.AssemblyAngularVelocity = Vector3.zero
+            end)
+        end
+
+        self.running = false
+        self.connections:Cleanup()
+        self.connections = ConnectionManager.new()
+        self:ResetState()
+        self.currentTarget      = nil
+        self.lockedTargetPlayer = nil
+        self.lastStickTarget    = nil
+        self.lastStickTargetHum = nil
+        self.hiding             = false
+        self.hidingUntil        = 0
+        self.inKnifeRangeNow    = false
+        self.forceDescent       = false
+        self.killActivated      = false
+        self.targetFloorY       = nil
+        self.lastFloorTarget    = nil
+        self.crossRoot          = nil
+    end
+
+    local KillAllInstance = KillAll.new()
+
+    AutoKills:Toggle({
+        Title = "KILL ALL [CUCHILLO]",
+        Icon = "skull",
+        Value = false,
+        Callback = function(enabled)
+            if enabled then
+                KillAllInstance:Start()
+            else
+                KillAllInstance:Stop()
+            end
+        end
+    })
+end
+
+
 -- HOME: acceso prioritario a la comunidad y avisos generales.
 local MATRIXHUB_DISCORD_INVITE = "https://discord.gg/vuXmpnQuX"
 local MATRIXHUB_COMMUNITY_STATUS = Home:Paragraph({
