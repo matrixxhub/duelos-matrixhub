@@ -1,0 +1,2515 @@
+-- MATRIXHUB // SPLASH DE INICIO: LLUVIA DIGITAL
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+local launchMatrixHub
+local startupWindowMain
+local startupWindowGuard
+local MATRIXHUB
+
+local oldStartup = PlayerGui:FindFirstChild("MATRIXHUB_STARTUP")
+if oldStartup then oldStartup:Destroy() end
+
+local startupGui = Instance.new("ScreenGui")
+startupGui.Name = "MATRIXHUB_STARTUP"
+startupGui.ResetOnSpawn = false
+startupGui.IgnoreGuiInset = true
+startupGui.DisplayOrder = 2000000000
+startupGui.ZIndexBehavior = Enum.ZIndexBehavior.Global
+startupGui.Parent = PlayerGui
+
+local startupBackground = Instance.new("Frame")
+startupBackground.Name = "MatrixBackground"
+startupBackground.Size = UDim2.fromScale(1, 1)
+startupBackground.BackgroundColor3 = Color3.fromRGB(1, 7, 5)
+startupBackground.BorderSizePixel = 0
+startupBackground.ClipsDescendants = true
+startupBackground.Parent = startupGui
+
+local startupGradient = Instance.new("UIGradient")
+startupGradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 12, 8)),
+    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(2, 20, 12)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 5, 8))
+})
+startupGradient.Rotation = 35
+startupGradient.Parent = startupBackground
+
+-- Columnas digitales: se actualizan a intervalos para mantener bajo el consumo.
+local startupRandom = Random.new()
+local startupGlyphs = { "0", "1", "M", "X", "H", "7", "9", "ア", "カ", "ネ" }
+local startupRain = {}
+for i = 1, 26 do
+    local depth = startupRandom:NextNumber(0.65, 1.2)
+    local rain = Instance.new("TextLabel")
+    rain.Name = "MatrixCode_" .. i
+    rain.BackgroundTransparency = 1
+    rain.BorderSizePixel = 0
+    rain.Size = UDim2.fromOffset(22 * depth, 190 * depth)
+    local x = (i - 1) / 25
+    local y = startupRandom:NextNumber(-1.4, 0)
+    rain.Position = UDim2.new(x, 0, y, 0)
+    rain.Font = Enum.Font.Code
+    rain.TextSize = math.floor(16 * depth)
+    rain.TextColor3 = Color3.fromRGB(0, 120, 60)
+    rain.TextTransparency = startupRandom:NextNumber(0.22, 0.52)
+    rain.TextStrokeTransparency = 0.65
+    rain.TextYAlignment = Enum.TextYAlignment.Top
+    rain.Text = "0\n1\nM\n0\nX\n1\nH\n0\n1"
+    rain.ZIndex = 2
+    rain.Parent = startupBackground
+    startupRain[#startupRain + 1] = {
+        Label = rain,
+        X = x,
+        Y = y,
+        Speed = startupRandom:NextNumber(0.16, 0.34) * depth
+    }
+end
+
+local startupTitle = Instance.new("TextLabel")
+startupTitle.Name = "MatrixHubTitle"
+startupTitle.AnchorPoint = Vector2.new(0.5, 0.5)
+startupTitle.Position = UDim2.fromScale(0.5, 0.5)
+startupTitle.Size = UDim2.new(0.94, 0, 0, 78)
+startupTitle.BackgroundTransparency = 1
+startupTitle.Font = Enum.Font.GothamBlack
+startupTitle.Text = "MATRIX HUB"
+startupTitle.TextColor3 = Color3.fromRGB(120, 255, 175)
+startupTitle.TextSize = 48
+startupTitle.TextScaled = true
+startupTitle.TextStrokeColor3 = Color3.fromRGB(0, 55, 25)
+startupTitle.TextStrokeTransparency = 0.18
+startupTitle.ZIndex = 5
+startupTitle.Parent = startupBackground
+
+local titleConstraint = Instance.new("UITextSizeConstraint")
+titleConstraint.MinTextSize = 25
+titleConstraint.MaxTextSize = 48
+titleConstraint.Parent = startupTitle
+
+-- Cada carácter se descifra por separado y queda fijado antes del siguiente.
+local startupTitleTarget = "MATRIX HUB"
+local startupTitleAnimationDone = false
+task.spawn(function()
+    local settledCount = 0
+    for index = 1, #startupTitleTarget do
+        local targetChar = startupTitleTarget:sub(index, index)
+        if targetChar == " " then
+            settledCount = index
+        else
+            local scrambleSteps = startupRandom:NextInteger(4, 7)
+            for _ = 1, scrambleSteps do
+                local display = {}
+                for position = 1, #startupTitleTarget do
+                    local char = startupTitleTarget:sub(position, position)
+                    if position <= settledCount or char == " " then
+                        display[position] = char
+                    elseif position == index then
+                        display[position] = startupGlyphs[startupRandom:NextInteger(1, #startupGlyphs)]
+                    else
+                        display[position] = startupGlyphs[startupRandom:NextInteger(1, #startupGlyphs)]
+                    end
+                end
+                startupTitle.Text = table.concat(display)
+                task.wait(0.03)
+            end
+            settledCount = index
+        end
+
+        local display = {}
+        for position = 1, #startupTitleTarget do
+            local char = startupTitleTarget:sub(position, position)
+            if position <= settledCount or char == " " then
+                display[position] = char
+            else
+                display[position] = startupGlyphs[startupRandom:NextInteger(1, #startupGlyphs)]
+            end
+        end
+        startupTitle.Text = table.concat(display)
+        task.wait(0.035)
+    end
+    startupTitle.Text = startupTitleTarget
+    startupTitleAnimationDone = true
+end)
+
+local startupSubtitle = Instance.new("TextLabel")
+startupSubtitle.AnchorPoint = Vector2.new(0.5, 0.5)
+startupSubtitle.Position = UDim2.fromScale(0.5, 0.59)
+startupSubtitle.Size = UDim2.new(0.9, 0, 0, 22)
+startupSubtitle.BackgroundTransparency = 1
+startupSubtitle.Font = Enum.Font.Code
+startupSubtitle.Text = "S A N O X   //   INITIALIZING"
+startupSubtitle.TextColor3 = Color3.fromRGB(0, 205, 105)
+startupSubtitle.TextSize = 13
+startupSubtitle.TextTransparency = 0.12
+startupSubtitle.ZIndex = 5
+startupSubtitle.Parent = startupBackground
+
+local startupRainConnection
+local startupRainAccumulator = 0
+startupRainConnection = RunService.Heartbeat:Connect(function(dt)
+    if not startupGui.Parent then
+        if startupRainConnection then startupRainConnection:Disconnect() startupRainConnection = nil end
+        return
+    end
+    startupRainAccumulator += dt
+    if startupRainAccumulator < 1 / 20 then return end
+    local step = math.min(startupRainAccumulator, 0.12)
+    startupRainAccumulator = 0
+    for _, column in ipairs(startupRain) do
+        column.Y += step * column.Speed
+        if column.Y > 1.08 then
+            column.Y = startupRandom:NextNumber(-0.8, -0.2)
+            local chars = {}
+            for n = 1, 9 do
+                chars[n] = startupGlyphs[startupRandom:NextInteger(1, #startupGlyphs)]
+            end
+            column.Label.Text = table.concat(chars, "\n")
+        end
+        column.Label.Position = UDim2.new(column.X, 0, column.Y, 0)
+    end
+end)
+
+local function closeMatrixStartup()
+    if not startupGui or not startupGui.Parent then return end
+    if startupRainConnection then startupRainConnection:Disconnect() startupRainConnection = nil end
+    local fadeInfo = TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+    TweenService:Create(startupTitle, fadeInfo, {
+        TextTransparency = 1,
+        TextStrokeTransparency = 1,
+        Position = UDim2.fromScale(0.5, 0.46)
+    }):Play()
+    TweenService:Create(startupSubtitle, fadeInfo, { TextTransparency = 1 }):Play()
+    for _, column in ipairs(startupRain) do
+        if column.Label and column.Label.Parent then
+            TweenService:Create(column.Label, fadeInfo, { TextTransparency = 1 }):Play()
+        end
+    end
+    TweenService:Create(startupBackground, fadeInfo, { BackgroundTransparency = 1 }):Play()
+    task.wait(0.58)
+    if startupGui and startupGui.Parent then startupGui:Destroy() end
+end
+
+
+
+launchMatrixHub = function()
+local _version = "1.6.66"
+local  MATRIXHUB_UI = loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/download/" .. _version .. "/main.lua"))()
+
+-- MATRIX THEME: controles apagados en gris y activos en verde.
+-- Solo cambia la apariencia; no modifica callbacks ni funciones.
+MATRIXHUB_UI:AddTheme({
+    Name = "Matrix",
+    Accent = Color3.fromRGB(0, 200, 90),       -- Estado activo
+    Background = Color3.fromRGB(13, 16, 18),
+    Outline = Color3.fromRGB(78, 88, 82),
+    Text = Color3.fromRGB(238, 242, 239),
+    Placeholder = Color3.fromRGB(150, 158, 153),
+    Button = Color3.fromRGB(105, 111, 108),    -- Estado inactivo
+    Icon = Color3.fromRGB(210, 218, 213),
+})
+MATRIXHUB =
+MATRIXHUB_UI:CreateWindow({
+    Title = "matrix-hub",
+    Author = "SANOX",
+    Font = Enum.Font.GothamBold, -- Tipografía más gruesa y legible
+    Folder = "MATRIXHUB",
+    Acrylic = true, -- Cristal/acrílico translúcido
+    Transparent = true,
+    NewElements = true,
+    HideSearchBar = false,
+    OpenButton = {
+        Title = "matrix-hub",
+        Icon = "ghost",
+        CornerRadius = UDim.new(0, 14),
+        StrokeThickness = 1.1,
+        Enabled = true,
+        Draggable = true,
+        Scale = 0.9,
+        Color = ColorSequence.new(Color3.fromRGB(0, 35, 18), Color3.fromRGB(0, 0, 0))
+    },
+    Topbar = { Height = 44, ButtonsType = "Default" }
+})
+-- Mantener la ventana oculta mientras se construyen todas las pestañas.
+-- WindUI ejecuta Open() automáticamente; ocultarla una sola vez no basta.
+startupWindowMain = MATRIXHUB.UIElements.Main
+startupWindowMain.Visible = false
+if startupWindowGuard then startupWindowGuard:Disconnect() end
+startupWindowGuard = game:GetService("RunService").RenderStepped:Connect(function()
+    if startupWindowMain and startupWindowMain.Parent then
+        startupWindowMain.Visible = false
+    end
+end)
+MATRIXHUB:SetSize(UDim2.fromOffset(560, 430))
+
+-- La ventana se crea normalmente. El ScreenGui de inicio tiene DisplayOrder
+-- superior, así que cubre el panel hasta que termine la construcción sin
+-- llamar Close/Open ni alterar el estado interno de WindUI.
+-- CONFIGURACION PERSISTENTE
+-- Si el ejecutor ofrece readfile/writefile, Matrix Hub conserva preferencias de interfaz.
+-- Las funciones de juego no se reactivan automaticamente al volver a ejecutar el script.
+local MatrixHubHttpService = game:GetService("HttpService")
+local MATRIXHUB_CONFIG_PATH = "MATRIXHUB/MatrixHubConfig.json"
+local MATRIXHUB_CONFIG_FALLBACK_PATH = "MatrixHubConfig.json"
+local MATRIXHUB_CONFIG = {
+    SchemaVersion = 2,
+    ExecutionCount = 0,
+    Theme = "Matrix",
+    FPSBoost = false,
+    AntiLag = false,
+    StatusHud = false,
+    ButtonVisibility = { Fantasma = false, Silent = false, AutoShoot = false, Fly = false, GunSlotSpam = false },
+    Keybinds = { Menu = "RightControl", Fly = "F", Fantasma = "Z", Silent = "X", AutoShoot = "C" },
+    QuickButtonPositions = {
+        Fantasma = { XS = 1, XO = -18, YS = 0, YO = 178 },
+        Silent = { XS = 1, XO = -18, YS = 0, YO = 254 },
+        AutoShoot = { XS = 1, XO = -18, YS = 0, YO = 330 },
+        Fly = { XS = 1, XO = -18, YS = 0, YO = 406 },
+        GunSlotSpam = { XS = 1, XO = -18, YS = 0, YO = 482 }
+    },
+    UIScale = 1.08,
+    AnimationSpeed = 1,
+    GunSlotSpamCPS = 8,
+    AccentIntensity = 1,
+    PanelTransparency = 0.24,
+    GlowEnabled = true,
+    UIAudioEnabled = true,
+    UIAudioVolume = 0.35,
+    UISounds = { Click = "136580485249742", Toggle = "136580485249742", Notice = "136580485249742" },
+    KillSoundEnabled = false,
+    SelectedKillSound = "ES HACKER",
+    KillSoundVolume = 1,
+    CustomKillSoundId = "",
+    UseCustomKillSound = false,
+    ShootReloadEnabled = false,
+    SelectedShootReload = "Revolver + Recarga"
+}
+
+local MATRIXHUB_flying = false
+local MATRIXHUB_CONFIG_STATUS = "CONFIGURACIÓN PREDETERMINADA"
+local MATRIXHUB_ERROR_LOG = {}
+local function RecordMatrixHubError(source, message)
+    local entry = os.date("%H:%M:%S") .. " | " .. tostring(source) .. " | " .. tostring(message)
+    table.insert(MATRIXHUB_ERROR_LOG, entry)
+    while #MATRIXHUB_ERROR_LOG > 12 do table.remove(MATRIXHUB_ERROR_LOG, 1) end
+end
+local matrixConfigDirty = false
+local matrixSaveGeneration = 0
+
+local function LoadMatrixHubConfig()
+    if type(readfile) ~= "function" then
+        MATRIXHUB_CONFIG_STATUS = "LECTURA NO DISPONIBLE"
+        return false
+    end
+
+    local raw
+    for _, path in ipairs({ MATRIXHUB_CONFIG_PATH, MATRIXHUB_CONFIG_FALLBACK_PATH }) do
+        local okRead, result = pcall(readfile, path)
+        if okRead and type(result) == "string" and result ~= "" then
+            raw = result
+            break
+        end
+    end
+    if not raw then
+        MATRIXHUB_CONFIG_STATUS = "NUEVA CONFIGURACIÓN"
+        return false
+    end
+
+    local okDecode, saved = pcall(function()
+        return MatrixHubHttpService:JSONDecode(raw)
+    end)
+    if not okDecode or type(saved) ~= "table" then
+        MATRIXHUB_CONFIG_STATUS = "ARCHIVO INVÁLIDO: SE USARÁN VALORES SEGUROS"
+        RecordMatrixHubError("CONFIG LOAD", "No se pudo interpretar el archivo JSON")
+        if type(writefile) == "function" then
+            pcall(writefile, "MATRIXHUB/MatrixHubConfig.invalid.json", raw)
+        end
+        return false
+    end
+
+    if type(saved.ExecutionCount) == "number" then MATRIXHUB_CONFIG.ExecutionCount = math.max(0, math.floor(saved.ExecutionCount)) end
+    if type(saved.Theme) == "string" then MATRIXHUB_CONFIG.Theme = saved.Theme end
+    local savedSlot2CPS = tonumber(saved.GunSlotSpamCPS)
+    if savedSlot2CPS then MATRIXHUB_CONFIG.GunSlotSpamCPS = math.clamp(math.floor(savedSlot2CPS), 2, 15) end
+    for _, key in ipairs({ "FPSBoost", "AntiLag", "StatusHud", "GlowEnabled", "UIAudioEnabled", "KillSoundEnabled", "UseCustomKillSound", "ShootReloadEnabled" }) do
+        if type(saved[key]) == "boolean" then MATRIXHUB_CONFIG[key] = saved[key] end
+    end
+    for key, limits in pairs({
+        UIScale = { 0.75, 1.35 },
+        AnimationSpeed = { 0.5, 1.75 },
+        AccentIntensity = { 0.35, 1 },
+        PanelTransparency = { 0, 0.45 },
+        UIAudioVolume = { 0, 1 },
+        KillSoundVolume = { 1, 3 }
+    }) do
+        if type(saved[key]) == "number" then
+            MATRIXHUB_CONFIG[key] = math.clamp(saved[key], limits[1], limits[2])
+        end
+    end
+    if type(saved.ButtonVisibility) == "table" then
+        for _, buttonId in ipairs({ "Fantasma", "Silent", "AutoShoot", "Fly" }) do
+            if type(saved.ButtonVisibility[buttonId]) == "boolean" then
+                MATRIXHUB_CONFIG.ButtonVisibility[buttonId] = saved.ButtonVisibility[buttonId]
+            end
+        end
+    end
+    if type(saved.Keybinds) == "table" then
+        for _, actionName in ipairs({ "Menu", "Fly", "Fantasma", "Silent", "AutoShoot" }) do
+            local keyName = saved.Keybinds[actionName]
+            if type(keyName) == "string" and Enum.KeyCode[keyName] and Enum.KeyCode[keyName] ~= Enum.KeyCode.Unknown then
+                MATRIXHUB_CONFIG.Keybinds[actionName] = keyName
+            end
+        end
+    end
+    if type(saved.QuickButtonPositions) == "table" then
+        for _, buttonId in ipairs({ "Fantasma", "Silent", "AutoShoot", "Fly" }) do
+            local pos = saved.QuickButtonPositions[buttonId]
+            if type(pos) == "table" then
+                local target = MATRIXHUB_CONFIG.QuickButtonPositions[buttonId]
+                for field, limits in pairs({
+                    XS = { 0, 1 }, XO = { -4000, 4000 },
+                    YS = { 0, 1 }, YO = { -4000, 4000 }
+                }) do
+                    if type(pos[field]) == "number" then
+                        target[field] = math.clamp(pos[field], limits[1], limits[2])
+                    end
+                end
+            end
+        end
+    end
+    if type(saved.UISounds) == "table" then
+        for _, key in ipairs({ "Click", "Toggle", "Notice" }) do
+            if type(saved.UISounds[key]) == "string" then
+                MATRIXHUB_CONFIG.UISounds[key] = saved.UISounds[key]:gsub("%D", ""):sub(1, 20)
+            end
+        end
+    end
+    if type(saved.CustomKillSoundId) == "string" then
+        MATRIXHUB_CONFIG.CustomKillSoundId = saved.CustomKillSoundId:gsub("%D", ""):sub(1, 20)
+    end
+    if type(saved.UseCustomKillSound) == "boolean" then
+        MATRIXHUB_CONFIG.UseCustomKillSound = saved.UseCustomKillSound
+    end
+    if type(saved.SelectedKillSound) == "string" then
+        MATRIXHUB_CONFIG.SelectedKillSound = saved.SelectedKillSound
+    end
+
+    if type(saved.SelectedShootReload) == "string" then
+        MATRIXHUB_CONFIG.SelectedShootReload = saved.SelectedShootReload
+    end
+
+    MATRIXHUB_CONFIG_STATUS = "CONFIGURACIÓN CARGADA"
+    return true
+end
+
+local function WriteMatrixHubConfig()
+    if type(writefile) ~= "function" then
+        MATRIXHUB_CONFIG_STATUS = "GUARDADO NO DISPONIBLE EN ESTE EJECUTOR"
+        return false, MATRIXHUB_CONFIG_STATUS
+    end
+    if type(makefolder) == "function" then
+        local folderExists = false
+        if type(isfolder) == "function" then
+            local okFolder, exists = pcall(isfolder, "MATRIXHUB")
+            folderExists = okFolder and exists == true
+        end
+        if not folderExists then pcall(makefolder, "MATRIXHUB") end
+    end
+
+    local okEncode, encoded = pcall(function()
+        MATRIXHUB_CONFIG.SchemaVersion = 2
+        return MatrixHubHttpService:JSONEncode(MATRIXHUB_CONFIG)
+    end)
+    if not okEncode or type(encoded) ~= "string" then
+        MATRIXHUB_CONFIG_STATUS = "ERROR AL PREPARAR CONFIGURACIÓN"
+        return false, MATRIXHUB_CONFIG_STATUS
+    end
+
+    local lastError
+    for _, path in ipairs({ MATRIXHUB_CONFIG_PATH, MATRIXHUB_CONFIG_FALLBACK_PATH }) do
+        local okWrite, writeError = pcall(writefile, path, encoded)
+        if okWrite then
+            MATRIXHUB_CONFIG_STATUS = "CONFIGURACIÓN GUARDADA"
+            matrixConfigDirty = false
+            return true
+        end
+        lastError = writeError
+    end
+    MATRIXHUB_CONFIG_STATUS = "ERROR AL ESCRIBIR CONFIGURACIÓN"
+    return false, tostring(lastError or MATRIXHUB_CONFIG_STATUS)
+end
+
+local function SaveMatrixHubConfig(force)
+    matrixConfigDirty = true
+    matrixSaveGeneration += 1
+    local generation = matrixSaveGeneration
+    if force == true then
+        local ok, err = WriteMatrixHubConfig()
+        if not ok then
+            RecordMatrixHubError("CONFIG SAVE", err)
+            warn("[Matrix Hub] " .. tostring(err))
+        end
+        return ok
+    end
+
+    task.delay(0.65, function()
+        if generation ~= matrixSaveGeneration or not matrixConfigDirty then return end
+        local ok, err = WriteMatrixHubConfig()
+        if not ok then
+            RecordMatrixHubError("CONFIG SAVE", err)
+            warn("[Matrix Hub] " .. tostring(err))
+        end
+    end)
+    return true
+end
+
+LoadMatrixHubConfig()
+MATRIXHUB_CONFIG.ExecutionCount = (tonumber(MATRIXHUB_CONFIG.ExecutionCount) or 0) + 1
+SaveMatrixHubConfig(true)
+-- Menú fijo en su configuración predeterminada; se ignoran personalizaciones antiguas.
+MATRIXHUB_CONFIG.Theme = "Matrix"
+MATRIXHUB_CONFIG.UIScale = 1.08
+MATRIXHUB_CONFIG.AnimationSpeed = 1
+MATRIXHUB_CONFIG.AccentIntensity = 1
+MATRIXHUB_CONFIG.PanelTransparency = 0.24
+MATRIXHUB_CONFIG.GlowEnabled = true
+-- Un único sonido fijo para todos los controles de la interfaz.
+MATRIXHUB_CONFIG.UISounds = { Click = "136580485249742", Toggle = "136580485249742", Notice = "136580485249742" }
+
+-- Sonido único de interfaz, configurable solo mediante el interruptor de silencio y volumen.
+local MatrixUISoundService = game:GetService("SoundService")
+local MatrixUISoundObjects = {}
+for _, soundKey in ipairs({ "Click", "Toggle", "Notice" }) do
+    local sound = Instance.new("Sound")
+    sound.Name = "MATRIXHUB_UI_" .. soundKey
+    sound.Volume = MATRIXHUB_CONFIG.UIAudioVolume
+    sound.Looped = false
+    sound.Parent = MatrixUISoundService
+    MatrixUISoundObjects[soundKey] = sound
+end
+local MATRIXHUB_BUTTON_SOUND_ID = "rbxassetid://136580485249742"
+local lastMatrixClickSound = 0
+local function PlayMatrixUISound(soundKey)
+    if not MATRIXHUB_CONFIG.UIAudioEnabled then return end
+    local now = os.clock()
+    if now - lastMatrixClickSound < 0.055 then return end -- evita dobles sonidos del mismo clic
+    lastMatrixClickSound = now
+    local sound = MatrixUISoundObjects.Click
+    if not sound then return end
+    sound:Stop()
+    sound.SoundId = MATRIXHUB_BUTTON_SOUND_ID
+    sound.Volume = math.clamp(MATRIXHUB_CONFIG.UIAudioVolume, 0, 1)
+    pcall(function() sound:Play() end)
+end
+
+-- Sonido global: cubre botones y opciones que WindUI representa como GuiButton.
+local matrixBoundButtons = setmetatable({}, { __mode = "k" })
+local function BindMatrixButtonSound(obj)
+    if not obj or not obj:IsA("GuiButton") or matrixBoundButtons[obj] then return end
+    matrixBoundButtons[obj] = true
+    obj.Activated:Connect(function()
+        PlayMatrixUISound("Click")
+    end)
+end
+for _, obj in ipairs(PlayerGui:GetDescendants()) do BindMatrixButtonSound(obj) end
+PlayerGui.DescendantAdded:Connect(BindMatrixButtonSound)
+
+task.spawn(function()
+    while task.wait(30) do
+        if matrixConfigDirty then SaveMatrixHubConfig(true) end
+    end
+end)
+
+local validThemes = {"Matrix", "Dark", "Light", "Midnight", "Red", "Rose", "Indigo", "Amber", "Violet", "Emerald"}
+local themeIsValid = false
+for _, themeName in ipairs(validThemes) do
+    if MATRIXHUB_CONFIG.Theme == themeName then
+        themeIsValid = true
+        break
+    end
+end
+if not themeIsValid then
+    MATRIXHUB_CONFIG.Theme = "Matrix"
+end
+
+MATRIXHUB_UI:SetTheme(MATRIXHUB_CONFIG.Theme)
+
+-- MATRIX-HUB DIGITAL RAIN: mismo lenguaje visual que la pantalla de inicio.
+-- Lluvia verde dentro del menú principal, detrás de CHEATS y las demás pestañas.
+do
+    local RunService = game:GetService("RunService")
+    local rng = Random.new()
+    local mainWindow = MATRIXHUB.UIElements.Main
+
+    pcall(function()
+        mainWindow.BackgroundColor3 = Color3.fromRGB(8, 15, 20)
+        mainWindow.BackgroundTransparency = 0.18
+        mainWindow.ClipsDescendants = true
+    end)
+
+    local oldRain = mainWindow:FindFirstChild("MATRIXHUB_DIGITAL_LAYER")
+    if oldRain then oldRain:Destroy() end
+
+    local rainFrame = Instance.new("Frame")
+    rainFrame.Name = "MATRIXHUB_DIGITAL_LAYER"
+    rainFrame.BackgroundColor3 = Color3.fromRGB(2, 12, 8)
+    rainFrame.BackgroundTransparency = 1
+    rainFrame.BorderSizePixel = 0
+    rainFrame.Position = UDim2.fromScale(0, 0)
+    rainFrame.Size = UDim2.fromScale(1, 1)
+    rainFrame.ClipsDescendants = true
+    rainFrame.Active = false
+    rainFrame.Selectable = false
+    rainFrame.ZIndex = 1
+    rainFrame.Parent = mainWindow
+
+    local tint = Instance.new("Frame")
+    tint.Name = "MatrixGreenTint"
+    tint.Size = UDim2.fromScale(1, 1)
+    tint.BackgroundColor3 = Color3.fromRGB(0, 28, 15)
+    tint.BackgroundTransparency = 1
+    tint.BorderSizePixel = 0
+    tint.ZIndex = 1
+    tint.Parent = rainFrame
+
+    local glyphs = {"0", "1"}
+    local identityWords = {"SANOX", "MATRIX-HUB", "GHOST"}
+    -- Mensajes de alguien atrapado dentro de Matrix. Cada porcentaje se
+    -- comprueba en una oportunidad independiente, no en cada fotograma.
+    local trappedMessages = {
+        {Text = "¿HAY ALGUIEN AHÍ?", Chance = 30},
+        {Text = "PUEDO VER EL CÓDIGO.", Chance = 27},
+        {Text = "¿POR QUÉ NO PUEDO SALIR?", Chance = 24},
+        {Text = "ESTO NO ES EL MUNDO REAL.", Chance = 21},
+        {Text = "LLEVO DEMASIADO TIEMPO AQUÍ.", Chance = 18},
+        {Text = "ELLOS SABEN QUE ESTOY DESPIERTO.", Chance = 15},
+        {Text = "INTENTÉ ESCAPAR, PERO REINICIARON TODO.", Chance = 12},
+        {Text = "NO DEJES QUE ENCUENTREN ESTE MENSAJE.", Chance = 9},
+        {Text = "CADA VEZ QUE CIERRO EL PANEL, VUELVO A EMPEZAR.", Chance = 7},
+        {Text = "AYUDA... ESTOY ATRAPADO DENTRO DE MATRIX.", Chance = 5},
+    }
+    local columns = {}
+    local wordColumns = {}
+
+    local function randomStream(count)
+        local stream = table.create(count)
+        for n = 1, count do
+            stream[n] = glyphs[rng:NextInteger(1, #glyphs)]
+        end
+        return table.concat(stream, "\n")
+    end
+
+    -- Nueve columnas repartidas por todo el panel, como en la pantalla inicial.
+    for i = 1, 9 do
+        local depth = rng:NextNumber(0.65, 1.25)
+        local x = (i - 1) / 8
+        local label = Instance.new("TextLabel")
+        label.Name = "MatrixRainColumn_" .. i
+        label.BackgroundTransparency = 1
+        label.BorderSizePixel = 0
+        label.Size = UDim2.new(0, 24 * depth, 0, 165 * depth)
+        local initialY = rng:NextNumber(-1, 0.1)
+        label.Position = UDim2.new(x, 0, initialY, 0)
+        label.Font = Enum.Font.Code
+        label.TextSize = math.floor(14 * depth)
+        label.TextColor3 = Color3.fromRGB(0, 220, 112)
+        label.TextTransparency = 0.58 + (1.25 - depth) * 0.18
+        label.TextStrokeColor3 = Color3.fromRGB(0, 24, 12)
+        label.TextStrokeTransparency = 0.48
+        label.TextYAlignment = Enum.TextYAlignment.Top
+        label.TextWrapped = true
+        label.Text = randomStream(10)
+        label.Rotation = rng:NextNumber(-2, 2)
+        label.Active = false
+        label.Selectable = false
+        label.ZIndex = 1
+        label.Parent = rainFrame
+
+        columns[#columns + 1] = {
+            Label = label, X = x, Y = initialY,
+            Speed = rng:NextNumber(0.12, 0.26) * depth,
+            Depth = depth
+        }
+    end
+
+    -- Identidad escrita entre las columnas, con distintas profundidades.
+    for i = 1, 5 do
+        local depth = rng:NextNumber(0.7, 1.15)
+        local word = Instance.new("TextLabel")
+        word.Name = "MatrixIdentity_" .. i
+        word.BackgroundTransparency = 1
+        word.BorderSizePixel = 0
+        word.Size = UDim2.fromOffset(145 * depth, 24 * depth)
+        local x = rng:NextNumber(0.04, 0.78)
+        local initialY = rng:NextNumber(-1, 0)
+        word.Position = UDim2.new(x, 0, initialY, 0)
+        word.Font = Enum.Font.GothamBlack
+        word.Text = identityWords[((i - 1) % #identityWords) + 1]
+        word.TextSize = math.floor(12 * depth)
+        word.TextColor3 = Color3.fromRGB(130, 255, 190)
+        word.TextTransparency = 0.62
+        word.TextStrokeColor3 = Color3.fromRGB(0, 30, 16)
+        word.TextStrokeTransparency = 0.35
+        word.Rotation = rng:NextNumber(-4, 4)
+        word.Active = false
+        word.Selectable = false
+        word.ZIndex = 1
+        word.Parent = rainFrame
+
+        wordColumns[#wordColumns + 1] = {
+            Label = word, X = x, Y = initialY,
+            Speed = rng:NextNumber(0.08, 0.16) * depth,
+            Depth = depth
+        }
+    end
+
+    -- Texto fantasma del fondo, discreto para no tapar los controles.
+    local ghostTitle = Instance.new("TextLabel")
+    ghostTitle.Name = "MatrixHubBackgroundTitle"
+    ghostTitle.BackgroundTransparency = 1
+    ghostTitle.Size = UDim2.new(1, 0, 0, 32)
+    ghostTitle.Position = UDim2.new(0, 0, 0.48, 0)
+    ghostTitle.Font = Enum.Font.GothamBlack
+    ghostTitle.Text = "M A T R I X   H U B"
+    ghostTitle.TextSize = 21
+    ghostTitle.TextColor3 = Color3.fromRGB(80, 255, 150)
+    ghostTitle.TextTransparency = 0.91
+    ghostTitle.TextStrokeTransparency = 0.8
+    ghostTitle.ZIndex = 1
+    ghostTitle.Parent = rainFrame
+
+    -- Una única etiqueta reutilizable evita crear/destruir GUI continuamente.
+    local ghostMessage = Instance.new("TextLabel")
+    ghostMessage.Name = "MatrixTrappedMessage"
+    ghostMessage.BackgroundTransparency = 1
+    ghostMessage.AnchorPoint = Vector2.new(0.5, 0)
+    ghostMessage.Size = UDim2.new(0.88, 0, 0, 30)
+    ghostMessage.Position = UDim2.new(0.5, 0, -0.12, 0)
+    ghostMessage.Font = Enum.Font.Code
+    ghostMessage.Text = ""
+    ghostMessage.TextSize = 12
+    ghostMessage.TextColor3 = Color3.fromRGB(125, 255, 175)
+    ghostMessage.TextStrokeColor3 = Color3.fromRGB(0, 30, 12)
+    ghostMessage.TextStrokeTransparency = 0.18
+    ghostMessage.TextTransparency = 0.04
+    ghostMessage.TextWrapped = true
+    ghostMessage.TextXAlignment = Enum.TextXAlignment.Center
+    ghostMessage.TextYAlignment = Enum.TextYAlignment.Center
+    ghostMessage.Visible = false
+    ghostMessage.Active = false
+    ghostMessage.Selectable = false
+    ghostMessage.ZIndex = 3
+    ghostMessage.Parent = rainFrame
+
+    -- EASTER EGG LESLY // activador en el encabezado Matrix Hub / SANOX.
+    -- La animación vive dentro del panel principal, nunca en la pantalla Windows.
+    local eggLayer = Instance.new("Frame")
+    eggLayer.Name = "MATRIXHUB_LESLY_EASTER_EGG"
+    eggLayer.BackgroundColor3 = Color3.fromRGB(2, 8, 6)
+    eggLayer.BackgroundTransparency = 1
+    eggLayer.BorderSizePixel = 0
+    eggLayer.Size = UDim2.fromScale(1, 1)
+    eggLayer.Position = UDim2.fromScale(0, 0)
+    eggLayer.Visible = false
+    eggLayer.Active = true
+    eggLayer.ZIndex = 50
+    eggLayer.Parent = mainWindow
+
+    local eggTapButton = Instance.new("TextButton")
+    eggTapButton.Name = "MatrixHubLeslyTrigger"
+    eggTapButton.BackgroundTransparency = 1
+    eggTapButton.BorderSizePixel = 0
+    eggTapButton.Text = ""
+    eggTapButton.AutoButtonColor = false
+    eggTapButton.Position = UDim2.fromOffset(0, 0)
+    eggTapButton.Size = UDim2.new(0, 205, 0, 44)
+    eggTapButton.ZIndex = 20
+    eggTapButton.Parent = mainWindow
+
+    local eggTapCount = 0
+    local eggLastTap = 0
+    local eggRunning = false
+    local eggGeneration = 0
+
+    local function playLeslyHeart()
+        if eggRunning or not mainWindow.Parent then return end
+        eggRunning = true
+        eggGeneration += 1
+        local generation = eggGeneration
+        eggLayer:ClearAllChildren()
+        eggLayer.BackgroundTransparency = 0.22
+        eggLayer.Visible = true
+
+        local dim = Instance.new("Frame")
+        dim.Name = "SoftDim"
+        dim.Size = UDim2.fromScale(1, 1)
+        dim.BackgroundColor3 = Color3.fromRGB(0, 8, 5)
+        dim.BackgroundTransparency = 0.28
+        dim.BorderSizePixel = 0
+        dim.ZIndex = 50
+        dim.Parent = eggLayer
+
+        local heartPoints = {}
+        local particleCount = 48
+        for i = 1, particleCount do
+            local t = (i / particleCount) * math.pi * 2
+            local x = 16 * math.sin(t)^3
+            local y = 13 * math.cos(t) - 5 * math.cos(2*t) - 2 * math.cos(3*t) - math.cos(4*t)
+            heartPoints[i] = Vector2.new(0.5 + x / 38, 0.48 - y / 38)
+        end
+
+        for i, point in ipairs(heartPoints) do
+            local particle = Instance.new("TextLabel")
+            particle.Name = "HeartParticle_" .. i
+            particle.BackgroundTransparency = 1
+            particle.AnchorPoint = Vector2.new(0.5, 0.5)
+            particle.Size = UDim2.fromOffset(18, 18)
+            particle.Position = UDim2.new(
+                rng:NextNumber(0.18, 0.82), 0,
+                rng:NextNumber(0.18, 0.78), 0
+            )
+            particle.Font = Enum.Font.GothamBold
+            particle.Text = "♥"
+            particle.TextSize = rng:NextInteger(13, 20)
+            particle.TextColor3 = Color3.fromRGB(255, rng:NextInteger(70, 135), rng:NextInteger(115, 175))
+            particle.TextTransparency = 0.12
+            particle.ZIndex = 52
+            particle.Parent = eggLayer
+
+            local target = UDim2.new(point.X, 0, point.Y, 0)
+            TweenService:Create(
+                particle,
+                TweenInfo.new(0.82 + (i % 5) * 0.035, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, i * 0.018),
+                {Position = target, TextTransparency = 0}
+            ):Play()
+        end
+
+        task.delay(2.05, function()
+            if generation ~= eggGeneration or not eggLayer.Parent then return end
+            local nameLabel = Instance.new("TextLabel")
+            nameLabel.Name = "LeslyReveal"
+            nameLabel.BackgroundTransparency = 1
+            nameLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+            nameLabel.Position = UDim2.fromScale(0.5, 0.49)
+            nameLabel.Size = UDim2.new(0.7, 0, 0, 54)
+            nameLabel.Font = Enum.Font.GothamBlack
+            nameLabel.Text = "Lesly"
+            nameLabel.TextColor3 = Color3.fromRGB(255, 235, 242)
+            nameLabel.TextSize = 34
+            nameLabel.TextTransparency = 1
+            nameLabel.TextStrokeColor3 = Color3.fromRGB(190, 35, 95)
+            nameLabel.TextStrokeTransparency = 0.35
+            nameLabel.ZIndex = 54
+            nameLabel.Parent = eggLayer
+            TweenService:Create(nameLabel, TweenInfo.new(0.65, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                TextTransparency = 0
+            }):Play()
+        end)
+
+        task.delay(6.2, function()
+            if generation ~= eggGeneration or not eggLayer.Parent then return end
+            for _, item in ipairs(eggLayer:GetChildren()) do
+                if item:IsA("GuiObject") then
+                    TweenService:Create(item, TweenInfo.new(0.45), {BackgroundTransparency = 1}):Play()
+                    if item:IsA("TextLabel") then
+                        TweenService:Create(item, TweenInfo.new(0.45), {TextTransparency = 1}):Play()
+                    end
+                    for _, child in ipairs(item:GetChildren()) do
+                        if child:IsA("TextLabel") then
+                            TweenService:Create(child, TweenInfo.new(0.45), {TextTransparency = 1}):Play()
+                        end
+                    end
+                end
+            end
+            task.delay(0.5, function()
+                if generation == eggGeneration and eggLayer.Parent then
+                    eggLayer.Visible = false
+                    eggLayer:ClearAllChildren()
+                    eggRunning = false
+                end
+            end)
+        end)
+    end
+
+    eggTapButton.Activated:Connect(function()
+        local now = os.clock()
+        if now - eggLastTap > 2.2 then eggTapCount = 0 end
+        eggLastTap = now
+        eggTapCount += 1
+        if eggTapCount >= 3 then
+            eggTapCount = 0
+            playLeslyHeart()
+        end
+    end)
+
+    local ghostMessageActive = false
+    local ghostMessageY = -0.12
+    local ghostMessageSpeed = 0.2
+    local nextGhostMessageAt = os.clock() + rng:NextNumber(5, 9)
+    local updateInterval = 1 / 15
+    local accumulator = 0
+    local rainConnection
+    rainConnection = RunService.Heartbeat:Connect(function(dt)
+        if not mainWindow.Parent or not rainFrame.Parent then
+            if rainConnection then rainConnection:Disconnect() end
+            return
+        end
+
+        local expanded = mainWindow.Visible
+            and mainWindow.AbsoluteSize.X >= 300
+            and mainWindow.AbsoluteSize.Y >= 250
+        rainFrame.Visible = expanded
+        if not expanded then
+            accumulator = 0
+            return
+        end
+
+        accumulator += dt
+        if accumulator < updateInterval then return end
+        local step = math.min(accumulator, 0.12)
+        accumulator = 0
+
+        for _, column in ipairs(columns) do
+            column.Y += step * column.Speed
+            if column.Y >= 1.08 then
+                column.Y = -0.30
+                column.Label.Text = randomStream(10)
+            end
+            column.Label.Position = UDim2.new(column.X, 0, column.Y, 0)
+        end
+
+        for _, word in ipairs(wordColumns) do
+            word.Y += step * word.Speed
+            if word.Y >= 1.08 then
+                word.Y = -0.12
+                word.Label.Text = identityWords[rng:NextInteger(1, #identityWords)]
+            end
+            word.Label.Position = UDim2.new(word.X, 0, word.Y, 0)
+        end
+
+        -- Se intenta mostrar un mensaje cada 5-9 segundos. La probabilidad
+        -- individual de cada frase va del 30% al 5%, según su misterio.
+        local now = os.clock()
+        if not ghostMessageActive and now >= nextGhostMessageAt then
+            nextGhostMessageAt = now + rng:NextNumber(5, 9)
+            local entry = trappedMessages[rng:NextInteger(1, #trappedMessages)]
+            if rng:NextInteger(1, 100) <= entry.Chance then
+                ghostMessage.Text = entry.Text
+                ghostMessageY = -0.10
+                ghostMessageSpeed = rng:NextNumber(0.16, 0.23)
+                ghostMessage.Position = UDim2.new(0.5, 0, ghostMessageY, 0)
+                ghostMessage.TextTransparency = 0.04
+                ghostMessage.Visible = true
+                ghostMessageActive = true
+            end
+        end
+
+        if ghostMessageActive then
+            ghostMessageY += step * ghostMessageSpeed
+            ghostMessage.Position = UDim2.new(0.5, 0, ghostMessageY, 0)
+            if ghostMessageY > 0.72 then
+                ghostMessage.TextTransparency = math.clamp(0.04 + (ghostMessageY - 0.72) * 2.6, 0.04, 1)
+            end
+            if ghostMessageY > 1.08 then
+                ghostMessage.Visible = false
+                ghostMessageActive = false
+            end
+        end
+    end)
+end
+
+-- MATRIX THEME // LOGO DE FONDO.
+-- Sube la imagen adjunta a Roblox como Decal y pega su ID en MATRIX_LOGO_IMAGE.
+local MATRIX_LOGO_IMAGE = "" -- Ejemplo: rbxassetid://1234567890
+do
+    local mainWindow = MATRIXHUB.UIElements.Main
+    local logo = Instance.new("ImageLabel")
+    logo.Name = "MATRIXHUB_MATRIX_LOGO"
+    logo.BackgroundTransparency = 1
+    logo.AnchorPoint = Vector2.new(0.5, 0.5)
+    logo.Position = UDim2.fromScale(0.5, 0.53)
+    logo.Size = UDim2.fromScale(0.48, 0.72)
+    logo.ScaleType = Enum.ScaleType.Fit
+    logo.Image = MATRIX_LOGO_IMAGE
+    logo.ImageColor3 = Color3.fromRGB(150, 105, 255)
+    logo.ImageTransparency = 0.78
+    logo.Visible = MATRIX_LOGO_IMAGE ~= "" and MATRIXHUB_CONFIG.Theme == "Matrix"
+    logo.Active = false
+    logo.Selectable = false
+    logo.ZIndex = 0
+    logo.Parent = mainWindow
+
+    local function updateMatrixLogo(themeName)
+        local shouldShow = themeName == "Matrix" and MATRIX_LOGO_IMAGE ~= ""
+        if shouldShow then
+            logo.Visible = true
+            logo.ImageTransparency = 1
+            TweenService:Create(logo, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                ImageTransparency = 0.78
+            }):Play()
+        else
+            logo.Visible = false
+        end
+    end
+
+    updateMatrixLogo(MATRIXHUB_CONFIG.Theme)
+    MATRIXHUB_MATRIX_LOGO_UPDATE = updateMatrixLogo
+end
+
+UserInputService = game:GetService("UserInputService")
+local MATRIXHUB_KEY_ACTIONS = {}
+local MATRIXHUB_KEYBIND_PARAGRAPH = nil
+local MATRIXHUB_KEYBIND_PENDING = nil
+local MATRIXHUB_KEY_ACTION_TITLES = {
+    Menu = "ABRIR / CERRAR MENÚ",
+    Fly = "ACTIVAR / DESACTIVAR FLY",
+    Fantasma = "BOTÓN FANTASMA",
+    Silent = "BOTÓN SILENT",
+    AutoShoot = "BOTÓN AUTO SHOOT"
+}
+local function MATRIXHUB_GetKeybindSummary()
+    local keys = MATRIXHUB_CONFIG.Keybinds
+    return table.concat({
+        "MENÚ: " .. keys.Menu,
+        "FLY: " .. keys.Fly,
+        "FANTASMA: " .. keys.Fantasma,
+        "SILENT: " .. keys.Silent,
+        "AUTO SHOOT: " .. keys.AutoShoot,
+        "",
+        MATRIXHUB_KEYBIND_PENDING and ("ESPERANDO TECLA PARA: " .. (MATRIXHUB_KEY_ACTION_TITLES[MATRIXHUB_KEYBIND_PENDING] or MATRIXHUB_KEYBIND_PENDING)) or "Pulsa un botón de asignación y después la tecla deseada. ESC cancela."
+    }, "\n")
+end
+local function MATRIXHUB_RefreshKeybindSummary()
+    if MATRIXHUB_KEYBIND_PARAGRAPH then
+        pcall(function() MATRIXHUB_KEYBIND_PARAGRAPH:SetDesc(MATRIXHUB_GetKeybindSummary()) end)
+    end
+end
+local function MATRIXHUB_BeginKeybindCapture(actionName)
+    MATRIXHUB_KEYBIND_PENDING = actionName
+    MATRIXHUB_RefreshKeybindSummary()
+end
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
+    if MATRIXHUB_KEYBIND_PENDING then
+        if input.KeyCode == Enum.KeyCode.Escape then
+            MATRIXHUB_KEYBIND_PENDING = nil
+            MATRIXHUB_RefreshKeybindSummary()
+            return
+        end
+        if input.KeyCode ~= Enum.KeyCode.Unknown then
+            local requestedKey = input.KeyCode.Name
+            local conflict
+            for otherAction, assignedKey in pairs(MATRIXHUB_CONFIG.Keybinds) do
+                if otherAction ~= MATRIXHUB_KEYBIND_PENDING and assignedKey == requestedKey then
+                    conflict = otherAction
+                    break
+                end
+            end
+            if conflict then
+                MATRIXHUB_KEYBIND_PENDING = nil
+                if MATRIXHUB_KEYBIND_PARAGRAPH then
+                    pcall(function()
+                        MATRIXHUB_KEYBIND_PARAGRAPH:SetDesc("TECLA " .. requestedKey .. " YA ASIGNADA A " .. MATRIXHUB_KEY_ACTION_TITLES[conflict] .. ".\n\n" .. MATRIXHUB_GetKeybindSummary())
+                    end)
+                end
+                return
+            end
+            MATRIXHUB_CONFIG.Keybinds[MATRIXHUB_KEYBIND_PENDING] = requestedKey
+            MATRIXHUB_KEYBIND_PENDING = nil
+            SaveMatrixHubConfig()
+            MATRIXHUB_RefreshKeybindSummary()
+        end
+        return
+    end
+    if gameProcessed or UserInputService:GetFocusedTextBox() then return end
+    local pressedName = input.KeyCode.Name
+    for actionName, keyName in pairs(MATRIXHUB_CONFIG.Keybinds) do
+        if pressedName == keyName then
+            local callback = MATRIXHUB_KEY_ACTIONS[actionName]
+            if callback then pcall(callback) end
+            break
+        end
+    end
+end)
+MATRIXHUB_KEY_ACTIONS.Menu = function()
+    MATRIXHUB:Toggle()
+end
+
+-- PESTANAS PRINCIPALES: HOME se crea primero para abrir como pantalla inicial.
+local Home = MATRIXHUB:Tab({ Title = "HOME", Icon = "house" })
+local Cheats = MATRIXHUB:Tab({ Title = "CHEATS", Icon = "crosshair" })
+local Visuales = MATRIXHUB:Tab({ Title = "VISUAL ENGINE", Icon = "eye" })
+local Botones = MATRIXHUB:Tab({ Title = "BOTONES", Icon = "app-window" })
+local Movimiento = MATRIXHUB:Tab({ Title = "MOBILITY", Icon = "person-standing" })
+local Animaciones = MATRIXHUB:Tab({ Title = "PERSONAJE", Icon = "footprints" })
+local AutoFarm = MATRIXHUB:Tab({ Title = "AUTOMATION", Icon = "coins" })
+local AutoKills = MATRIXHUB:Tab({ Title = "AUTO KILL", Icon = "skull" })
+local Settings = MATRIXHUB:Tab({ Title = "CONFIGURACIÓN", Icon = "settings" })
+local Otros = MATRIXHUB:Tab({ Title = "OTROS", Icon = "wrench" })
+local Sonidos = MATRIXHUB:Tab({ Title = "SONIDOS", Icon = "volume-2" })
+local Creditos = MATRIXHUB:Tab({ Title = "CRÉDITOS", Icon = "gem" })
+ 
+-- MATRIXHUB // CREDITOS
+Creditos:Section({ Title = "CRÉDITOS", Icon = "crown", Opened = true })
+
+Creditos:Paragraph({
+    Title = "SANOX // CREADOR PRINCIPAL",
+    Desc = '<font color="#7DFFAF">[CREADOR PRINCIPAL]</font>\nCreador y desarrollador principal de Matrix Hub. Responsable de la dirección del proyecto, sus modificaciones y su evolución.',
+    ImageSize = 90
+})
+
+Creditos:Paragraph({
+    Title = "01ROXHUB // SUBCREADOR",
+    Desc = '<font color="#7DFFAF">[SUBCREADOR]</font>\nTodo comenzó con una idea. Este panel nació de algo que existió antes, pero evolucionó hasta convertirse en Matrix Hub.\n\nCrédito a 01ROXHUB por la base e inspiración original.',
+    Image = "rbxassetid://76111147434526",
+    ImageSize = 90
+})
+
+Creditos:Section({ Title = "PERSONAS QUE DEJARON HUELLA EN EL CAMINO", Icon = "heart-handshake", Opened = true })
+Creditos:Paragraph({
+    Title = "NOTS1MPLE7",
+    Desc = "Reconocimiento por aportar la idea que ayudó a dar forma al proyecto."
+})
+Creditos:Paragraph({ Title = "juliocliped", Desc = "Agradecimiento por su apoyo durante el desarrollo de Matrix Hub." })
+Creditos:Paragraph({ Title = "pendejo478", Desc = "Agradecimiento por su apoyo durante el desarrollo de Matrix Hub." })
+
+-- AUTOMATION // AUTO FARM HALLOWEEN
+-- Worker único: evita crear varios loops si el usuario apaga/enciende la opción.
+do
+    local env = (type(getgenv) == "function" and getgenv()) or _G
+    local ReplicatedStorage = game:GetService("ReplicatedStorage")
+    local farmRemote
+    local lastRemoteCall = 0
+
+    env.RoxHubAutoEventFarm = false
+
+    AutoFarm:Section({ Title = "EVENTO", Icon = "gift", Opened = true })
+    AutoFarm:Toggle({
+        Title = "AUTO FARM HALLOWEEN",
+        Icon = "coins",
+        Value = false,
+        Callback = function(enabled)
+            env.RoxHubAutoEventFarm = enabled == true
+        end
+    })
+
+    task.spawn(function()
+        while task.wait(0.2) do
+            if env.RoxHubAutoEventFarm then
+                local ok, err = pcall(function()
+                    if not farmRemote or not farmRemote.Parent then
+                        local packages = ReplicatedStorage:FindFirstChild("Packages")
+                        local networking = packages and packages:FindFirstChild("Networking")
+                        farmRemote = networking and networking:FindFirstChild("RE/Events/CollectEventSpawnable")
+                    end
+
+                    if farmRemote and os.clock() - lastRemoteCall >= 0.35 then
+                        farmRemote:FireServer()
+                        lastRemoteCall = os.clock()
+                    end
+
+                    local character = LocalPlayer.Character
+                    local root = character and character:FindFirstChild("HumanoidRootPart")
+                    local spawnables = workspace:FindFirstChild("SpawnablesClient")
+                    if root and spawnables and type(firetouchinterest) == "function" then
+                        for _, object in ipairs(spawnables:GetChildren()) do
+                            if not env.RoxHubAutoEventFarm then break end
+                            local touchPart = object:FindFirstChild("Touch")
+                            if touchPart and touchPart:IsA("BasePart") then
+                                pcall(function()
+                                    firetouchinterest(root, touchPart, 0)
+                                    firetouchinterest(root, touchPart, 1)
+                                end)
+                                task.wait(0.025)
+                            end
+                        end
+                    end
+                end)
+
+                if not ok then
+                    -- Si el evento no existe en esta experiencia, se vuelve a buscar
+                    -- en el siguiente ciclo sin detener Matrix Hub.
+                    farmRemote = nil
+                end
+            end
+        end
+    end)
+end
+
+-- Se eliminó TRANSMIT FEEDBACK por solicitud del usuario.
+
+Settings:Section({ Title = "CONFIGURACIÓN", Icon = "settings", Opened = true })
+Settings:Section({ Title = "PERFORMANCE", Icon = "zap" })
+
+-- Rendimiento: FPS BOOST y ANTI LAG con estados independientes.
+-- Se guardan los valores originales para no activar efectos que ya estaban apagados.
+local Lighting = game:GetService("Lighting")
+local originalGlobalShadows = nil
+local graphicsCache = {}
+local fpsBoostEnabled = MATRIXHUB_CONFIG.FPSBoost == true
+local antiLagEnabled = MATRIXHUB_CONFIG.AntiLag == true
+local refreshVersion = 0
+
+local function isEffectObject(obj)
+    return obj:IsA("ParticleEmitter")
+        or obj:IsA("Trail")
+        or obj:IsA("Smoke")
+        or obj:IsA("Fire")
+        or obj:IsA("Sparkles")
+        or obj:IsA("Explosion")
+end
+
+local function remember(obj, property)
+    local saved = graphicsCache[obj]
+    if not saved then
+        saved = {}
+        graphicsCache[obj] = saved
+    end
+    if saved[property] == nil then
+        local ok, value = pcall(function()
+            return obj[property]
+        end)
+        if ok then
+            saved[property] = value
+        end
+    end
+    return saved
+end
+
+local function applyGraphicsToObject(obj)
+    if not obj or not obj.Parent then return end
+
+    if obj:IsA("BasePart") and obj.Name ~= "HumanoidRootPart" then
+        local saved = remember(obj, "Material")
+        remember(obj, "CastShadow")
+
+        pcall(function()
+            if fpsBoostEnabled then
+                obj.Material = Enum.Material.SmoothPlastic
+                obj.CastShadow = false
+            else
+                obj.Material = saved.Material
+                obj.CastShadow = saved.CastShadow
+            end
+        end)
+
+    elseif obj:IsA("Decal") or obj:IsA("Texture") then
+        local saved = remember(obj, "Transparency")
+        pcall(function()
+            obj.Transparency = fpsBoostEnabled and 1 or saved.Transparency
+        end)
+
+    elseif isEffectObject(obj) then
+        local saved = remember(obj, "Enabled")
+        pcall(function()
+            if fpsBoostEnabled or antiLagEnabled then
+                obj.Enabled = false
+            else
+                obj.Enabled = saved.Enabled
+            end
+        end)
+    end
+end
+
+local function restoreGraphicsObject(obj, saved)
+    if not obj or not obj.Parent or not saved then return end
+    for property, value in pairs(saved) do
+        pcall(function()
+            obj[property] = value
+        end)
+    end
+end
+
+local function refreshGraphics()
+    refreshVersion += 1
+    local myVersion = refreshVersion
+
+    task.spawn(function()
+        if fpsBoostEnabled then
+            if originalGlobalShadows == nil then
+                originalGlobalShadows = Lighting.GlobalShadows
+            end
+            pcall(function() Lighting.GlobalShadows = false end)
+        elseif originalGlobalShadows ~= nil then
+            pcall(function() Lighting.GlobalShadows = originalGlobalShadows end)
+        end
+
+        if not fpsBoostEnabled and not antiLagEnabled then
+            local processed = 0
+            for obj, saved in pairs(graphicsCache) do
+                if myVersion ~= refreshVersion then return end
+                restoreGraphicsObject(obj, saved)
+                processed += 1
+                if processed % 100 == 0 then task.wait() end
+            end
+
+            if myVersion ~= refreshVersion then return end
+            table.clear(graphicsCache)
+            if originalGlobalShadows ~= nil then
+                pcall(function() Lighting.GlobalShadows = originalGlobalShadows end)
+                originalGlobalShadows = nil
+            end
+            return
+        end
+
+        local descendants = workspace:GetDescendants()
+        for index, obj in ipairs(descendants) do
+            if myVersion ~= refreshVersion then return end
+            applyGraphicsToObject(obj)
+            if index % 100 == 0 then task.wait() end
+        end
+    end)
+end
+
+-- Los objetos que aparezcan después también reciben el estado activo.
+workspace.DescendantAdded:Connect(function(obj)
+    if fpsBoostEnabled or antiLagEnabled then
+        applyGraphicsToObject(obj)
+    end
+end)
+
+if fpsBoostEnabled or antiLagEnabled then
+    refreshGraphics()
+end
+
+Settings:Toggle({
+    Title = "FPS BOOST",
+    Icon = "flame",
+    Value = fpsBoostEnabled,
+    Callback = function(enabled)
+        fpsBoostEnabled = enabled
+        MATRIXHUB_CONFIG.FPSBoost = enabled
+        SaveMatrixHubConfig()
+        refreshGraphics()
+    end
+})
+
+Settings:Toggle({
+    Title = "ANTI LAG",
+    Icon = "wind",
+    Value = antiLagEnabled,
+    Callback = function(enabled)
+        antiLagEnabled = enabled
+        MATRIXHUB_CONFIG.AntiLag = enabled
+        SaveMatrixHubConfig()
+        refreshGraphics()
+    end
+})
+
+local antiAfkConn = nil
+Settings:Toggle({
+    Title = "ANTI AFK",
+    Icon = "clock",
+    Value = false,
+    Callback = function(v)
+        if v then
+            if getconnections then
+                for _,c in pairs(getconnections(game.Players.LocalPlayer.Idled)) do
+                    c:Disable()
+                end
+            end
+            antiAfkConn = game.Players.LocalPlayer.Idled:Connect(function()
+                local VirtualUser = game:GetService("VirtualUser")
+                VirtualUser:CaptureController()
+                VirtualUser:ClickButton2(Vector2.new(math.random(1,100), math.random(1,100)))
+            end)
+        else
+            if antiAfkConn then antiAfkConn:Disconnect() antiAfkConn = nil end
+            if getconnections then
+                for _,c in pairs(getconnections(game.Players.LocalPlayer.Idled)) do
+                    c:Enable()
+                end
+            end
+        end
+    end
+})
+
+-- Variables compartidas declaradas antes de los controles prioritarios.
+local fovVisiblePreference = false
+local fovRadius = 120
+local autoShootEnabled = false
+local autoShootAgresivoEnabled = false
+local autoShootTargetPart = "Cabeza"
+local altoFireEnabled = false
+local autoSacarArmaEnabled = false
+local silentAimManualEnabled = false
+local silentAimFovEnabled = false
+local silentAimTargetPart = "Cabeza"
+local refreshQuickButtons
+local resetQuickButtonPositions
+local setSilentAimQuick
+local setAutoShootQuick
+
+-- PRIORIDAD: estas opciones aparecen primero dentro de CHEATS.
+Cheats:Section({ Title = "PRIORIDAD // SILENT AIM", Icon = "radar", Opened = true })
+Cheats:Toggle({ Title = "SILENT AIM", Value = false, Callback = function(v) if setSilentAimQuick then setSilentAimQuick(v) end end })
+Cheats:Dropdown({ Title = "SILENT TARGET", Values = {"Cabeza","Torso","Cuerpo Completo"}, Value = "Cabeza", Callback = function(v) silentAimTargetPart = v end })
+Cheats:Toggle({ Title = "SILENT AIM [FOV]", Value = false, Callback = function(v)
+    silentAimFovEnabled = v
+    if not v and not silentAimManualEnabled and not autoShootEnabled and not autoShootAgresivoEnabled then getgenv().MatrixHubTargetPart = nil end
+    if refreshQuickButtons then refreshQuickButtons() end
+end })
+Cheats:Toggle({ Title = "MOSTRAR FOV", Value = false, Callback = function(v) fovVisiblePreference = v end })
+Cheats:Slider({ Title = "TAMAÑO DEL FOV", Value = { Min = 10, Max = 800, Default = 120 }, Callback = function(v) fovRadius = v end })
+
+Cheats:Section({ Title = "PRIORIDAD // AUTO SHOOT", Icon = "target", Opened = true })
+Cheats:Toggle({ Title = "AUTO SHOOT [NORMAL]", Value = false, Callback = function(v) if setAutoShootQuick then setAutoShootQuick(v) end end })
+Cheats:Toggle({ Title = "AUTO SHOOT [AGRESIVO]", Value = false, Callback = function(v)
+    autoShootAgresivoEnabled = v
+    if not v and not autoShootEnabled then getgenv().MatrixHubTargetPart = nil end
+    if refreshQuickButtons then refreshQuickButtons() end
+end })
+Cheats:Toggle({ Title = "ALTO FIRE [AGRESIVO]", Value = false, Callback = function(v)
+    altoFireEnabled = v
+    autoShootEnabled = v
+    if refreshQuickButtons then refreshQuickButtons() end
+end })
+Cheats:Dropdown({ Title = "TARGET PARTE", Values = {"Cabeza","Torso","Cuerpo Completo"}, Value = "Cabeza", Callback = function(v) autoShootTargetPart = v end })
+Cheats:Toggle({ Title = "AUTO SACAR ARMA", Value = false, Callback = function(v) autoSacarArmaEnabled = v end })
+
+-- ============================================================
+-- MATRIX HUB // MACRO GUN (móvil, seguro)
+-- No usa tecla 2. No re-entra con toques simulados (evita kick/crash).
+-- Flujo: equipar pistola → Activate x2 → guardar arma.
+-- ============================================================
+do
+    local UIS = game:GetService("UserInputService")
+    local MACRO_GUN_ENABLED = false
+    local MACRO_GUN_BUSY = false
+    local MACRO_GUN_IGNORE_INPUT = false
+    local MACRO_GUN_DELAY = 0.05
+    local MACRO_GUN_COOLDOWN = 0.25
+    local lastMacroGunAt = 0
+
+    local function isPistolTool(tool)
+        if not tool or not tool:IsA("Tool") then return false end
+        if type(esPistola) == "function" then
+            local ok, result = pcall(esPistola, tool)
+            if ok and result == true then return true end
+        end
+        local name = string.lower(tostring(tool.Name))
+        if string.find(name, "gun", 1, true)
+            or string.find(name, "pistol", 1, true)
+            or string.find(name, "rifle", 1, true)
+            or string.find(name, "arma", 1, true)
+            or string.find(name, "weapon", 1, true) then
+            return true
+        end
+        if tool:FindFirstChild("showBeam") ~= nil then return true end
+        if tool:FindFirstChild("Handle") and (tool:FindFirstChild("Ammo") or tool:FindFirstChild("Shoot") or tool:FindFirstChild("Remote")) then
+            return true
+        end
+        return false
+    end
+
+    local function findGun()
+        local character = LocalPlayer.Character
+        if character then
+            for _, item in ipairs(character:GetChildren()) do
+                if isPistolTool(item) then return item, true end
+            end
+        end
+        local backpack = LocalPlayer:FindFirstChildOfClass("Backpack")
+        if backpack then
+            for _, item in ipairs(backpack:GetChildren()) do
+                if isPistolTool(item) then return item, false end
+            end
+        end
+        return nil, false
+    end
+
+    local function equipGun()
+        local character = LocalPlayer.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        if not humanoid then return nil end
+        local gun, equipped = findGun()
+        if not gun then return nil end
+        if not equipped then
+            pcall(function() humanoid:EquipTool(gun) end)
+            task.wait(0.08)
+            -- re-obtener referencia por si el juego clona el tool
+            gun = character:FindFirstChildOfClass("Tool")
+            if not gun or not isPistolTool(gun) then
+                gun = findGun()
+            end
+        end
+        return gun
+    end
+
+    local function saveGun()
+        local character = LocalPlayer.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        if humanoid then
+            pcall(function() humanoid:UnequipTools() end)
+        end
+    end
+
+    -- Disparo seguro: Activate del Tool (no simula input del sistema → no re-dispara la macro ni suele kickear).
+    local function fireGunTwice(gun)
+        if not gun or not gun.Parent then return end
+        MACRO_GUN_IGNORE_INPUT = true
+        pcall(function()
+            gun:Activate()
+        end)
+        task.wait(MACRO_GUN_DELAY)
+        if gun.Parent then
+            pcall(function()
+                gun:Activate()
+            end)
+        end
+        task.wait(0.03)
+        -- algunos juegos necesitan Deactivate
+        pcall(function()
+            if gun.Parent and gun.Deactivate then
+                gun:Deactivate()
+            end
+        end)
+        MACRO_GUN_IGNORE_INPUT = false
+    end
+
+    local function isHubUiAt(x, y)
+        local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+        if not playerGui then return false end
+        local ok, objects = pcall(function()
+            return playerGui:GetGuiObjectsAtPosition(x, y)
+        end)
+        if not ok or type(objects) ~= "table" then return false end
+        for _, gui in ipairs(objects) do
+            local root = gui:FindFirstAncestorOfClass("ScreenGui")
+            if root then
+                local name = root.Name
+                if string.find(name, "MATRIXHUB", 1, true)
+                    or string.find(name, "WindUI", 1, true)
+                    or string.find(name, "MATRIX_FLY", 1, true) then
+                    return true
+                end
+            end
+        end
+        return false
+    end
+
+    local function runMacroGun(screenX, screenY)
+        if MACRO_GUN_BUSY or MACRO_GUN_IGNORE_INPUT then return end
+        local now = os.clock()
+        if now - lastMacroGunAt < MACRO_GUN_COOLDOWN then return end
+        lastMacroGunAt = now
+        MACRO_GUN_BUSY = true
+        MACRO_GUN_IGNORE_INPUT = true
+
+        task.spawn(function()
+            local ok, err = pcall(function()
+                local gun = equipGun()
+                if not gun then return end
+                fireGunTwice(gun)
+                task.wait(0.05)
+                saveGun()
+            end)
+            if not ok then
+                warn("[Matrix Hub] MACRO GUN: " .. tostring(err))
+            end
+            MACRO_GUN_IGNORE_INPUT = false
+            MACRO_GUN_BUSY = false
+        end)
+    end
+
+    UIS.InputBegan:Connect(function(input, gameProcessed)
+        if not MACRO_GUN_ENABLED then return end
+        if MACRO_GUN_BUSY or MACRO_GUN_IGNORE_INPUT then return end
+        if UIS:GetFocusedTextBox() then return end
+
+        local isTouch = input.UserInputType == Enum.UserInputType.Touch
+        local isClick = input.UserInputType == Enum.UserInputType.MouseButton1
+        if not isTouch and not isClick then return end
+
+        local pos = input.Position
+        if isHubUiAt(pos.X, pos.Y) then return end
+
+        -- Un solo disparo de macro por toque del usuario (no por input simulado)
+        runMacroGun(pos.X, pos.Y)
+    end)
+
+    Cheats:Section({ Title = "MACRO GUN", Icon = "crosshair", Opened = true })
+    Cheats:Paragraph({
+        Title = "MÓVIL / SEGURO",
+        Desc = "No usa tecla 2 ni simula toques del sistema (eso te sacaba del juego).\nAl tocar la pantalla: equipa el arma → dispara 2 veces (Activate) → guarda el arma."
+    })
+    Cheats:Toggle({
+        Title = "MACRO GUN",
+        Icon = "zap",
+        Value = false,
+        Callback = function(v)
+            MACRO_GUN_ENABLED = v == true
+            MACRO_GUN_BUSY = false
+            MACRO_GUN_IGNORE_INPUT = false
+            if type(PlayMatrixUISound) == "function" then
+                pcall(PlayMatrixUISound, "Toggle")
+            end
+        end
+    })
+    Cheats:Slider({
+        Title = "DELAY ENTRE DISPAROS (ms)",
+        Icon = "timer",
+        Step = 5,
+        Value = { Min = 30, Max = 150, Default = 50 },
+        Callback = function(v)
+            MACRO_GUN_DELAY = math.clamp((tonumber(v) or 50) / 1000, 0.03, 0.15)
+        end
+    })
+end
+
+Cheats:Section({ Title = "MOVIMIENTO ESPECIAL", Icon = "activity", Opened = true })
+local stretchConn = nil
+Cheats:Toggle({
+    Title = "STRETCHED",
+    Icon = "maximize",
+    Value = false,
+    Callback = function(Value)
+        local cam = workspace.CurrentCamera
+        if Value then
+            stretchConn = game:GetService("RunService").RenderStepped:Connect(function()
+                if cam then
+                    cam.CFrame = cam.CFrame * CFrame.new(0,0,0, 1.35,0,0, 0,1,0, 0,0,1)
+                end
+            end)
+        else
+            if stretchConn then
+                stretchConn:Disconnect()
+                stretchConn = nil
+            end
+        end
+    end
+})
+local telaFFConn = nil
+local telaFFOn = false
+local telaForce = 1.4
+
+Cheats:Toggle({
+    Title = "MOVIMIENTO TELA",
+    Icon = "activity",
+    Value = false,
+    Callback = function(Value)
+        telaFFOn = Value
+        local LP = game.Players.LocalPlayer
+        local RS = game:GetService("RunService")
+        local TS = 0
+        if Value then
+            telaFFConn = RS.RenderStepped:Connect(function(dt)
+                if not telaFFOn then return end
+                local char = LP.Character
+                if not char then return end
+                local hrp = char:FindFirstChild("HumanoidRootPart")
+                local hum = char:FindFirstChildOfClass("Humanoid")
+                if not hrp or not hum then return end
+                if hum.MoveDirection.Magnitude > 0 then
+                    TS += dt * 38
+                    local side = math.sin(TS) * telaForce
+                    hrp.CFrame = hrp.CFrame * CFrame.new(side * 0.85, 0, 0)
+                    hrp.CFrame = hrp.CFrame + (hum.MoveDirection * 0.28)
+                end
+            end)
+        else
+            if telaFFConn then telaFFConn:Disconnect() telaFFConn = nil end
+        end
+    end
+})
+
+Cheats:Slider({
+    Title = "FUERZA ZIGZAG",
+    Icon = "move",
+    Value = { Min = 0.2, Max = 3, Default = 1.4 },
+    Callback = function(v) telaForce = v end
+
+})
+
+local telaLejosConn = nil
+local telaLejosOn = false
+local lejosForce = 2.2
+
+Cheats:Toggle({
+    Title = "GOD MODE",
+    Icon = "zap",
+    Value = false,
+    Callback = function(Value)
+        telaLejosOn = Value
+        local LP = game.Players.LocalPlayer
+        local RS = game:GetService("RunService")
+        local TS = 0
+        if Value then
+            telaLejosConn = RS.RenderStepped:Connect(function(dt)
+                if not telaLejosOn then return end
+                local char = LP.Character
+                if not char then return end
+                local hrp = char:FindFirstChild("HumanoidRootPart")
+                local hum = char:FindFirstChildOfClass("Humanoid")
+                if not hrp or not hum then return end
+                if hum.MoveDirection.Magnitude > 0 then
+                    TS += dt * 55
+                    local side = math.sin(TS) * lejosForce
+                    local up = math.cos(TS * 1.2) * (lejosForce * 0.6)
+                    local front = math.sin(TS * 0.7) * (lejosForce * 0.5)
+                    hrp.CFrame = hrp.CFrame * CFrame.new(side * 1.2, up * 0.7, front * 0.5)
+                    hrp.CFrame = hrp.CFrame + (hum.MoveDirection * 0.32)
+                end
+            end)
+        else
+            if telaLejosConn then telaLejosConn:Disconnect() telaLejosConn = nil end
+        end
+    end
+})
+
+Cheats:Slider({
+    Title = "GOD MODE DISTANCIA",
+    Icon = "move",
+    Value = { Min = 0.5, Max = 4, Default = 2.2 },
+    Callback = function(v) lejosForce = v end
+
+})
+
+local spinConn = nil
+local spinOn = false
+local spinSpeed = 30
+
+Cheats:Toggle({
+    Title = "SPIN",
+    Icon = "refresh-cw",
+    Value = false,
+    Callback = function(Value)
+        spinOn = Value
+        local LP = game.Players.LocalPlayer
+        local RS = game:GetService("RunService")
+        if Value then
+            spinConn = RS.RenderStepped:Connect(function(dt)
+                if not spinOn then return end
+                local char = LP.Character
+                if not char then return end
+                local hrp = char:FindFirstChild("HumanoidRootPart")
+                if not hrp then return end
+                hrp.CFrame = hrp.CFrame * CFrame.Angles(0, math.rad(spinSpeed), 0)
+            end)
+        else
+            if spinConn then spinConn:Disconnect() spinConn = nil end
+        end
+    end
+})
+
+Cheats:Slider({
+    Title = "VELOCIDAD SPIN",
+    Icon = "zap",
+    Value = { Min = 5, Max = 100, Default = 30 },
+    Callback = function(v) spinSpeed = v end
+
+})
+
+do
+    local Players = game:GetService("Players")
+    local RunService = game:GetService("RunService")
+    local TweenService = game:GetService("TweenService")
+    local Workspace = game:GetService("Workspace")
+    local Teams = game:GetService("Teams")
+    local LocalPlayer = Players.LocalPlayer
+    local ringModel = nil
+    local segmentParts = {}
+    local highlightMap = {}
+    local updateConn = nil
+    local playerLastTeleported = {}
+    local _lastTeleportTime = 0
+    local teleportCooldown = 0.001
+    local ultraRadius = 20
+    local ultraActive = false
+
+    local function isLobby()
+        local char = LocalPlayer.Character
+        if not char or not char:FindFirstChild("HumanoidRootPart") then return true end
+        if LocalPlayer.Team and LocalPlayer.Team.Name:lower():find("lobby") then return true end
+        return false
+    end
+    local function isTeammate(pl)
+        if Teams and LocalPlayer.Team and pl.Team then
+            if pl.Team == LocalPlayer.Team then return true end
+        end
+        return false
+    end
+    local function proAfterImage()
+        local char = LocalPlayer.Character
+        if not char then return end
+        for i=1,3 do
+            task.spawn(function()
+                local clone = char:Clone()
+                clone.Parent = Workspace
+                for _,v in pairs(clone:GetDescendants()) do
+                    if v:IsA("BasePart") then
+                        v.Anchored = true
+                        v.CanCollide = false
+                        if v.Name == "HumanoidRootPart" then v.Transparency = 1 end
+                        v.Material = Enum.Material.Neon
+                        v.Color = i==1 and Color3.fromRGB(0,255,110) or Color3.fromRGB(255,255,255)
+                        TweenService:Create(v, TweenInfo.new(0.6), {Transparency = 1}):Play()
+                    end
+                end
+                game.Debris:AddItem(clone, 0.7)
+            end)
+            task.wait(0.06)
+        end
+    end
+    local function isPositionClear(fromPos, toPos, ignoreList)
+        local params = RaycastParams.new()
+        params.FilterDescendantsInstances = ignoreList or {}
+        params.FilterType = Enum.RaycastFilterType.Blacklist
+        if Workspace:Raycast(fromPos, (toPos-fromPos).Unit * (toPos-fromPos).Magnitude, params) then return false end
+        local down = Workspace:Raycast(toPos + Vector3.new(0,5,0), Vector3.new(0,-50,0), params)
+        if not down or not down.Instance.CanCollide then return false end
+        return true
+    end
+    local function findSafeTeleport(myPos, intrPos, baseOffset, ignoreList)
+        local dir = Vector3.new(myPos.X-intrPos.X,0,myPos.Z-intrPos.Z)
+        if dir.Magnitude < 0.001 then dir = Vector3.new(1,0,0) else dir = dir.Unit end
+        local left = Vector3.new(-dir.Z,0,dir.X)
+        local right = Vector3.new(dir.Z,0,-dir.X)
+        local cands = {myPos + left*baseOffset, myPos + right*baseOffset}
+        for _,cand in ipairs(cands) do
+            if isPositionClear(myPos+Vector3.new(0,2,0), Vector3.new(cand.X,myPos.Y,cand.Z)+Vector3.new(0,2,0), ignoreList) then
+                return Vector3.new(cand.X,myPos.Y,cand.Z)
+            end
+        end
+        return nil
+    end
+    local function ClearUltra()
+        if updateConn then updateConn:Disconnect() updateConn = nil end
+        if ringModel then ringModel:Destroy() ringModel = nil end
+        segmentParts = {}
+        for _,hl in pairs(highlightMap) do if hl.Parent then hl:Destroy() end end
+        highlightMap = {}
+        ultraActive = false
+    end
+    local function StartUltraInstinct(radius)
+        ClearUltra()
+        ultraActive = true
+        ultraRadius = radius
+        local char = LocalPlayer.Character
+        if not char or not char.PrimaryPart then return end
+        ringModel = Instance.new("Model")
+        ringModel.Name = "UltraInstinctRing"
+        ringModel.Parent = Workspace
+        
+        local SEGMENTS = 36
+        for i=1,SEGMENTS do
+            local angle = (i-1)*(2*math.pi/SEGMENTS)
+
+            local seg = Instance.new("Part")
+            seg.Anchored = true
+            seg.CanCollide = false
+            seg.Size = Vector3.new(0.15, 0.12, 1.1) -- CORTA
+            seg.Material = Enum.Material.Neon
+            seg.Color = Color3.fromRGB(0, 255, 110)
+            seg.Transparency = 0.05
+            seg.Parent = ringModel
+            
+            local light = Instance.new("PointLight")
+            light.Color = Color3.fromRGB(0,220,90)
+            light.Range = 3
+            light.Brightness = 2
+            light.Shadows = false
+            light.Parent = seg
+
+            local pos = char.PrimaryPart.Position + Vector3.new(math.cos(angle)*radius, 0.08, math.sin(angle)*radius)
+            seg.CFrame = CFrame.new(pos) * CFrame.Angles(0, -angle, 0)
+            
+            if i % 2 == 0 then
+                local segInner = Instance.new("Part")
+                segInner.Anchored = true
+                segInner.CanCollide = false
+                segInner.Size = Vector3.new(0.1, 0.08, 0.6)
+                segInner.Material = Enum.Material.Neon
+                segInner.Color = Color3.fromRGB(255,255,255)
+                segInner.Transparency = 0.15
+                segInner.Parent = ringModel
+                local pos2 = char.PrimaryPart.Position + Vector3.new(math.cos(angle)*(radius-0.5), 0.08, math.sin(angle)*(radius-0.5))
+                segInner.CFrame = CFrame.new(pos2) * CFrame.Angles(0, -angle, 0)
+                table.insert(segmentParts, segInner)
+            end
+            
+            table.insert(segmentParts, seg)
+        end
+
+        updateConn = RunService.RenderStepped:Connect(function()
+            if isLobby() then return end
+            if not LocalPlayer.Character or not LocalPlayer.Character.PrimaryPart then return end
+            local centerPos = LocalPlayer.Character.PrimaryPart.Position
+            
+            local spin = tick() * 0.8
+            for idx,seg in ipairs(segmentParts) do
+                if seg and seg.Parent then
+                    local baseIndex = math.ceil(idx/1.5)
+                    local isInner = seg.Size.Z < 0.7
+                    local r = isInner and ultraRadius-0.5 or ultraRadius
+                    local angle = ((idx-1)*(2*math.pi/36)) + (isInner and 0 or spin*0.1)
+                    seg.CFrame = CFrame.new(centerPos + Vector3.new(math.cos(angle)*r, 0.08, math.sin(angle)*r)) * CFrame.Angles(0, -angle, 0)
+                end
+            end
+            for _,pl in pairs(Players:GetPlayers()) do
+                if pl ~= LocalPlayer and not isTeammate(pl) then
+                    local ch = pl.Character
+                    if ch and ch.PrimaryPart then
+                        local dist = (ch.PrimaryPart.Position - centerPos).Magnitude
+                        if dist <= ultraRadius then
+                            if not highlightMap[pl] then
+                                local hl = Instance.new("Highlight")
+                                hl.Adornee = ch
+                                hl.FillColor = Color3.fromRGB(0,220,90)
+                                hl.FillTransparency = 0.7
+                                hl.OutlineColor = Color3.fromRGB(255,255,255)
+                                hl.Parent = LocalPlayer.PlayerGui
+                                highlightMap[pl] = hl
+                            end
+                            local now = tick()
+                            if now - _lastTeleportTime >= teleportCooldown and (not playerLastTeleported[pl] or now - playerLastTeleported[pl] >= 0.001) then
+                                local safe = findSafeTeleport(centerPos, ch.PrimaryPart.Position, ultraRadius+3, {LocalPlayer.Character, ringModel})
+                                if safe then
+                                    proAfterImage()
+                                    pcall(function() LocalPlayer.Character.PrimaryPart.CFrame = CFrame.new(safe + Vector3.new(0,0.5,0)) end)
+                                    _lastTeleportTime = now
+                                    playerLastTeleported[pl] = now
+                                end
+                            end
+                        else
+                            if highlightMap[pl] then highlightMap[pl]:Destroy() highlightMap[pl]=nil end
+                        end
+                    end
+                end
+            end
+        end)
+    end
+
+    Cheats:Section({ Title = "VOIN", Icon = "zap", Opened = true })
+
+    Cheats:Toggle({
+        Title = "VOIN WALK",
+        Icon = "zap",
+        Value = false,
+        Callback = function(v)
+            if v then StartUltraInstinct(ultraRadius) else ClearUltra() end
+        end
+    })
+
+  Cheats:Slider({
+        Title = "RADIO",
+        Icon = "circle",
+        Value = { Min = 5, Max = 50, Default = 20 },
+        Callback = function(v)
+            ultraRadius = v
+            if ultraActive then StartUltraInstinct(v) end
+        end
+    })
+end
+
+-- El selector de temas se retiró: el menú usa Matrix predeterminado.
+
+-- MATRIX HUB // PERFORMANCE MONITOR + STATUS
+-- Actualización agrupada cada medio segundo para mantener bajo el consumo.
+do
+    local Players = game:GetService("Players")
+    local RunService = game:GetService("RunService")
+    local StatsService = game:GetService("Stats")
+    local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+
+    local oldHud = playerGui:FindFirstChild("MATRIXHUB_STATUS_HUD")
+    if oldHud then oldHud:Destroy() end
+
+    local hudGui = Instance.new("ScreenGui")
+    hudGui.Name = "MATRIXHUB_STATUS_HUD"
+    hudGui.ResetOnSpawn = false
+    hudGui.IgnoreGuiInset = true
+    hudGui.DisplayOrder = 998
+    hudGui.Enabled = MATRIXHUB_CONFIG.StatusHud == true
+    hudGui.Parent = playerGui
+
+    local hud = Instance.new("Frame")
+    hud.Name = "StatusPanel"
+    hud.AnchorPoint = Vector2.new(1, 0)
+    hud.Position = UDim2.new(1, -14, 0, 14)
+    hud.Size = UDim2.fromOffset(218, 96)
+    hud.BackgroundColor3 = Color3.fromRGB(3, 15, 10)
+    hud.BackgroundTransparency = math.clamp(MATRIXHUB_CONFIG.PanelTransparency, 0.12, 0.42)
+    hud.BorderSizePixel = 0
+    hud.Parent = hudGui
+    Instance.new("UICorner", hud).CornerRadius = UDim.new(0, 12)
+
+    local hudGradient = Instance.new("UIGradient")
+    hudGradient.Rotation = 25
+    hudGradient.Color = ColorSequence.new(Color3.fromRGB(5, 24, 15), Color3.fromRGB(3, 8, 7))
+    hudGradient.Parent = hud
+
+    local hudStroke = Instance.new("UIStroke")
+    hudStroke.Color = Color3.fromRGB(0, 210, 105)
+    hudStroke.Thickness = 1.4
+    hudStroke.Transparency = 0.18
+    hudStroke.Parent = hud
+
+    local header = Instance.new("TextLabel")
+    header.Name = "Header"
+    header.BackgroundTransparency = 1
+    header.Position = UDim2.fromOffset(12, 8)
+    header.Size = UDim2.new(1, -24, 0, 22)
+    header.Font = Enum.Font.GothamBold
+    header.TextSize = 15
+    header.TextXAlignment = Enum.TextXAlignment.Left
+    header.TextColor3 = Color3.fromRGB(110, 255, 170)
+    header.Text = "STATUS"
+    header.Parent = hud
+
+    local info = Instance.new("TextLabel")
+    info.Name = "LiveInfo"
+    info.BackgroundTransparency = 1
+    info.Position = UDim2.fromOffset(12, 34)
+    info.Size = UDim2.new(1, -24, 1, -42)
+    info.Font = Enum.Font.GothamBold
+    info.TextSize = 13
+    info.TextColor3 = Color3.fromRGB(205, 230, 215)
+    info.TextXAlignment = Enum.TextXAlignment.Left
+    info.TextYAlignment = Enum.TextYAlignment.Top
+    info.TextWrapped = true
+    info.Text = "FPS: --   PING: --\nPLAYERS: --/--\nERRORS: --"
+    info.Parent = hud
+
+    local frames = 0
+    local elapsed = 0
+    local fps = 0
+    local fpsHistory = {}
+    local hudConnection
+    local function getMemoryMb()
+        local ok, value = pcall(function()
+            return StatsService:GetTotalMemoryUsageMb()
+        end)
+        if ok and type(value) == "number" then
+            return math.floor(value + 0.5)
+        end
+        return nil
+    end
+    local function makeFpsGraph(value)
+        local levels = { "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█" }
+        local level = math.clamp(math.floor(math.clamp(value, 0, 120) / 120 * 8), 1, 8)
+        fpsHistory[#fpsHistory + 1] = levels[level]
+        while #fpsHistory > 14 do table.remove(fpsHistory, 1) end
+        return table.concat(fpsHistory)
+    end
+    local function getPingMs()
+        local ok, value = pcall(function()
+            return StatsService.Network.ServerStatsItem["Data Ping"]:GetValue()
+        end)
+        if ok and type(value) == "number" then return math.floor(value + 0.5) end
+        local okText, textValue = pcall(function()
+            return StatsService.Network.ServerStatsItem["Data Ping"]:GetValueString()
+        end)
+        if okText and type(textValue) == "string" then
+            local number = tonumber(textValue:match("[%d%.]+"))
+            if number then return math.floor(number + 0.5) end
+        end
+        return nil
+    end
+    local hudAccumulator = 0
+    hudConnection = RunService.RenderStepped:Connect(function(dt)
+        if not hudGui.Parent then
+            if hudConnection then hudConnection:Disconnect() end
+            return
+        end
+        -- El monitor también alimenta OVERVIEW; no debe depender de que el HUD flotante esté visible.
+        frames += 1
+        elapsed += dt
+        hudAccumulator += dt
+        if hudAccumulator < 0.5 then return end
+        local sampleTime = math.max(elapsed, 0.001)
+        fps = math.floor(frames / sampleTime + 0.5)
+        frames = 0
+        elapsed = 0
+        hudAccumulator = 0
+
+        local ping = getPingMs()
+        local playersNow = #Players:GetPlayers()
+        local maxPlayers = Players.MaxPlayers
+        local pingText = ping and (tostring(ping) .. " ms") or "N/D"
+        local memoryMb = getMemoryMb()
+        local memoryText = memoryMb and (tostring(memoryMb) .. " MB") or "N/D"
+        local performanceAlert = fps < 25 or (ping ~= nil and ping > 180)
+        local fpsGraph = makeFpsGraph(fps)
+        info.Text = string.format(
+            "FPS: %d   PING: %s\nPLAYERS: %d/%d\nERRORS: %d",
+            fps, pingText, playersNow, maxPlayers, #MATRIXHUB_ERROR_LOG
+        )
+        if performanceAlert then
+            hudStroke.Color = Color3.fromRGB(255, 175, 65)
+            header.TextColor3 = Color3.fromRGB(255, 205, 125)
+        else
+            local intensity = MATRIXHUB_CONFIG.AccentIntensity
+            local accent = Color3.fromRGB(0, 200, 90):Lerp(Color3.fromRGB(0, 90, 40), 1 - intensity)
+            hudStroke.Color = accent
+            header.TextColor3 = Color3.fromRGB(110, 255, 170)
+        end
+    end)
+
+    -- Se retiraron los controles de personalización que no aplicaban correctamente.
+    Settings:Toggle({
+        Title = "STATUS",
+        Icon = "activity",
+        Value = MATRIXHUB_CONFIG.StatusHud == true,
+        Callback = function(enabled)
+            hudGui.Enabled = enabled == true
+            MATRIXHUB_CONFIG.StatusHud = enabled == true
+            SaveMatrixHubConfig()
+            PlayMatrixUISound("Toggle")
+        end
+    })
+
+    MATRIXHUB_LIVE_HUD = hudGui
+    MATRIXHUB_LIVE_HUD_LABEL = info
+end
+
+Otros:Button({
+    Title = "RECONNECT SESSION",
+    Icon = "refresh-cw",
+    Callback = function()
+        game:GetService("TeleportService"):TeleportToPlaceInstance(game.PlaceId, game.JobId, game.Players.LocalPlayer)
+    end
+})
+
+Otros:Button({
+    Title = "CHANGE INSTANCE",
+    Icon = "server",
+    Callback = function()
+        local HttpService = game:GetService("HttpService")
+        local TPS = game:GetService("TeleportService")
+        local Api = "https://games.roblox.com/v1/games/"..game.PlaceId.."/servers/Public?sortOrder=Asc&limit=100"
+        local req = request or http_request or (syn and syn.request)
+        if req then
+            local res = req({Url = Api, Method = "GET"})
+            if res.StatusCode == 200 then
+                local data = HttpService:JSONDecode(res.Body)
+                for _, s in pairs(data.data) do
+                    if s.playing < s.maxPlayers and s.id ~= game.JobId then
+                        TPS:TeleportToPlaceInstance(game.PlaceId, s.id)
+                        return
+                    end
+                end
+            end
+        else
+            TPS:Teleport(game.PlaceId)
+        end
+    end
+})
+
+
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local MarketplaceService = game:GetService("MarketplaceService")
+local LP = Players.LocalPlayer
+while not LP do task.wait() LP = Players.LocalPlayer end
+local player = LP
+local camera = workspace.CurrentCamera
+fovVisiblePreference = false
+fovRadius = 120
+autoShootEnabled = false
+autoShootAgresivoEnabled = false
+autoShootTargetPart = "Cabeza"
+altoFireEnabled = false
+autoSacarArmaEnabled = false
+silentAimManualEnabled = false
+silentAimFovEnabled = false
+silentAimTargetPart = "Cabeza"
+local espEnabled = false
+local espVisualState = { TracersEnabled = false, SkeletonEnabled = false, TracerOrigin = "CENTRO" }
+local espTools = {}
+local espColor = Color3.fromRGB(170, 0, 255)
+local activeESPs = {}
+local MAX_ESP_DISTANCE = 1500
+local serverDeadCharacters = setmetatable({}, { __mode = "k" })
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "MATRIXHUB"
+screenGui.ResetOnSpawn = false
+screenGui.IgnoreGuiInset = true
+screenGui.DisplayOrder = 999
+screenGui.Parent = LP:WaitForChild("PlayerGui")
+local espFolder = Instance.new("Folder")
+espFolder.Name = "MATRIXHUB"
+espFolder.Parent = screenGui
+local isEnemy, estaEnLobby, IsInMatchStrict
+local esEnemigoValido, esCuchillo, esPistola
+local startTargetMonitor
+do
+local function dmvsDisconnectConnectionList(list)
+    if not list then return end
+    for i = #list, 1, -1 do local c = list[i] list[i] = nil if c and c.Connected then c:Disconnect() end end
+end
+local function dmvsIsTargetAlive(target)
+    local character = target
+    if typeof(target) == "Instance" and target:IsA("Player") then character = target.Character end
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not humanoid or humanoid.Health <= 0 then return false end
+    return humanoid.Health >= 5
+end
+local function dmvsGetInGameScoreboard()
+    local gui = player:FindFirstChild("PlayerGui")
+    local main = gui and gui:FindFirstChild("Main")
+    local frame = main and main:FindFirstChild("MainGameFrame")
+    return frame and frame:FindFirstChild("IngameScore") or nil
+end
+local dmvsTeamResolverState = { Snapshot = {}, Scoreboard = nil, InGame = false, LocalGame = nil, LastRefresh = 0, RefreshInterval = 2, Dirty = true, WatchConnections = {} }
+local function dmvsInvalidateScoreboard() dmvsTeamResolverState.Dirty = true end
+local function dmvsWatchScoreboard(score)
+    local state = dmvsTeamResolverState
+    if state.Scoreboard == score then return end
+    dmvsDisconnectConnectionList(state.WatchConnections)
+    state.Scoreboard = score
+    if not score then return end
+    local watchTeams
+    watchTeams = function()
+        dmvsInvalidateScoreboard()
+        dmvsDisconnectConnectionList(state.WatchConnections)
+        state.WatchConnections[#state.WatchConnections + 1] = score.ChildAdded:Connect(watchTeams)
+        state.WatchConnections[#state.WatchConnections + 1] = score.ChildRemoved:Connect(watchTeams)
+        for _, name in ipairs({"TeamRed", "TeamBlue"}) do
+            local folder = score:FindFirstChild(name)
+            if folder then
+                state.WatchConnections[#state.WatchConnections + 1] = folder.ChildAdded:Connect(dmvsInvalidateScoreboard)
+                state.WatchConnections[#state.WatchConnections + 1] = folder.ChildRemoved:Connect(dmvsInvalidateScoreboard)
+            end
+        end
+    end
+    watchTeams()
+end
+local function dmvsRefreshScoreboardTeams(force)
+    local state = dmvsTeamResolverState
+    local now = os.clock()
+    local localGame = player:GetAttribute("Game")
+    if not force and not state.Dirty and now - state.LastRefresh < state.RefreshInterval and state.LocalGame == localGame and (not state.Scoreboard or state.Scoreboard.Parent) then return state.Snapshot end
+    state.LastRefresh = now
+    state.LocalGame = localGame
+    local snapshot = {}
+    local score = dmvsGetInGameScoreboard()
+    if score ~= state.Scoreboard then dmvsWatchScoreboard(score) end
+    for _, teamName in ipairs({"TeamRed", "TeamBlue"}) do
+        local teamFolder = score and score:FindFirstChild(teamName)
+        if teamFolder then
+            local team = teamName == "TeamRed" and "Red" or "Blue"
+            for _, entry in ipairs(teamFolder:GetChildren()) do if entry:IsA("GuiObject") then snapshot[string.lower(entry.Name)] = team end end
+        end
+    end
+    state.Snapshot = snapshot
+    state.Dirty = false
+    state.InGame = score ~= nil and snapshot[string.lower(player.Name)] ~= nil
+    return snapshot
+end
+local dmvsInfectionState = { Active = false, LastRefresh = -math.huge, Targets = {} }
+local function dmvsIsInfectionMode() return dmvsInfectionState.Active end
+local function dmvsIsInfectedTarget(targetPlayer)
+    if not targetPlayer then return false end
+    return dmvsInfectionState.Active and dmvsInfectionState.Targets[targetPlayer] == true
+end
+local function dmvsInfectionMarkDirty() dmvsInfectionState.LastRefresh = -math.huge end
+local function dmvsIsInSameGame(targetPlayer)
+    if not targetPlayer or targetPlayer == player or not targetPlayer.Parent then return false end
+    if dmvsIsInfectionMode() then return dmvsIsInfectedTarget(targetPlayer) end
+    local roster = dmvsRefreshScoreboardTeams(false)
+    if not dmvsTeamResolverState.InGame or not roster[string.lower(targetPlayer.Name)] then return false end
+    local myGame = player:GetAttribute("Game") local targetGame = targetPlayer:GetAttribute("Game")
+    if myGame ~= nil and myGame ~= "" and targetGame ~= nil and targetGame ~= "" then if myGame ~= targetGame then return false end end
+    return true
+end
+local function dmvsResolvePlayerTeam(targetPlayer)
+    if not targetPlayer then return nil end
+    local snapshot = dmvsRefreshScoreboardTeams(false)
+    local byName = snapshot[string.lower(targetPlayer.Name)]
+    if byName then return byName end
+    local attr = targetPlayer:GetAttribute("Team") or targetPlayer:GetAttribute("team")
+    if attr ~= nil and tostring(attr) ~= "" then return tostring(attr) end
+    if targetPlayer.Team then return targetPlayer.Team.Name end
+    return nil
+end
+local function dmvsPlayersAreEnemies(firstPlayer, secondPlayer)
+    if not firstPlayer or not secondPlayer or firstPlayer == secondPlayer then return false end
+    if dmvsIsInfectionMode() then return dmvsIsInfectedTarget(secondPlayer) end
+    local firstTeam = dmvsResolvePlayerTeam(firstPlayer)
+    local secondTeam = dmvsResolvePlayerTeam(secondPlayer)
+    if firstTeam ~= nil and secondTeam ~= nil then return firstTeam ~= secondTeam end
+    return true
+end
+local function updateMyTeam() dmvsInvalidateScoreboard() end
+local function updateEnemy() dmvsInvalidateScoreboard() dmvsInfectionMarkDirty() end
+local dmvsTeamPlayerConnections = {}
+local function disconnectPlayerTeamEvents(p)
+    local connections = dmvsTeamPlayerConnections[p]
+    if connections then dmvsDisconnectConnectionList(connections) dmvsTeamPlayerConnections[p] = nil end
+end
+local function setupPlayerEvents(p)
+    if not p or p == player or not p.Parent then return end
+    disconnectPlayerTeamEvents(p)
+    dmvsTeamPlayerConnections[p] = {
+        p:GetPropertyChangedSignal("Team"):Connect(updateEnemy),
+        p:GetAttributeChangedSignal("Team"):Connect(updateEnemy),
+        p:GetAttributeChangedSignal("Game"):Connect(updateEnemy),
+        p.CharacterAdded:Connect(function() dmvsInfectionMarkDirty() updateEnemy() end),
+    }
+    updateEnemy()
+end
+local MatrixHubTargetConnections = {} local MatrixHubTargetMonitorActive = false
+local function MatrixHubMonitorConnection(c) MatrixHubTargetConnections[#MatrixHubTargetConnections + 1] = c return c end
+local function MatrixHubStartTargetMonitor()
+    if MatrixHubTargetMonitorActive then return end
+    MatrixHubTargetMonitorActive = true
+    local function localChanged() updateMyTeam() dmvsInfectionMarkDirty() end
+    for _, name in ipairs({"Team", "TeamColor"}) do MatrixHubMonitorConnection(player:GetPropertyChangedSignal(name):Connect(localChanged)) end
+    for _, name in ipairs({"Team", "team", "Game", "MatchId"}) do MatrixHubMonitorConnection(player:GetAttributeChangedSignal(name):Connect(localChanged)) end
+    for _, other in ipairs(Players:GetPlayers()) do if other ~= player then setupPlayerEvents(other) end end
+    MatrixHubMonitorConnection(Players.PlayerAdded:Connect(function(other) setupPlayerEvents(other) dmvsInfectionMarkDirty() end))
+    MatrixHubMonitorConnection(Players.PlayerRemoving:Connect(function(other) disconnectPlayerTeamEvents(other) updateEnemy() end))
+    dmvsInvalidateScoreboard() dmvsInfectionMarkDirty()
+end
+startTargetMonitor = MatrixHubStartTargetMonitor
+isEnemy = function(targetPlayer)
+    if not dmvsIsInSameGame(targetPlayer) or not targetPlayer.Character then return false end
+    if not dmvsIsTargetAlive(targetPlayer) then return false end
+    return dmvsPlayersAreEnemies(player, targetPlayer)
+end
+estaEnLobby = function()
+    local character = player.Character
+    if not character then return true end
+    if character:FindFirstChildOfClass("ForceField") then return true end
+    if player.Team then local name = player.Team.Name:lower() if name:find("lobby") or name:find("spectat") or name:find("menu") or name:find("dead") then return true end end
+    return false
+end
+IsInMatchStrict = function()
+    if estaEnLobby() then return false end
+    dmvsRefreshScoreboardTeams(false)
+    return dmvsTeamResolverState.InGame or dmvsIsInfectionMode()
+end
+esEnemigoValido = function(other)
+    if not isEnemy(other) then return false end
+    local character = other.Character
+    return character ~= nil and not character:FindFirstChildOfClass("ForceField") and dmvsIsTargetAlive(other)
+end
+esCuchillo = function(tool)
+    if not tool or not tool:IsA("Tool") then return false end
+    if tool:FindFirstChild("Slash") or tool:FindFirstChild("SlashStart") then return true end
+    return false
+end
+esPistola = function(tool)
+    if not tool or not tool:IsA("Tool") then return false end
+    return tool:FindFirstChild("showBeam") ~= nil
+end
+end
+startTargetMonitor()
+
+local AtrasEnabled = false
+local function GetCercanoAtras()
+    local char = LP.Character
+    if not char or not char:FindFirstChild("HumanoidRootPart") then return nil end
+    if estaEnLobby() then return nil end
+    if not IsInMatchStrict() then return nil end
+    local myRoot = char.HumanoidRootPart
+    local cercano, distMin = nil, 200
+    for _, plr in pairs(Players:GetPlayers()) do
+        if plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") and plr.Character:FindFirstChild("Humanoid") then
+            if plr.Character.Humanoid.Health > 0 and esEnemigoValido(plr) then
+                local d = (myRoot.Position - plr.Character.HumanoidRootPart.Position).Magnitude
+                if d < distMin then distMin = d cercano = plr end
+            end
+        end
+    end
+    return cercano
+end
+local function LoopAtrasSolo()
+    while AtrasEnabled do
+        if estaEnLobby() then task.wait(0.5) continue end
+        local char = LP.Character
+        local myRoot = char and char:FindFirstChild("HumanoidRootPart")
+        if not char or not myRoot then task.wait(0.2) continue end
+        local Target = GetCercanoAtras()
+        if Target and Target.Character then
+            local TRoot = Target.Character:FindFirstChild("HumanoidRootPart")
+            local THum = Target.Character:FindFirstChild("Humanoid")
+            if TRoot and THum and THum.Health > 0 then
+                while AtrasEnabled and THum.Health > 0 and TRoot.Parent do
+                    if estaEnLobby() then break end
+                    if not esEnemigoValido(Target) then break end
+                    local r = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
+                    if not r then break end
+                    local behind = (TRoot.CFrame * CFrame.new(0, 0, 6)).Position
+                    r.CFrame = CFrame.lookAt(behind, TRoot.Position)
+                    r.AssemblyLinearVelocity = Vector3.zero
+                    RunService.Heartbeat:Wait()
+                end
+            end
+        end
+        RunService.Heartbeat:Wait()
+    end
+end
+AutoKills:Section({ Title = "AUTO KILL", Icon = "skull", Opened = true })
+AutoKills:Toggle({
+    Title = "TELEKILL [SOLO ARMA]",
+    Value = false,
+    Callback = function(v)
+        AtrasEnabled = v
+        altoFireEnabled = v
+        autoShootEnabled = v
+        autoShootAgresivoEnabled = v
+        if v then task.spawn(LoopAtrasSolo) else getgenv().MatrixHubTargetPart = nil end
+        if refreshQuickButtons then refreshQuickButtons() end
+    end
+})
+
+
+-- ============================================================
+-- MATRIX HUB // KILL ALL (independiente)
+-- Usa la misma lógica de enemigos/partida (esEnemigoValido / IsInMatchStrict)
+-- ============================================================
+do
+    local ConnectionManager = {}
+    ConnectionManager.__index = ConnectionManager
+    function ConnectionManager.new()
+        return setmetatable({ list = {} }, ConnectionManager)
+    end
+    function ConnectionManager:Add(conn)
+        if conn then
+            self.list[#self.list + 1] = conn
+        end
+        return conn
+    end
+    function ConnectionManager:Cleanup()
+        for i = #self.list, 1, -1 do
+            local c = self.list[i]
+            self.list[i] = nil
+            if c then
+                pcall(function()
+                    if c.Connected ~= false then
+                        c:Disconnect()
+                    end
+                end)
+            end
+        end
+    end
+
+    local KILLALL_MOVE_SPEED               = 30
+    local KILLALL_APPROACH_DISTANCE        = 2.0
+    local KILLALL_APPROACH_TOLERANCE       = 0.35
+    local KILLALL_SWING_INTERVAL           = 0.3
+    local KILLALL_SAFE_GROUND_THRESHOLD    = 3
+    local KILLALL_STICK_MAX_TIME           = 1.8
+    local KILLALL_STICK_MAX_DISTANCE       = 20
+    local KILLALL_VOID_PROTECTION          = 15
+    local KILLALL_HEALTH_STALL_TIME        = 1.2
+    local KILLALL_TARGET_GRACE_TIME        = 1.2
+    local KILLALL_PITCH_DEGREES            = 90
+    local KILLALL_HEIGHT_OFFSET            = 1.9
+    local KILLALL_HIDE_DEPTH               = 4
+    local KILLALL_HIDE_DURATION            = 0.5
+    local KILLALL_KNIFE_RANGE_Y            = 6
+    local KILLALL_PREDICTION_TIME          = 0.08
+
+    local KILLALL_JITTER_AMPLITUDE         = 0.8
+    local KILLALL_JITTER_SWITCH_MIN        = 0.05
+    local KILLALL_JITTER_SWITCH_MAX        = 0.12
+    local KILLALL_JITTER_LERP_SPEED        = 25
+
+    local KILLALL_UNDERGROUND_DEPTH        = 2.5
+    local KILLALL_UNDERGROUND_TOLERANCE    = 1.5
+
+    local KILLALL_TRIGGER_RADIUS           = 5.0
+    local KILLALL_VALIDATION_TOLERANCE     = 1.0
+    local KILLALL_VALIDATION_FRAMES        = 3
+
+    local KILLALL_MAX_TARGET_DISTANCE      = 400
+    local KILLALL_CROSSHAIR_PRIORITY       = false
+    local KILLALL_REQUIRE_KNIFE            = true
+    local KILLALL_INSTANT_MODE             = false
+
+    local KillAll = {}
+    KillAll.__index = KillAll
+
+    function KillAll.new()
+        return setmetatable({
+            running = false,
+            connections = ConnectionManager.new(),
+            savedCollisions = {},
+            swingAccumulator = 0,
+            safePosition = nil,
+            sticking = false,
+            stickingStartTime = 0,
+            lastEnemyHealth = nil,
+            lastHealthChangeTime = 0,
+            lastTargetSeenTime = 0,
+            currentTarget = nil,
+            lockedTargetPlayer = nil,
+            lastStickTarget = nil,
+            lastStickTargetHum = nil,
+            hiding = false,
+            hidingUntil = 0,
+            targetFloor = nil,
+            targetFloorY = nil,
+            lastFloorTarget = nil,
+            inKnifeRangeNow = false,
+            forceDescent = false,
+            jitterSide = 1,
+            jitterCurrent = 0,
+            jitterNextSwitch = 0,
+            lastSetCFrame = nil,
+            validFrames = 0,
+            killActivated = false,
+            crossRoot = nil,
+            equipAt = 0,
+        }, KillAll)
+    end
+
+    function KillAll:DisableCollisions()
+        local char = player.Character
+        if not char then return end
+        for _, part in ipairs(char:GetDescendants()) do
+            if part:IsA("BasePart") and part.CanCollide then
+                if self.savedCollisions[part] == nil then
+                    self.savedCollisions[part] = part.CanCollide
+                end
+                part.CanCollide = false
+            end
+        end
+    end
+
+    function KillAll:RestoreCollisions()
+        for part, value in pairs(self.savedCollisions) do
+            if part.Parent then
+                pcall(function() part.CanCollide = value end)
+            end
+        end
+        table.clear(self.savedCollisions)
+    end
+
+    function KillAll:GetRoot(p)
+        local char = p and p.Character
+        if not char then return nil end
+        local root = char:FindFirstChild("HumanoidRootPart")
+        if root and root:IsA("BasePart") then return root end
+        return nil
+    end
+
+    function KillAll:GetHumanoid(p)
+        local char = p and p.Character
+        return char and char:FindFirstChildOfClass("Humanoid") or nil
+    end
+
+    function KillAll:GetFloorY(targetRoot)
+        local hum = targetRoot.Parent and targetRoot.Parent:FindFirstChildOfClass("Humanoid")
+        local hip = hum and tonumber(hum.HipHeight) or 2
+        return targetRoot.Position.Y - hip - targetRoot.Size.Y / 2
+    end
+
+    function KillAll:GetPlatformFloorY(targetRoot)
+        if not targetRoot then return nil end
+        if self.lastFloorTarget == targetRoot and self.targetFloorY then
+            return self.targetFloorY
+        end
+        local params = RaycastParams.new()
+        params.FilterType = Enum.RaycastFilterType.Exclude
+        params.FilterDescendantsInstances = { player.Character, targetRoot.Parent }
+        local origin = targetRoot.Position + Vector3.new(0, 3, 0)
+        local result = workspace:Raycast(origin, Vector3.new(0, -500, 0), params)
+        if result then
+      
