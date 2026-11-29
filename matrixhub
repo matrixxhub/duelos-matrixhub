@@ -5301,6 +5301,105 @@ LP.CharacterAdded:Connect(function(character)
 end)
 end -- FIN DEL ÁMBITO FAKE AVATAR
 
+do -- MATRIXHUB_KORBLOX_VISUAL // COSMÉTICO LOCAL
+    local KorbloxEnabled = false
+    local savedLimbModifiers = setmetatable({}, { __mode = "k" })
+    local assetName = "MATRIXHUB_KORBLOX_RIGHT_LEG"
+
+    local function restoreKorblox()
+        local character = LP.Character
+        if character then
+            local oldAsset = character:FindFirstChild(assetName)
+            if oldAsset then oldAsset:Destroy() end
+        end
+        for limb, original in pairs(savedLimbModifiers) do
+            if limb and limb.Parent then
+                pcall(function() limb.LocalTransparencyModifier = original end)
+            end
+            savedLimbModifiers[limb] = nil
+        end
+    end
+
+    local function applyKorblox()
+        if not KorbloxEnabled then return false end
+        local character = LP.Character
+        if not character then return false end
+
+        local targetPart = character:FindFirstChild("RightUpperLeg")
+            or character:WaitForChild("RightUpperLeg", 5)
+        if not targetPart then return false end
+
+        local existing = character:FindFirstChild(assetName)
+        if existing then existing:Destroy() end
+
+        for _, partName in ipairs({"RightUpperLeg", "RightLowerLeg", "RightFoot"}) do
+            local limb = character:FindFirstChild(partName)
+            if limb and limb:IsA("BasePart") then
+                if savedLimbModifiers[limb] == nil then
+                    savedLimbModifiers[limb] = limb.LocalTransparencyModifier
+                end
+                limb.LocalTransparencyModifier = 1
+            end
+        end
+
+        local ok, objects = pcall(function()
+            return game:GetObjects("rbxassetid://139607718")
+        end)
+        if not ok or type(objects) ~= "table" or not objects[1] then
+            warn("Matrix Hub: no se pudo cargar el recurso visual de Korblox.")
+            return false
+        end
+
+        local asset = objects[1]
+        asset.Name = assetName
+        local mesh = asset:IsA("BasePart") and asset or asset:FindFirstChildWhichIsA("BasePart", true)
+        if not mesh then
+            asset:Destroy()
+            return false
+        end
+
+        mesh.Anchored = false
+        mesh.CanCollide = false
+        mesh.Massless = true
+        mesh.CFrame = targetPart.CFrame
+        local weld = Instance.new("WeldConstraint")
+        weld.Part0 = targetPart
+        weld.Part1 = mesh
+        weld.Parent = mesh
+        asset.Parent = character
+        return true
+    end
+
+    local function setKorblox(enabled)
+        KorbloxEnabled = enabled == true
+        if KorbloxEnabled then
+            if not applyKorblox() then
+                task.delay(0.25, function()
+                    if KorbloxEnabled then applyKorblox() end
+                end)
+            end
+        else
+            restoreKorblox()
+        end
+    end
+
+    Animaciones:Toggle({
+        Title = "KORBLOX VISUAL",
+        Icon = "footprints",
+        Value = false,
+        Callback = setKorblox
+    })
+
+    LP.CharacterAdded:Connect(function(character)
+        task.defer(function()
+            character:WaitForChild("RightUpperLeg", 10)
+            if LP.Character == character and KorbloxEnabled then
+                applyKorblox()
+            end
+        end)
+    end)
+end -- FIN KORBLOX VISUAL
+
 Animaciones:Section({ Title = "Paquetes Completos", Icon = "package" })
 Animaciones:Dropdown({ Title = "Elegir Paquete", Values = PackNames, Value = "Ninguno", Callback = function(v) SelectedPack = v end })
 Animaciones:Button({ Title = "Aplicar Paquete Completo", Icon = "sparkles", Callback = function()
