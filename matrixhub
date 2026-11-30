@@ -3071,6 +3071,197 @@ do
 end
 
 
+
+-- MATRIX HUB // AUTO KILL CUCHILLO V2 (rama de pruebas)
+-- Versión integrada con interruptor de interfaz y limpieza al desactivar.
+do
+    local AK2 = {
+        Enabled = false,
+        Connection = nil,
+        Target = nil,
+        SwingClock = 0,
+        LastHealth = nil,
+        LastHealthChange = 0,
+        StickStarted = 0,
+        Sticking = false,
+        CharacterConnection = nil
+    }
+
+    local AK2_RANGE = 35
+    local AK2_APPROACH = 2.1
+    local AK2_SPEED = 28
+    local AK2_SWING_INTERVAL = 0.28
+    local AK2_PREDICTION = 0.07
+    local AK2_STICK_MAX = 1.6
+    local AK2_HEALTH_STALL = 1.1
+
+    local function AK2_GetCharacter()
+        local char = LP.Character
+        if not char then return nil end
+        local root = char:FindFirstChild("HumanoidRootPart")
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if not root or not hum or hum.Health <= 0 then return nil end
+        return char, root, hum
+    end
+
+    local function AK2_IsEnemy(target)
+        if not target or target == LP or target == nil then return false end
+        if target.Team and LP.Team and target.Team == LP.Team then return false end
+        if target.TeamColor and LP.TeamColor and target.TeamColor == LP.TeamColor then return false end
+        local char = target.Character
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        local root = char and char:FindFirstChild("HumanoidRootPart")
+        if not hum or hum.Health <= 0 or not root then return false end
+        if char:FindFirstChildOfClass("ForceField") then return false end
+        return true
+    end
+
+    local function AK2_IsKnife(tool)
+        if not tool or not tool:IsA("Tool") then return false end
+        local name = string.lower(tool.Name)
+        return tool:FindFirstChild("Slash") ~= nil
+            or tool:FindFirstChild("SlashStart") ~= nil
+            or string.find(name, "knife", 1, true) ~= nil
+            or string.find(name, "cuchillo", 1, true) ~= nil
+            or string.find(name, "dagger", 1, true) ~= nil
+            or string.find(name, "blade", 1, true) ~= nil
+    end
+
+    local function AK2_HasKnife(char)
+        for _, item in ipairs(char:GetChildren()) do
+            if AK2_IsKnife(item) then return true end
+        end
+        return false
+    end
+
+    local function AK2_GetTarget(myRoot)
+        if AK2.Target and AK2_IsEnemy(AK2.Target) then
+            local oldRoot = AK2.Target.Character:FindFirstChild("HumanoidRootPart")
+            if oldRoot and (oldRoot.Position - myRoot.Position).Magnitude <= AK2_RANGE then
+                return AK2.Target, oldRoot
+            end
+        end
+
+        AK2.Target = nil
+        local bestPlayer, bestRoot, bestDistance = nil, nil, AK2_RANGE
+        for _, candidate in ipairs(Players:GetPlayers()) do
+            if AK2_IsEnemy(candidate) then
+                local root = candidate.Character:FindFirstChild("HumanoidRootPart")
+                local distance = root and (root.Position - myRoot.Position).Magnitude
+                if distance and distance < bestDistance then
+                    bestPlayer, bestRoot, bestDistance = candidate, root, distance
+                end
+            end
+        end
+        AK2.Target = bestPlayer
+        return bestPlayer, bestRoot
+    end
+
+    local function AK2_Stop()
+        AK2.Enabled = false
+        if AK2.Connection then
+            AK2.Connection:Disconnect()
+            AK2.Connection = nil
+        end
+        AK2.Target = nil
+        AK2.SwingClock = 0
+        AK2.LastHealth = nil
+        AK2.Sticking = false
+    end
+
+    local function AK2_Start()
+        AK2_Stop()
+        AK2.Enabled = true
+        AK2.Connection = RunService.Heartbeat:Connect(function(dt)
+            if not AK2.Enabled then return end
+            local char, myRoot, myHum = AK2_GetCharacter()
+            if not char then
+                AK2.Target = nil
+                AK2.Sticking = false
+                return
+            end
+
+            local target, targetRoot = AK2_GetTarget(myRoot)
+            if not target or not targetRoot then
+                AK2.Sticking = false
+                return
+            end
+
+            local targetHum = target.Character and target.Character:FindFirstChildOfClass("Humanoid")
+            if not targetHum or targetHum.Health <= 0 then
+                AK2.Target = nil
+                AK2.Sticking = false
+                return
+            end
+
+            local velocity = targetRoot.AssemblyLinearVelocity
+            local predicted = targetRoot.Position + Vector3.new(velocity.X, 0, velocity.Z) * AK2_PREDICTION
+            local delta = predicted - myRoot.Position
+            local flat = Vector3.new(delta.X, 0, delta.Z)
+            local distance = flat.Magnitude
+
+            if distance > AK2_APPROACH then
+                AK2.Sticking = false
+                if distance > 0.001 then
+                    local step = math.min(AK2_SPEED * dt, distance - AK2_APPROACH)
+                    local nextPos = myRoot.Position + flat.Unit * step
+                    myRoot.CFrame = CFrame.lookAt(nextPos, Vector3.new(predicted.X, nextPos.Y, predicted.Z))
+                    myRoot.AssemblyLinearVelocity = Vector3.zero
+                end
+                return
+            end
+
+            if not AK2.Sticking then
+                AK2.Sticking = true
+                AK2.StickStarted = os.clock()
+                AK2.LastHealth = targetHum.Health
+                AK2.LastHealthChange = os.clock()
+            end
+
+            if targetHum.Health < (AK2.LastHealth or targetHum.Health) then
+                AK2.LastHealth = targetHum.Health
+                AK2.LastHealthChange = os.clock()
+            elseif os.clock() - AK2.LastHealthChange > AK2_HEALTH_STALL
+                or os.clock() - AK2.StickStarted > AK2_STICK_MAX then
+                AK2.Target = nil
+                AK2.Sticking = false
+                return
+            end
+
+            local face = Vector3.new(predicted.X, myRoot.Position.Y, predicted.Z)
+            myRoot.CFrame = CFrame.lookAt(myRoot.Position, face)
+
+            if not AK2_HasKnife(char) then return end
+            AK2.SwingClock += dt
+            if AK2.SwingClock >= AK2_SWING_INTERVAL then
+                AK2.SwingClock = 0
+                local tool = char:FindFirstChildOfClass("Tool")
+                if tool and AK2_IsKnife(tool) then
+                    pcall(function() tool:Activate() end)
+                end
+            end
+        end)
+    end
+
+    AutoKills:Section({ Title = "AUTO KILL // CUCHILLO V2", Icon = "crosshair", Opened = true })
+    AutoKills:Toggle({
+        Title = "AUTO KILL [CUCHILLO V2]",
+        Icon = "skull",
+        Value = false,
+        Callback = function(enabled)
+            if enabled then
+                AK2_Start()
+            else
+                AK2_Stop()
+            end
+        end
+    })
+    AutoKills:Paragraph({
+        Title = "INFORMACIÓN",
+        Desc = "Busca al jugador enemigo más cercano, se aproxima y activa el cuchillo equipado. Requiere que el juego acepte la activación local del Tool."
+    })
+end
+
 -- HOME: acceso prioritario a la comunidad y avisos generales.
 local MATRIXHUB_DISCORD_INVITE = "https://discord.gg/vuXmpnQuX"
 local MATRIXHUB_COMMUNITY_STATUS = Home:Paragraph({
