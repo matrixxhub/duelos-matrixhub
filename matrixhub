@@ -5854,7 +5854,7 @@ local KillSounds = {
 
    { Name = "ENRIQUE",          Id = "90587302577727" },
 
-   { Name = "NUEVO SONIDO",      Id = "119373891956608" },
+   { Name = "INSTANT KILL",       Id = "119373891956608" },
 
 }
 
