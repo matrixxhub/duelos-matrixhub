@@ -5750,7 +5750,7 @@ Otros:Input({
 })
 Otros:Slider({
     Title = "SUBIR / BAJAR RACHA",
-    Icon = "move-vertical",
+    Icon = "move",
     Step = 0.01,
     Value = { Min = 0.05, Max = 0.45, Default = 0.12 },
     Callback = function(value)
