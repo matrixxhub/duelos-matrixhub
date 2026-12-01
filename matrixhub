@@ -5680,6 +5680,101 @@ Otros:Button({
     end
 })
 
+-- MATRIXHUB // RACHA VISUAL LOCAL
+-- HUD fijado al viewport: permanece en pantalla mientras la cámara gira o se mueve.
+local fakeStreakValue = 1
+local fakeStreakY = 0.12
+local fakeStreakEnabled = false
+local fakeStreakGui = Instance.new("ScreenGui")
+fakeStreakGui.Name = "MATRIXHUB_FAKE_STREAK"
+fakeStreakGui.ResetOnSpawn = false
+fakeStreakGui.IgnoreGuiInset = true
+fakeStreakGui.DisplayOrder = 120
+fakeStreakGui.Enabled = false
+fakeStreakGui.Parent = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+
+local fakeStreakLabel = Instance.new("TextLabel")
+fakeStreakLabel.Name = "StreakLabel"
+fakeStreakLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+fakeStreakLabel.Position = UDim2.new(0.5, 0, fakeStreakY, 0)
+fakeStreakLabel.Size = UDim2.fromOffset(180, 38)
+fakeStreakLabel.BackgroundColor3 = Color3.fromRGB(8, 15, 12)
+fakeStreakLabel.BackgroundTransparency = 0.18
+fakeStreakLabel.BorderSizePixel = 0
+fakeStreakLabel.Font = Enum.Font.GothamBold
+fakeStreakLabel.TextColor3 = Color3.fromRGB(120, 255, 175)
+fakeStreakLabel.TextSize = 20
+fakeStreakLabel.Text = "🔥 " .. tostring(fakeStreakValue)
+fakeStreakLabel.TextStrokeTransparency = 0.75
+fakeStreakLabel.Parent = fakeStreakGui
+
+local fakeStreakCorner = Instance.new("UICorner")
+fakeStreakCorner.CornerRadius = UDim.new(0, 10)
+fakeStreakCorner.Parent = fakeStreakLabel
+
+local fakeStreakStroke = Instance.new("UIStroke")
+fakeStreakStroke.Color = Color3.fromRGB(0, 200, 90)
+fakeStreakStroke.Transparency = 0.25
+fakeStreakStroke.Thickness = 1
+fakeStreakStroke.Parent = fakeStreakLabel
+
+local function updateFakeStreak()
+    fakeStreakLabel.Text = "🔥 " .. tostring(fakeStreakValue)
+    fakeStreakLabel.Position = UDim2.new(0.5, 0, fakeStreakY, 0)
+end
+
+Otros:Section({ Title = "RACHA VISUAL // HUD", Icon = "flame", Opened = true })
+Otros:Paragraph({
+    Title = "RACHA FALSA",
+    Desc = "Indicador únicamente visual y local. Se mantiene fijo en la pantalla siguiendo el viewport de la cámara; no cambia estadísticas del servidor."
+})
+Otros:Toggle({
+    Title = "MOSTRAR RACHA",
+    Icon = "flame",
+    Value = false,
+    Callback = function(enabled)
+        fakeStreakEnabled = enabled == true
+        fakeStreakGui.Enabled = fakeStreakEnabled
+    end
+})
+Otros:Input({
+    Title = "PERSONALIZAR NÚMERO DE RACHA",
+    Placeholder = "1 - 100000",
+    Value = "1",
+    Callback = function(text)
+        local digits = tostring(text or ""):gsub("%D", "")
+        if digits == "" then return end
+        fakeStreakValue = math.clamp(math.floor(tonumber(digits) or 1), 1, 100000)
+        updateFakeStreak()
+    end
+})
+Otros:Slider({
+    Title = "SUBIR / BAJAR RACHA",
+    Icon = "move-vertical",
+    Step = 0.01,
+    Value = { Min = 0.05, Max = 0.45, Default = 0.12 },
+    Callback = function(value)
+        fakeStreakY = math.clamp(tonumber(value) or 0.12, 0.05, 0.45)
+        updateFakeStreak()
+    end
+})
+Otros:Button({
+    Title = "SUBIR RACHA",
+    Icon = "arrow-up",
+    Callback = function()
+        fakeStreakY = math.clamp(fakeStreakY - 0.02, 0.05, 0.45)
+        updateFakeStreak()
+    end
+})
+Otros:Button({
+    Title = "BAJAR RACHA",
+    Icon = "arrow-down",
+    Callback = function()
+        fakeStreakY = math.clamp(fakeStreakY + 0.02, 0.05, 0.45)
+        updateFakeStreak()
+    end
+})
+
 Otros:Section({ Title = "MODO STREAMER", Icon = "user-x" })
 
 local spoofNameText = "MATRIXHUB"
