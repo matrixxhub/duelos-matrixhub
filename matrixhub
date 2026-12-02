@@ -6296,8 +6296,14 @@ end
 
 local function matrixRayFlyUpdateNoclip(character, root, direction)
     local keep = {}
-    matrixRayFlyRayParams.FilterDescendantsInstances = {character}
-    matrixRayFlyOverlapParams.FilterDescendantsInstances = {character}
+    local filterCharacters = {character}
+    for _, otherPlayer in ipairs(MatrixRayFlyPlayers:GetPlayers()) do
+        if otherPlayer ~= MatrixRayFlyPlayer and otherPlayer.Character then
+            filterCharacters[#filterCharacters + 1] = otherPlayer.Character
+        end
+    end
+    matrixRayFlyRayParams.FilterDescendantsInstances = filterCharacters
+    matrixRayFlyOverlapParams.FilterDescendantsInstances = filterCharacters
     if direction.Magnitude > 0.01 then
         local hit = workspace:Raycast(root.Position, direction.Unit * MATRIX_RAY_DISTANCE, matrixRayFlyRayParams)
         if hit and hit.Instance and hit.Instance:IsA("BasePart") then
