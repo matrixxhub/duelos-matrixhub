@@ -6535,11 +6535,11 @@ task.spawn(function()
         end)
     end
 
-    addConnection(player.CharacterAdded:Connect(function()
+    player.CharacterAdded:Connect(function()
         if enabled then
             stopFly()
         end
-    end))
+    end)
 
     Movimiento:Toggle({
         Title = "FLY + NOCLIP (STUDIO)",
