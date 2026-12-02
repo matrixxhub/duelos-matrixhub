@@ -6254,7 +6254,7 @@ Movimiento:Slider({
 
 
 task.spawn(function()
-    -- Herramienta de movimiento exclusiva para pruebas en Roblox Studio.
+    -- Sistema FLY + NOCLIP de Matrix Hub.
     local Players = game:GetService("Players")
     local RunService = game:GetService("RunService")
     local UserInputService = game:GetService("UserInputService")
@@ -6283,6 +6283,27 @@ task.spawn(function()
 
     local originalCollision = {}
     local ownedConnections = {}
+
+    -- Declaraciones adelantadas: el botón se registra antes de preparar controles.
+    local startFly
+    local stopFly
+
+    Movimiento:Toggle({
+        Title = "FLY + NOCLIP",
+        Icon = "plane",
+        Value = false,
+        Callback = function(isEnabled)
+            if isEnabled then
+                if startFly then
+                    startFly()
+                else
+                    warn("[Matrix Hub] Fly todavía se está inicializando.")
+                end
+            elseif stopFly then
+                stopFly()
+            end
+        end
+    })
 
     local function addConnection(connection)
         table.insert(ownedConnections, connection)
@@ -6401,7 +6422,7 @@ task.spawn(function()
         end))
     end
 
-    local function stopFly()
+    stopFly = function()
         enabled = false
         moveUp = false
         moveDown = false
@@ -6432,7 +6453,7 @@ task.spawn(function()
         activeRoot = nil
     end
 
-    local function startFly()
+    startFly = function()
         if enabled then
             return
         end
@@ -6536,18 +6557,6 @@ task.spawn(function()
         end
     end)
 
-    Movimiento:Toggle({
-        Title = "FLY + NOCLIP",
-        Icon = "plane",
-        Value = false,
-        Callback = function(isEnabled)
-            if isEnabled then
-                startFly()
-            else
-                stopFly()
-            end
-        end
-    })
 end)
 
 -- WindUI conserva su apertura normal; el splash la cubre durante la carga.
