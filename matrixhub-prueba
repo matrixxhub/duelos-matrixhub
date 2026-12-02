@@ -196,7 +196,37 @@ end
 
 launchMatrixHub = function()
 local _version = "1.6.66"
-local  MATRIXHUB_UI = loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/download/" .. _version .. "/main.lua"))()
+local windUIUrl = "https://github.com/Footagesus/WindUI/releases/download/" .. _version .. "/main.lua"
+
+-- Validar cada paso: evita llamar un booleano como si fuera función.
+if type(loadstring) ~= "function" then
+    error("[MATRIXHUB] Este entorno no ofrece loadstring como función.")
+end
+
+local httpOk, windSource = pcall(function()
+    return game:HttpGet(windUIUrl)
+end)
+if not httpOk or type(windSource) ~= "string" or windSource == "" then
+    error("[MATRIXHUB] No se pudo descargar WindUI: " .. tostring(windSource))
+end
+
+local compileOk, windLoader = pcall(loadstring, windSource)
+if not compileOk or type(windLoader) ~= "function" then
+    error("[MATRIXHUB] WindUI no devolvió una función ejecutable: " .. tostring(windLoader))
+end
+
+local runOk, windLibrary = pcall(windLoader)
+if not runOk then
+    error("[MATRIXHUB] Falló la inicialización de WindUI: " .. tostring(windLibrary))
+end
+if type(windLibrary) ~= "table" then
+    error("[MATRIXHUB] WindUI devolvió " .. type(windLibrary) .. " en vez de una tabla.")
+end
+
+local MATRIXHUB_UI = windLibrary
+if type(MATRIXHUB_UI.AddTheme) ~= "function" or type(MATRIXHUB_UI.CreateWindow) ~= "function" then
+    error("[MATRIXHUB] La versión descargada de WindUI no contiene AddTheme/CreateWindow.")
+end
 
 -- MATRIX THEME: controles apagados en gris y activos en verde.
 -- Solo cambia la apariencia; no modifica callbacks ni funciones.
