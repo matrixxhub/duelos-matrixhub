@@ -6253,6 +6253,7 @@ Movimiento:Slider({
 })
 
 
+(function()
 -- MATRIX MOBILITY // FLY + NOCLIP RAYCAST (rama de prueba)
 -- Toggle de WindUI = encendido/apagado; joystick nativo = dirección.
 local MatrixRayFlyPlayers = game:GetService("Players")
@@ -6453,6 +6454,7 @@ Movimiento:Toggle({
 MatrixRayFlyPlayer.CharacterAdded:Connect(function()
     if matrixRayFlyEnabled then matrixRayFlyStop() end
 end)
+end)()
 
 -- WindUI conserva su apertura normal; el splash la cubre durante la carga.
 
