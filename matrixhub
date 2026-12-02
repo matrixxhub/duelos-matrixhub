@@ -5855,7 +5855,7 @@ local KillSounds = {
    { Name = "ENRIQUE",          Id = "90587302577727" },
 
    { Name = "INSTANT KILL",       Id = "123241937853661" },
-   { NAME = "FORMITE KILL",       id = "88904497870262" }, 
+   { Name = "FORTNITE",       Id = "88904497870262" }, 
 
 }
 
@@ -6250,6 +6250,67 @@ Movimiento:Slider({
     Value = { Min = 0.5, Max = 5, Default = 1.2 },
     Callback = function(v)
         MATRIXHUB_speed = v
+    end
+})
+
+-- CFRAME SPEED // extra de movilidad con límite x5.
+-- Usa deltaTime para que la velocidad no dependa de los FPS.
+local MATRIXHUB_cframeSpeedEnabled = false
+local MATRIXHUB_cframeSpeedMultiplier = 1
+local MATRIXHUB_cframeSpeedConnection = nil
+
+local function MATRIXHUB_StopCFrameSpeed()
+    MATRIXHUB_cframeSpeedEnabled = false
+    if MATRIXHUB_cframeSpeedConnection then
+        MATRIXHUB_cframeSpeedConnection:Disconnect()
+        MATRIXHUB_cframeSpeedConnection = nil
+    end
+end
+
+local function MATRIXHUB_StartCFrameSpeed()
+    if MATRIXHUB_cframeSpeedEnabled then return end
+    MATRIXHUB_cframeSpeedEnabled = true
+    if MATRIXHUB_cframeSpeedConnection then
+        MATRIXHUB_cframeSpeedConnection:Disconnect()
+    end
+
+    MATRIXHUB_cframeSpeedConnection = RunService.Heartbeat:Connect(function(dt)
+        if not MATRIXHUB_cframeSpeedEnabled or MATRIXHUB_flying then return end
+        local character = MATRIXHUB_LP.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        if not humanoid or not root or humanoid.Health <= 0 then return end
+
+        local direction = humanoid.MoveDirection
+        if direction.Magnitude <= 0.001 then return end
+
+        -- x1 = normal; x5 = hasta cinco veces la velocidad base.
+        local extraSpeed = humanoid.WalkSpeed * (MATRIXHUB_cframeSpeedMultiplier - 1)
+        if extraSpeed > 0 then
+            root.CFrame = root.CFrame + direction.Unit * extraSpeed * dt
+        end
+    end)
+end
+
+Movimiento:Toggle({
+    Title = "CFRAME SPEED",
+    Icon = "gauge",
+    Value = false,
+    Callback = function(state)
+        if state then
+            MATRIXHUB_StartCFrameSpeed()
+        else
+            MATRIXHUB_StopCFrameSpeed()
+        end
+    end
+})
+
+Movimiento:Slider({
+    Title = "MULTIPLICADOR CFRAME (MAX X5)",
+    Icon = "move",
+    Value = { Min = 1, Max = 5, Default = 1 },
+    Callback = function(value)
+        MATRIXHUB_cframeSpeedMultiplier = math.clamp(tonumber(value) or 1, 1, 5)
     end
 })
 
