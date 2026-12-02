@@ -6254,206 +6254,305 @@ Movimiento:Slider({
 
 
 task.spawn(function()
--- MATRIX MOBILITY // FLY + NOCLIP RAYCAST (rama de prueba)
--- Toggle de WindUI = encendido/apagado; joystick nativo = dirección.
-local MatrixRayFlyPlayers = game:GetService("Players")
-local MatrixRayFlyRunService = game:GetService("RunService")
-local MatrixRayFlyUserInput = game:GetService("UserInputService")
-local MatrixRayFlyPlayer = MatrixRayFlyPlayers.LocalPlayer
-local MatrixRayFlyCamera = workspace.CurrentCamera
-local MATRIX_RAY_FLY_SPEED = 60
-local MATRIX_RAY_FLY_BOOST = 2.5
-local MATRIX_RAY_DISTANCE = 12
-local MATRIX_RAY_BOX_SIZE = Vector3.new(10, 10, 10)
-local matrixRayFlyEnabled = false
-local matrixRayFlyUp, matrixRayFlyDown, matrixRayFlyBoost = false, false, false
-local matrixRayFlyConnection = nil
-local matrixRayFlyOriginalParts = {}
-local matrixRayFlyGui = nil
-local matrixRayFlyOldPlatformStand = false
-local matrixRayFlyOldAutoRotate = true
-local matrixRayFlyRayParams = RaycastParams.new()
-matrixRayFlyRayParams.FilterType = Enum.RaycastFilterType.Exclude
-local matrixRayFlyOverlapParams = OverlapParams.new()
-matrixRayFlyOverlapParams.FilterType = Enum.RaycastFilterType.Exclude
+    -- Herramienta de movimiento exclusiva para pruebas en Roblox Studio.
+    local Players = game:GetService("Players")
+    local RunService = game:GetService("RunService")
+    local UserInputService = game:GetService("UserInputService")
 
-local function matrixRayFlyRestoreParts()
-    for part, original in pairs(matrixRayFlyOriginalParts) do
-        if part and part.Parent then
-            part.CanCollide = original
-        end
-    end
-    table.clear(matrixRayFlyOriginalParts)
-end
-
-local function matrixRayFlyGhost(part, keep)
-    if not part:IsA("BasePart") or part:IsDescendantOf(MatrixRayFlyPlayer.Character or workspace.Terrain) then return end
-    if matrixRayFlyOriginalParts[part] == nil then
-        matrixRayFlyOriginalParts[part] = part.CanCollide
-    end
-    if part.CanCollide then part.CanCollide = false end
-    keep[part] = true
-end
-
-local function matrixRayFlyUpdateNoclip(character, root, direction)
-    local keep = {}
-    local filterCharacters = {character}
-    for _, otherPlayer in ipairs(MatrixRayFlyPlayers:GetPlayers()) do
-        if otherPlayer ~= MatrixRayFlyPlayer and otherPlayer.Character then
-            filterCharacters[#filterCharacters + 1] = otherPlayer.Character
-        end
-    end
-    matrixRayFlyRayParams.FilterDescendantsInstances = filterCharacters
-    matrixRayFlyOverlapParams.FilterDescendantsInstances = filterCharacters
-    if direction.Magnitude > 0.01 then
-        local hit = workspace:Raycast(root.Position, direction.Unit * MATRIX_RAY_DISTANCE, matrixRayFlyRayParams)
-        if hit and hit.Instance and hit.Instance:IsA("BasePart") then
-            matrixRayFlyGhost(hit.Instance, keep)
-        end
-    end
-    for _, part in ipairs(workspace:GetPartBoundsInBox(root.CFrame, MATRIX_RAY_BOX_SIZE, matrixRayFlyOverlapParams)) do
-        matrixRayFlyGhost(part, keep)
-    end
-    for part, original in pairs(matrixRayFlyOriginalParts) do
-        if not keep[part] then
-            if part and part.Parent then part.CanCollide = original end
-            matrixRayFlyOriginalParts[part] = nil
-        end
-    end
-end
-
-local function matrixRayFlyMakeButton(label, y, color)
-    local button = Instance.new("TextButton")
-    button.Name = "MatrixRayFly_" .. label
-    button.Size = UDim2.fromOffset(82, 46)
-    button.Position = UDim2.new(1, -98, 0.28, y)
-    button.BackgroundColor3 = color
-    button.BackgroundTransparency = 0.12
-    button.BorderSizePixel = 0
-    button.Text = label
-    button.TextColor3 = Color3.new(1, 1, 1)
-    button.TextScaled = true
-    button.Font = Enum.Font.GothamBold
-    button.Parent = matrixRayFlyGui
-    local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, 10)
-    corner.Parent = button
-    return button
-end
-
-local function matrixRayFlyBindHold(button, setter)
-    button.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-            setter(true)
-        end
-    end)
-    button.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-            setter(false)
-        end
-    end)
-end
-
-local function matrixRayFlyCreateGui()
-    if matrixRayFlyGui and matrixRayFlyGui.Parent then return end
-    matrixRayFlyGui = Instance.new("ScreenGui")
-    matrixRayFlyGui.Name = "MATRIX_RAY_FLY_CONTROLS"
-    matrixRayFlyGui.ResetOnSpawn = false
-    matrixRayFlyGui.DisplayOrder = 100
-    matrixRayFlyGui.Parent = MatrixRayFlyPlayer:WaitForChild("PlayerGui")
-    local up = matrixRayFlyMakeButton("SUBIR", 0, Color3.fromRGB(45, 115, 190))
-    local down = matrixRayFlyMakeButton("BAJAR", 54, Color3.fromRGB(45, 115, 190))
-    local turbo = matrixRayFlyMakeButton("TURBO", 108, Color3.fromRGB(185, 125, 35))
-    matrixRayFlyBindHold(up, function(value) matrixRayFlyUp = value end)
-    matrixRayFlyBindHold(down, function(value) matrixRayFlyDown = value end)
-    matrixRayFlyBindHold(turbo, function(value) matrixRayFlyBoost = value end)
-end
-
-local function matrixRayFlyStop()
-    matrixRayFlyEnabled = false
-    matrixRayFlyUp, matrixRayFlyDown, matrixRayFlyBoost = false, false, false
-    if matrixRayFlyConnection then
-        matrixRayFlyConnection:Disconnect()
-        matrixRayFlyConnection = nil
-    end
-    matrixRayFlyRestoreParts()
-    if matrixRayFlyGui then
-        matrixRayFlyGui:Destroy()
-        matrixRayFlyGui = nil
-    end
-    local character = MatrixRayFlyPlayer.Character
-    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    if humanoid then
-        humanoid.PlatformStand = matrixRayFlyOldPlatformStand
-        humanoid.AutoRotate = matrixRayFlyOldAutoRotate
-        humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
-    end
-end
-
-local function matrixRayFlyStart()
-    if matrixRayFlyEnabled then return end
-    local character = MatrixRayFlyPlayer.Character
-    local root = character and character:FindFirstChild("HumanoidRootPart")
-    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    if not character or not root or not humanoid then
-        warn("[Matrix Hub] Fly + Noclip: personaje todavía no disponible.")
+    if not RunService:IsStudio() then
+        warn("[Matrix Hub] Fly de pruebas desactivado fuera de Roblox Studio.")
         return
     end
-    if MATRIXHUB_flying then MATRIXHUB_StopFly() end
-    matrixRayFlyEnabled = true
-    matrixRayFlyOldPlatformStand = humanoid.PlatformStand
-    matrixRayFlyOldAutoRotate = humanoid.AutoRotate
-    humanoid.PlatformStand = true
-    humanoid.AutoRotate = false
-    matrixRayFlyCreateGui()
 
-    matrixRayFlyConnection = MatrixRayFlyRunService.RenderStepped:Connect(function(dt)
-        if not matrixRayFlyEnabled then return end
-        local currentCharacter = MatrixRayFlyPlayer.Character
-        local currentRoot = currentCharacter and currentCharacter:FindFirstChild("HumanoidRootPart")
-        local currentHumanoid = currentCharacter and currentCharacter:FindFirstChildOfClass("Humanoid")
-        local camera = workspace.CurrentCamera or MatrixRayFlyCamera
-        if not currentCharacter or not currentRoot or not currentHumanoid or not camera then
-            matrixRayFlyStop()
+    local player = Players.LocalPlayer
+    if not player then
+        warn("[Matrix Hub] No se encontró LocalPlayer.")
+        return
+    end
+
+    local FLY_SPEED = 60
+    local BOOST_MULTIPLIER = 2.5
+
+    local enabled = false
+    local moveUp = false
+    local moveDown = false
+    local boost = false
+
+    local renderConnection = nil
+    local gui = nil
+    local activeCharacter = nil
+    local activeHumanoid = nil
+    local activeRoot = nil
+    local oldPlatformStand = false
+    local oldAutoRotate = true
+
+    local originalCollision = {}
+    local ownedConnections = {}
+
+    local function addConnection(connection)
+        table.insert(ownedConnections, connection)
+        return connection
+    end
+
+    local function disconnectOwnedConnections()
+        for _, connection in ipairs(ownedConnections) do
+            if connection and connection.Connected then
+                connection:Disconnect()
+            end
+        end
+        table.clear(ownedConnections)
+    end
+
+    local function restoreCharacterCollision()
+        for part, originalValue in pairs(originalCollision) do
+            if part and part.Parent then
+                part.CanCollide = originalValue
+            end
+        end
+        table.clear(originalCollision)
+    end
+
+    local function disableCharacterPartCollision(instance)
+        if not instance:IsA("BasePart") then
             return
         end
-        local cameraLook = Vector3.new(camera.CFrame.LookVector.X, 0, camera.CFrame.LookVector.Z)
-        local move = currentHumanoid.MoveDirection
-        local direction = Vector3.new(move.X, 0, move.Z)
-        if matrixRayFlyUp then direction += Vector3.yAxis end
-        if matrixRayFlyDown then direction -= Vector3.yAxis end
-        local speed = MATRIX_RAY_FLY_SPEED * (matrixRayFlyBoost and MATRIX_RAY_FLY_BOOST or 1)
-        matrixRayFlyUpdateNoclip(currentCharacter, currentRoot, direction)
-        currentRoot.AssemblyLinearVelocity = Vector3.zero
-        currentRoot.AssemblyAngularVelocity = Vector3.zero
-        local newPosition = currentRoot.Position
-        if direction.Magnitude > 0.01 then
-            newPosition += direction.Unit * speed * math.min(dt, 0.1)
-        end
-        if cameraLook.Magnitude > 0.001 then
-            currentRoot.CFrame = CFrame.lookAt(newPosition, newPosition + cameraLook.Unit)
-        else
-            currentRoot.CFrame = CFrame.new(newPosition) * (currentRoot.CFrame - currentRoot.Position)
-        end
-    end)
-end
 
-Movimiento:Toggle({
-    Title = "FLY + NOCLIP RAYCAST",
-    Icon = "plane",
-    Value = false,
-    Callback = function(enabled)
-        if enabled then
-            matrixRayFlyStart()
-        else
-            matrixRayFlyStop()
+        if originalCollision[instance] == nil then
+            originalCollision[instance] = instance.CanCollide
         end
+
+        instance.CanCollide = false
     end
-})
 
-MatrixRayFlyPlayer.CharacterAdded:Connect(function()
-    if matrixRayFlyEnabled then matrixRayFlyStop() end
-end)
+    local function makeButton(label, yOffset, color)
+        local button = Instance.new("TextButton")
+        button.Name = "MatrixStudioFly_" .. label
+        button.Size = UDim2.fromOffset(82, 46)
+        button.Position = UDim2.new(1, -98, 0.28, yOffset)
+        button.BackgroundColor3 = color
+        button.BackgroundTransparency = 0.12
+        button.BorderSizePixel = 0
+        button.Text = label
+        button.TextColor3 = Color3.new(1, 1, 1)
+        button.TextScaled = true
+        button.Font = Enum.Font.GothamBold
+        button.Parent = gui
+
+        local corner = Instance.new("UICorner")
+        corner.CornerRadius = UDim.new(0, 10)
+        corner.Parent = button
+
+        return button
+    end
+
+    local function bindHold(button, setter)
+        local activeInput = nil
+
+        addConnection(button.InputBegan:Connect(function(input)
+            local inputType = input.UserInputType
+            if inputType == Enum.UserInputType.Touch
+                or inputType == Enum.UserInputType.MouseButton1 then
+                activeInput = input
+                setter(true)
+            end
+        end))
+
+        addConnection(UserInputService.InputEnded:Connect(function(input)
+            if activeInput == input then
+                activeInput = nil
+                setter(false)
+            end
+        end))
+    end
+
+    local function createControls()
+        local playerGui = player:FindFirstChildOfClass("PlayerGui")
+            or player:WaitForChild("PlayerGui", 5)
+
+        if not playerGui then
+            error("PlayerGui no estuvo disponible.")
+        end
+
+        if gui then
+            gui:Destroy()
+        end
+
+        gui = Instance.new("ScreenGui")
+        gui.Name = "MATRIX_STUDIO_FLY_CONTROLS"
+        gui.ResetOnSpawn = false
+        gui.DisplayOrder = 100
+        gui.Parent = playerGui
+
+        local upButton = makeButton("SUBIR", 0, Color3.fromRGB(45, 115, 190))
+        local downButton = makeButton("BAJAR", 54, Color3.fromRGB(45, 115, 190))
+        local boostButton = makeButton("TURBO", 108, Color3.fromRGB(185, 125, 35))
+
+        bindHold(upButton, function(value)
+            moveUp = value
+        end)
+
+        bindHold(downButton, function(value)
+            moveDown = value
+        end)
+
+        bindHold(boostButton, function(value)
+            boost = value
+        end)
+
+        addConnection(UserInputService.WindowFocusReleased:Connect(function()
+            moveUp = false
+            moveDown = false
+            boost = false
+        end))
+    end
+
+    local function stopFly()
+        enabled = false
+        moveUp = false
+        moveDown = false
+        boost = false
+
+        if renderConnection then
+            renderConnection:Disconnect()
+            renderConnection = nil
+        end
+
+        disconnectOwnedConnections()
+        restoreCharacterCollision()
+
+        if gui then
+            gui:Destroy()
+            gui = nil
+        end
+
+        -- Restaurar el Humanoid original, no el del siguiente respawn.
+        if activeHumanoid and activeHumanoid.Parent then
+            activeHumanoid.PlatformStand = oldPlatformStand
+            activeHumanoid.AutoRotate = oldAutoRotate
+            activeHumanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+        end
+
+        activeCharacter = nil
+        activeHumanoid = nil
+        activeRoot = nil
+    end
+
+    local function startFly()
+        if enabled then
+            return
+        end
+
+        -- Evita que dos sistemas de vuelo controlen el mismo personaje.
+        if MATRIXHUB_flying then
+            warn("[Matrix Hub] Desactiva el otro Fly antes de iniciar el modo de pruebas.")
+            return
+        end
+
+        local character = player.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+
+        if not character or not humanoid or not root or not root:IsA("BasePart") then
+            warn("[Matrix Hub] No se pudo iniciar: el personaje todavía no está listo.")
+            return
+        end
+
+        activeCharacter = character
+        activeHumanoid = humanoid
+        activeRoot = root
+        oldPlatformStand = humanoid.PlatformStand
+        oldAutoRotate = humanoid.AutoRotate
+
+        local ok, err = pcall(createControls)
+        if not ok then
+            warn("[Matrix Hub] No se pudieron crear los controles: " .. tostring(err))
+            stopFly()
+            return
+        end
+
+        enabled = true
+        humanoid.PlatformStand = true
+        humanoid.AutoRotate = false
+
+        for _, descendant in ipairs(character:GetDescendants()) do
+            disableCharacterPartCollision(descendant)
+        end
+
+        addConnection(character.DescendantAdded:Connect(disableCharacterPartCollision))
+
+        renderConnection = RunService.RenderStepped:Connect(function(dt)
+            if not enabled then
+                return
+            end
+
+            if player.Character ~= activeCharacter
+                or not activeRoot
+                or not activeRoot.Parent
+                or not activeHumanoid
+                or not activeHumanoid.Parent then
+                stopFly()
+                return
+            end
+
+            local camera = workspace.CurrentCamera
+            if not camera then
+                stopFly()
+                return
+            end
+
+            local move = activeHumanoid.MoveDirection
+            local direction = Vector3.new(move.X, 0, move.Z)
+
+            if moveUp then
+                direction += Vector3.yAxis
+            end
+            if moveDown then
+                direction -= Vector3.yAxis
+            end
+
+            local speed = FLY_SPEED * (boost and BOOST_MULTIPLIER or 1)
+            local newPosition = activeRoot.Position
+
+            if direction.Magnitude > 0.01 then
+                newPosition += direction.Unit * speed * math.min(dt, 0.1)
+            end
+
+            activeRoot.AssemblyLinearVelocity = Vector3.zero
+            activeRoot.AssemblyAngularVelocity = Vector3.zero
+
+            local look = camera.CFrame.LookVector
+            local horizontalLook = Vector3.new(look.X, 0, look.Z)
+
+            if horizontalLook.Magnitude > 0.001 then
+                activeRoot.CFrame = CFrame.lookAt(
+                    newPosition,
+                    newPosition + horizontalLook.Unit
+                )
+            else
+                activeRoot.CFrame = CFrame.new(newPosition)
+                    * (activeRoot.CFrame - activeRoot.Position)
+            end
+        end)
+    end
+
+    addConnection(player.CharacterAdded:Connect(function()
+        if enabled then
+            stopFly()
+        end
+    end))
+
+    Movimiento:Toggle({
+        Title = "FLY + NOCLIP (STUDIO)",
+        Icon = "plane",
+        Value = false,
+        Callback = function(isEnabled)
+            if isEnabled then
+                startFly()
+            else
+                stopFly()
+            end
+        end
+    })
 end)
 
 -- WindUI conserva su apertura normal; el splash la cubre durante la carga.
