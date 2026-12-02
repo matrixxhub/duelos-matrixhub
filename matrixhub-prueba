@@ -6250,7 +6250,7 @@ Movimiento:Slider({
     Callback = function(v)
         MATRIXHUB_speed = v
     end
-})
+});
 
 
 (function()
