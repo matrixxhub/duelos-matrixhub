@@ -6259,11 +6259,6 @@ task.spawn(function()
     local RunService = game:GetService("RunService")
     local UserInputService = game:GetService("UserInputService")
 
-    if not RunService:IsStudio() then
-        warn("[Matrix Hub] Fly de pruebas desactivado fuera de Roblox Studio.")
-        return
-    end
-
     local player = Players.LocalPlayer
     if not player then
         warn("[Matrix Hub] No se encontró LocalPlayer.")
@@ -6542,7 +6537,7 @@ task.spawn(function()
     end)
 
     Movimiento:Toggle({
-        Title = "FLY + NOCLIP (STUDIO)",
+        Title = "FLY + NOCLIP",
         Icon = "plane",
         Value = false,
         Callback = function(isEnabled)
