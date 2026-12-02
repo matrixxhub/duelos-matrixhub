@@ -5846,7 +5846,7 @@ local KillSounds = {
     { Name = "BOYKA APLICACIÓN",         Id = "74574513441326" },
     { Name = "AGÁRRATE DOMIDIOS",        Id = "132837271823305" },
 
-    { Name = "SUAVE SUAVE",         Id = "107166596193919" },
+{ Name = "SUAVE SUAVE",         Id = "107166596193919" },
 
     { Name = "ESTRELLA",          Id = "109296938403067" },
 
@@ -5854,7 +5854,8 @@ local KillSounds = {
 
    { Name = "ENRIQUE",          Id = "90587302577727" },
 
-   { Name = "INSTANT KILL",       Id = "119373891956608" },
+   { Name = "INSTANT KILL",       Id = "123241937853661" },
+   { NAME = "FORMITE KILL",       id = "88904497870262" }, 
 
 }
 
