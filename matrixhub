@@ -4524,6 +4524,7 @@ espTools.createSquare = function(data, targetPlayer)
     name.TextColor3 = Color3.fromRGB(255, 255, 255)
     name.TextStrokeTransparency = 0.25
     name.TextXAlignment = Enum.TextXAlignment.Center
+    name.Text = targetPlayer.Name
     name.Visible = false
     name.ZIndex = 22
     name.Parent = screenGui
@@ -4632,7 +4633,13 @@ espTools.updateSquare = function(data, targetPlayer, character, humanoid, curren
     data.NameLabel.Size = UDim2.fromOffset(width + 70, 17)
     data.NameLabel.Visible = true
 
-    data.HealthText.Text = string.format("%d / %d", math.floor(humanoid.Health), math.floor(humanoid.MaxHealth))
+    local healthNow = math.floor(humanoid.Health)
+    local healthMax = math.floor(humanoid.MaxHealth)
+    if data.LastHealthNow ~= healthNow or data.LastHealthMax ~= healthMax then
+        data.HealthText.Text = string.format("%d / %d", healthNow, healthMax)
+        data.LastHealthNow = healthNow
+        data.LastHealthMax = healthMax
+    end
     data.HealthText.Position = UDim2.fromOffset(minX - 35, maxY + 2)
     data.HealthText.Size = UDim2.fromOffset(width + 70, 15)
     data.HealthText.Visible = true
@@ -4716,8 +4723,27 @@ espTools.R15Skeleton = {
     {"RightLowerLeg", "RightFoot"}
 }
 
+espTools.getCachedPart = function(data, character, partName)
+    local parts = data.Parts
+    if not parts then
+        parts = {}
+        data.Parts = parts
+    end
+    local cached = parts[partName]
+    if cached and cached.Parent == character then
+        return cached
+    end
+    local part = character:FindFirstChild(partName)
+    if part and part:IsA("BasePart") then
+        parts[partName] = part
+        return part
+    end
+    parts[partName] = nil
+    return nil
+end
+
 espTools.projectPart = function(part, currentCamera)
-    if not part or not part:IsA("BasePart") then return nil end
+    if not part then return nil end
     local point, onScreen = currentCamera:WorldToViewportPoint(part.Position)
     if not onScreen or point.Z <= 0 then return nil end
     return Vector2.new(point.X, point.Y)
@@ -5078,7 +5104,11 @@ task.spawn(function()
                                 data = nil
                             end
                             if not data then
-                                data = {Char = char}
+                                data = {
+                                    Char = char,
+                                    Parts = {},
+                                    Humanoid = char:FindFirstChildOfClass("Humanoid")
+                                }
                                 activeESPs[p] = data
                             end
 
@@ -5128,7 +5158,7 @@ RunService.RenderStepped:Connect(function()
                 if not data.Tracer then
                     data.Tracer = espTools.createLine("MATRIXHUB_Tracer_" .. targetPlayer.Name)
                 end
-                local root = char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Head")
+                local root = espTools.getCachedPart(data, char, "HumanoidRootPart") or espTools.getCachedPart(data, char, "Head")
                 local targetPoint = espTools.projectPart(root, currentCamera)
                 if targetPoint then
                     espTools.updateLine(data.Tracer, tracerOrigin, targetPoint, espColor)
@@ -5140,7 +5170,7 @@ RunService.RenderStepped:Connect(function()
             end
 
             if espVisualState.SkeletonEnabled then
-                local isR15 = char:FindFirstChild("UpperTorso") ~= nil
+                local isR15 = espTools.getCachedPart(data, char, "UpperTorso") ~= nil
                 local links = isR15 and espTools.R15Skeleton or espTools.R6Skeleton
                 if not data.SkeletonLines then data.SkeletonLines = {} end
 
@@ -5150,8 +5180,8 @@ RunService.RenderStepped:Connect(function()
                         line = espTools.createLine("MATRIXHUB_Skeleton_" .. targetPlayer.Name .. "_" .. index)
                         data.SkeletonLines[index] = line
                     end
-                    local partA = char:FindFirstChild(link[1])
-                    local partB = char:FindFirstChild(link[2])
+                    local partA = espTools.getCachedPart(data, char, link[1])
+                    local partB = espTools.getCachedPart(data, char, link[2])
                     local pointA = espTools.projectPart(partA, currentCamera)
                     local pointB = espTools.projectPart(partB, currentCamera)
                     if pointA and pointB then
@@ -5172,7 +5202,11 @@ RunService.RenderStepped:Connect(function()
             end
 
             if espVisualState.SquareEnabled then
-                local humanoid = char:FindFirstChildOfClass("Humanoid")
+                local humanoid = data.Humanoid
+                if not humanoid or humanoid.Parent ~= char then
+                    humanoid = char:FindFirstChildOfClass("Humanoid")
+                    data.Humanoid = humanoid
+                end
                 espTools.updateSquare(data, targetPlayer, char, humanoid, currentCamera)
             else
                 espTools.clearSquare(data)
