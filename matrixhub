@@ -4505,7 +4505,7 @@ espTools.createSquare = function(data, targetPlayer)
     outline.BorderColor3 = Color3.fromRGB(0, 0, 0)
     outline.Visible = false
     outline.ZIndex = 20
-    outline.Parent = espFolder
+    outline.Parent = screenGui
 
     local box = Instance.new("Frame")
     box.Name = "MATRIXHUB_ESP_Box_" .. targetPlayer.Name
@@ -4514,7 +4514,7 @@ espTools.createSquare = function(data, targetPlayer)
     box.BorderColor3 = espColor
     box.Visible = false
     box.ZIndex = 21
-    box.Parent = espFolder
+    box.Parent = screenGui
 
     local name = Instance.new("TextLabel")
     name.Name = "MATRIXHUB_ESP_Name_" .. targetPlayer.Name
@@ -4526,7 +4526,7 @@ espTools.createSquare = function(data, targetPlayer)
     name.TextXAlignment = Enum.TextXAlignment.Center
     name.Visible = false
     name.ZIndex = 22
-    name.Parent = espFolder
+    name.Parent = screenGui
 
     local healthText = Instance.new("TextLabel")
     healthText.Name = "MATRIXHUB_ESP_Health_" .. targetPlayer.Name
@@ -4538,7 +4538,7 @@ espTools.createSquare = function(data, targetPlayer)
     healthText.TextXAlignment = Enum.TextXAlignment.Center
     healthText.Visible = false
     healthText.ZIndex = 22
-    healthText.Parent = espFolder
+    healthText.Parent = screenGui
 
     local barBack = Instance.new("Frame")
     barBack.Name = "MATRIXHUB_ESP_HealthBack_" .. targetPlayer.Name
@@ -4547,7 +4547,7 @@ espTools.createSquare = function(data, targetPlayer)
     barBack.BackgroundTransparency = 0.2
     barBack.Visible = false
     barBack.ZIndex = 22
-    barBack.Parent = espFolder
+    barBack.Parent = screenGui
 
     local bar = Instance.new("Frame")
     bar.Name = "MATRIXHUB_ESP_HealthBar_" .. targetPlayer.Name
@@ -4555,7 +4555,7 @@ espTools.createSquare = function(data, targetPlayer)
     bar.BackgroundColor3 = Color3.fromRGB(0, 255, 0)
     bar.Visible = false
     bar.ZIndex = 23
-    bar.Parent = espFolder
+    bar.Parent = screenGui
 
     data.BoxOutline = outline
     data.Box = box
@@ -4566,6 +4566,10 @@ espTools.createSquare = function(data, targetPlayer)
 end
 
 espTools.updateSquare = function(data, targetPlayer, character, humanoid, currentCamera)
+    local now = os.clock()
+    if data.NextSquareUpdate and now < data.NextSquareUpdate then return end
+    data.NextSquareUpdate = now + (1 / 30)
+
     if not data.Box then
         espTools.createSquare(data, targetPlayer)
     end
@@ -4790,6 +4794,7 @@ Visuales:Colorpicker({
                 data.Highlight.OutlineColor = color
             end
             if data.Tracer then data.Tracer.BackgroundColor3 = color end
+            if data.Box then data.Box.BorderColor3 = color end
             if data.SkeletonLines then
                 for _, line in ipairs(data.SkeletonLines) do
                     line.BackgroundColor3 = color
