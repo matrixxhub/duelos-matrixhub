@@ -6419,7 +6419,7 @@ local function MATRIXHUB_Noclip(char, dir)
     end
 end
 
-local function MATRIXHUB_StartFly()
+MATRIXHUB_KEY_ACTIONS.StartFly = function()
     if MATRIXHUB_flying then return end
     MATRIXHUB_flying = true
     local char = MATRIXHUB_LP.Character
@@ -6471,7 +6471,7 @@ local function MATRIXHUB_StartFly()
     end)
 end
 
-local function MATRIXHUB_StopFly()
+MATRIXHUB_KEY_ACTIONS.StopFly = function()
     MATRIXHUB_flying = false
     MATRIXHUB_frozen = false
     if MATRIXHUB_flyConn then MATRIXHUB_flyConn:Disconnect() MATRIXHUB_flyConn = nil end
@@ -6488,9 +6488,9 @@ end
 
 MATRIXHUB_KEY_ACTIONS.Fly = function()
     if MATRIXHUB_flying then
-        MATRIXHUB_StopFly()
+        MATRIXHUB_KEY_ACTIONS.StopFly()
     else
-        MATRIXHUB_StartFly()
+        MATRIXHUB_KEY_ACTIONS.StartFly()
     end
 end
 
@@ -6499,7 +6499,7 @@ Movimiento:Toggle({
     Icon = "rocket",
     Value = false,
     Callback = function(state)
-        if state then MATRIXHUB_StartFly() else MATRIXHUB_StopFly() end
+        if state then MATRIXHUB_KEY_ACTIONS.StartFly() else MATRIXHUB_KEY_ACTIONS.StopFly() end
     end
 })
 
@@ -6517,9 +6517,9 @@ Movimiento:Toggle({
                 return
             end
             MATRIXHUB_flyDownBaseY = root.Position.Y
-            MATRIXHUB_StartFly()
+            MATRIXHUB_KEY_ACTIONS.StartFly()
         else
-            MATRIXHUB_StopFly()
+            MATRIXHUB_KEY_ACTIONS.StopFly()
         end
     end
 })
