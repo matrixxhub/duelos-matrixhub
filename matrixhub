@@ -41,14 +41,14 @@ startupGradient.Parent = startupBackground
 local startupRandom = Random.new()
 local startupGlyphs = { "0", "1", "M", "X", "H", "7", "9", "ア", "カ", "ネ" }
 local startupRain = {}
-for i = 1, 26 do
+for i = 1, 14 do
     local depth = startupRandom:NextNumber(0.65, 1.2)
     local rain = Instance.new("TextLabel")
     rain.Name = "MatrixCode_" .. i
     rain.BackgroundTransparency = 1
     rain.BorderSizePixel = 0
-    rain.Size = UDim2.fromOffset(22 * depth, 190 * depth)
-    local x = (i - 1) / 25
+    rain.Size = UDim2.fromOffset(34 * depth, 190 * depth)
+    local x = (i - 1) / 13
     local y = startupRandom:NextNumber(-1.4, 0)
     rain.Position = UDim2.new(x, 0, y, 0)
     rain.Font = Enum.Font.Code
@@ -155,7 +155,7 @@ startupRainConnection = RunService.Heartbeat:Connect(function(dt)
         return
     end
     startupRainAccumulator += dt
-    if startupRainAccumulator < 1 / 20 then return end
+    if startupRainAccumulator < 1 / 12 then return end
     local step = math.min(startupRainAccumulator, 0.12)
     startupRainAccumulator = 0
     for _, column in ipairs(startupRain) do
