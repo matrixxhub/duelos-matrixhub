@@ -251,6 +251,16 @@ MATRIXHUB:SetSize(UDim2.fromOffset(560, 430))
 -- Si el ejecutor ofrece readfile/writefile, Matrix Hub conserva preferencias de interfaz.
 -- Las funciones de juego no se reactivan automaticamente al volver a ejecutar el script.
 local MatrixHubHttpService = game:GetService("HttpService")
+local MATRIXHUB_EXEC_ENV = (type(getgenv) == "function" and getgenv()) or _G
+
+local function GetMatrixHubExecutorFunction(name)
+    local candidate = MATRIXHUB_EXEC_ENV and MATRIXHUB_EXEC_ENV[name]
+    if type(candidate) == "function" then return candidate end
+    candidate = _G and _G[name]
+    if type(candidate) == "function" then return candidate end
+    return nil
+end
+
 local MATRIXHUB_CONFIG_PATH = "MATRIXHUB/MatrixHubConfig.json"
 local MATRIXHUB_CONFIG_FALLBACK_PATH = "MatrixHubConfig.json"
 local MATRIXHUB_CONFIG = {
@@ -301,14 +311,16 @@ local matrixConfigDirty = false
 local matrixSaveGeneration = 0
 
 local function LoadMatrixHubConfig()
-    if type(readfile) ~= "function" then
-        MATRIXHUB_CONFIG_STATUS = "LECTURA NO DISPONIBLE"
+    local readFn = GetMatrixHubExecutorFunction("readfile")
+    if not readFn then
+        MATRIXHUB_CONFIG_STATUS = "LECTURA NO DISPONIBLE EN ESTE EJECUTOR"
+        warn("[Matrix Hub] " .. MATRIXHUB_CONFIG_STATUS)
         return false
     end
 
     local raw
     for _, path in ipairs({ MATRIXHUB_CONFIG_PATH, MATRIXHUB_CONFIG_FALLBACK_PATH }) do
-        local okRead, result = pcall(readfile, path)
+        local okRead, result = pcall(readFn, path)
         if okRead and type(result) == "string" and result ~= "" then
             raw = result
             break
@@ -325,8 +337,9 @@ local function LoadMatrixHubConfig()
     if not okDecode or type(saved) ~= "table" then
         MATRIXHUB_CONFIG_STATUS = "ARCHIVO INVÁLIDO: SE USARÁN VALORES SEGUROS"
         RecordMatrixHubError("CONFIG LOAD", "No se pudo interpretar el archivo JSON")
-        if type(writefile) == "function" then
-            pcall(writefile, "MATRIXHUB/MatrixHubConfig.invalid.json", raw)
+        local writeFn = GetMatrixHubExecutorFunction("writefile")
+        if writeFn then
+            pcall(writeFn, "MATRIXHUB/MatrixHubConfig.invalid.json", raw)
         end
         return false
     end
@@ -335,7 +348,8 @@ local function LoadMatrixHubConfig()
     if type(saved.Theme) == "string" then MATRIXHUB_CONFIG.Theme = saved.Theme end
     local savedSlot2CPS = tonumber(saved.GunSlotSpamCPS)
     if savedSlot2CPS then MATRIXHUB_CONFIG.GunSlotSpamCPS = math.clamp(math.floor(savedSlot2CPS), 2, 15) end
-    for _, key in ipairs({ "FPSBoost", "AntiLag", "StatusHud", "GlowEnabled", "UIAudioEnabled", "KillSoundEnabled", "UseCustomKillSound" }) do
+    -- Los efectos de rendimiento no se reactivan solos al iniciar.
+    for _, key in ipairs({ "StatusHud", "GlowEnabled", "UIAudioEnabled", "KillSoundEnabled", "UseCustomKillSound" }) do
         if type(saved[key]) == "boolean" then MATRIXHUB_CONFIG[key] = saved[key] end
     end
     for key, limits in pairs({
@@ -420,17 +434,23 @@ local function LoadMatrixHubConfig()
 end
 
 local function WriteMatrixHubConfig()
-    if type(writefile) ~= "function" then
+    local writeFn = GetMatrixHubExecutorFunction("writefile")
+    local readFn = GetMatrixHubExecutorFunction("readfile")
+    if not writeFn then
         MATRIXHUB_CONFIG_STATUS = "GUARDADO NO DISPONIBLE EN ESTE EJECUTOR"
+        warn("[Matrix Hub] " .. MATRIXHUB_CONFIG_STATUS)
         return false, MATRIXHUB_CONFIG_STATUS
     end
-    if type(makefolder) == "function" then
+
+    local makeFolderFn = GetMatrixHubExecutorFunction("makefolder")
+    local isFolderFn = GetMatrixHubExecutorFunction("isfolder")
+    if makeFolderFn then
         local folderExists = false
-        if type(isfolder) == "function" then
-            local okFolder, exists = pcall(isfolder, "MATRIXHUB")
+        if isFolderFn then
+            local okFolder, exists = pcall(isFolderFn, "MATRIXHUB")
             folderExists = okFolder and exists == true
         end
-        if not folderExists then pcall(makefolder, "MATRIXHUB") end
+        if not folderExists then pcall(makeFolderFn, "MATRIXHUB") end
     end
 
     local okEncode, encoded = pcall(function()
@@ -444,13 +464,24 @@ local function WriteMatrixHubConfig()
 
     local lastError
     for _, path in ipairs({ MATRIXHUB_CONFIG_PATH, MATRIXHUB_CONFIG_FALLBACK_PATH }) do
-        local okWrite, writeError = pcall(writefile, path, encoded)
-        if okWrite then
-            MATRIXHUB_CONFIG_STATUS = "CONFIGURACIÓN GUARDADA"
-            matrixConfigDirty = false
-            return true
+        local okWrite, writeResult = pcall(writeFn, path, encoded)
+        if okWrite and writeResult ~= false then
+            if readFn then
+                local okVerify, savedContent = pcall(readFn, path)
+                if okVerify and savedContent == encoded then
+                    MATRIXHUB_CONFIG_STATUS = "CONFIGURACIÓN GUARDADA Y VERIFICADA"
+                    matrixConfigDirty = false
+                    return true
+                end
+                lastError = "La escritura no pudo verificarse en " .. path
+            else
+                MATRIXHUB_CONFIG_STATUS = "ESCRITURA REALIZADA; LECTURA NO DISPONIBLE PARA VERIFICAR"
+                matrixConfigDirty = false
+                return true
+            end
+        else
+            lastError = writeResult
         end
-        lastError = writeError
     end
     MATRIXHUB_CONFIG_STATUS = "ERROR AL ESCRIBIR CONFIGURACIÓN"
     return false, tostring(lastError or MATRIXHUB_CONFIG_STATUS)
