@@ -1922,7 +1922,7 @@ silentAimManualEnabled = false
 silentAimFovEnabled = false
 silentAimTargetPart = "Cabeza"
 local espEnabled = false
-local espVisualState = { TracersEnabled = false, SkeletonEnabled = false, TracerOrigin = "CENTRO" }
+local espVisualState = { TracersEnabled = false, SkeletonEnabled = false, SquareEnabled = false, TracerOrigin = "CENTRO" }
 local espTools = {}
 local espColor = Color3.fromRGB(170, 0, 255)
 local activeESPs = {}
@@ -4475,10 +4475,180 @@ espTools.destroyLine = function(line)
     end
 end
 
+
+espTools.hideSquare = function(data)
+    if not data then return end
+    for _, key in ipairs({"BoxOutline", "Box", "NameLabel", "HealthText", "HealthBarBack", "HealthBar"}) do
+        local object = data[key]
+        if object then object.Visible = false end
+    end
+end
+
+espTools.clearSquare = function(data)
+    if not data then return end
+    for _, key in ipairs({"BoxOutline", "Box", "NameLabel", "HealthText", "HealthBarBack", "HealthBar"}) do
+        local object = data[key]
+        if object then
+            object:Destroy()
+            data[key] = nil
+        end
+    end
+end
+
+espTools.createSquare = function(data, targetPlayer)
+    if data.Box then return end
+
+    local outline = Instance.new("Frame")
+    outline.Name = "MATRIXHUB_ESP_BoxOutline_" .. targetPlayer.Name
+    outline.BackgroundTransparency = 1
+    outline.BorderSizePixel = 2
+    outline.BorderColor3 = Color3.fromRGB(0, 0, 0)
+    outline.Visible = false
+    outline.ZIndex = 20
+    outline.Parent = espFolder
+
+    local box = Instance.new("Frame")
+    box.Name = "MATRIXHUB_ESP_Box_" .. targetPlayer.Name
+    box.BackgroundTransparency = 1
+    box.BorderSizePixel = 1
+    box.BorderColor3 = espColor
+    box.Visible = false
+    box.ZIndex = 21
+    box.Parent = espFolder
+
+    local name = Instance.new("TextLabel")
+    name.Name = "MATRIXHUB_ESP_Name_" .. targetPlayer.Name
+    name.BackgroundTransparency = 1
+    name.Font = Enum.Font.GothamSemibold
+    name.TextSize = 13
+    name.TextColor3 = Color3.fromRGB(255, 255, 255)
+    name.TextStrokeTransparency = 0.25
+    name.TextXAlignment = Enum.TextXAlignment.Center
+    name.Visible = false
+    name.ZIndex = 22
+    name.Parent = espFolder
+
+    local healthText = Instance.new("TextLabel")
+    healthText.Name = "MATRIXHUB_ESP_Health_" .. targetPlayer.Name
+    healthText.BackgroundTransparency = 1
+    healthText.Font = Enum.Font.Gotham
+    healthText.TextSize = 11
+    healthText.TextColor3 = Color3.fromRGB(255, 255, 255)
+    healthText.TextStrokeTransparency = 0.25
+    healthText.TextXAlignment = Enum.TextXAlignment.Center
+    healthText.Visible = false
+    healthText.ZIndex = 22
+    healthText.Parent = espFolder
+
+    local barBack = Instance.new("Frame")
+    barBack.Name = "MATRIXHUB_ESP_HealthBack_" .. targetPlayer.Name
+    barBack.BorderSizePixel = 0
+    barBack.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
+    barBack.BackgroundTransparency = 0.2
+    barBack.Visible = false
+    barBack.ZIndex = 22
+    barBack.Parent = espFolder
+
+    local bar = Instance.new("Frame")
+    bar.Name = "MATRIXHUB_ESP_HealthBar_" .. targetPlayer.Name
+    bar.BorderSizePixel = 0
+    bar.BackgroundColor3 = Color3.fromRGB(0, 255, 0)
+    bar.Visible = false
+    bar.ZIndex = 23
+    bar.Parent = espFolder
+
+    data.BoxOutline = outline
+    data.Box = box
+    data.NameLabel = name
+    data.HealthText = healthText
+    data.HealthBarBack = barBack
+    data.HealthBar = bar
+end
+
+espTools.updateSquare = function(data, targetPlayer, character, humanoid, currentCamera)
+    if not data.Box then
+        espTools.createSquare(data, targetPlayer)
+    end
+
+    if not character or not humanoid or humanoid.Health <= 0 or humanoid.MaxHealth <= 0 then
+        espTools.hideSquare(data)
+        return
+    end
+
+    local ok, boxCFrame, boxSize = pcall(function()
+        return character:GetBoundingBox()
+    end)
+    if not ok or not boxCFrame or not boxSize then
+        espTools.hideSquare(data)
+        return
+    end
+
+    local half = boxSize * 0.5
+    local minX, minY = math.huge, math.huge
+    local maxX, maxY = -math.huge, -math.huge
+    local projected = 0
+
+    for xSign = -1, 1, 2 do
+        for ySign = -1, 1, 2 do
+            for zSign = -1, 1, 2 do
+                local corner = boxCFrame * Vector3.new(half.X * xSign, half.Y * ySign, half.Z * zSign)
+                local point = currentCamera:WorldToViewportPoint(corner)
+                if point.Z > 0 then
+                    projected += 1
+                    minX = math.min(minX, point.X)
+                    minY = math.min(minY, point.Y)
+                    maxX = math.max(maxX, point.X)
+                    maxY = math.max(maxY, point.Y)
+                end
+            end
+        end
+    end
+
+    if projected == 0 or maxX - minX < 2 or maxY - minY < 2 then
+        espTools.hideSquare(data)
+        return
+    end
+
+    local width = maxX - minX
+    local height = maxY - minY
+    local healthRatio = math.clamp(humanoid.Health / humanoid.MaxHealth, 0, 1)
+    local barX = minX - 7
+
+    data.BoxOutline.Position = UDim2.fromOffset(minX - 1, minY - 1)
+    data.BoxOutline.Size = UDim2.fromOffset(width + 2, height + 2)
+    data.BoxOutline.Visible = true
+
+    data.Box.Position = UDim2.fromOffset(minX, minY)
+    data.Box.Size = UDim2.fromOffset(width, height)
+    data.Box.BorderColor3 = espColor
+    data.Box.Visible = true
+
+    data.NameLabel.Text = targetPlayer.Name
+    data.NameLabel.Position = UDim2.fromOffset(minX - 35, minY - 19)
+    data.NameLabel.Size = UDim2.fromOffset(width + 70, 17)
+    data.NameLabel.Visible = true
+
+    data.HealthText.Text = string.format("%d / %d", math.floor(humanoid.Health), math.floor(humanoid.MaxHealth))
+    data.HealthText.Position = UDim2.fromOffset(minX - 35, maxY + 2)
+    data.HealthText.Size = UDim2.fromOffset(width + 70, 15)
+    data.HealthText.Visible = true
+
+    data.HealthBarBack.Position = UDim2.fromOffset(barX, minY)
+    data.HealthBarBack.Size = UDim2.fromOffset(4, height)
+    data.HealthBarBack.Visible = true
+
+    local fillHeight = height * healthRatio
+    data.HealthBar.Position = UDim2.fromOffset(barX, minY + height - fillHeight)
+    data.HealthBar.Size = UDim2.fromOffset(4, fillHeight)
+    data.HealthBar.BackgroundColor3 = Color3.fromHSV(healthRatio * 0.33, 1, 1)
+    data.HealthBar.Visible = true
+end
+
 local function cleanESP(targetPlayer)
     local data = activeESPs[targetPlayer]
     if not data then return end
     if data.Highlight then data.Highlight:Destroy() end
+    espTools.clearSquare(data)
     espTools.destroyLine(data.Tracer)
     if data.SkeletonLines then
         for _, line in ipairs(data.SkeletonLines) do
@@ -4640,12 +4810,25 @@ Visuales:Toggle({
 })
 Visuales:Dropdown({
     Title = "POSICIÓN DE TRACERS",
-    Values = {"CENTRO", "ABAJO"},
+    Values = {"CENTRO", "ABAJO", "MOUSE"},
     Value = "CENTRO",
     Callback = function(value)
-        espVisualState.TracerOrigin = value == "ABAJO" and "ABAJO" or "CENTRO"
+        espVisualState.TracerOrigin = value == "ABAJO" and "ABAJO" or (value == "MOUSE" and "MOUSE" or "CENTRO")
     end
 })
+Visuales:Toggle({
+    Title = "ESP CUADRADO",
+    Value = false,
+    Callback = function(state)
+        espVisualState.SquareEnabled = state
+        if not state then
+            for _, data in pairs(activeESPs) do
+                espTools.clearSquare(data)
+            end
+        end
+    end
+})
+
 Visuales:Toggle({
     Title = "SKELETON ESP",
     Value = false,
@@ -4871,7 +5054,7 @@ end
 
 task.spawn(function()
     while task.wait(0.2) do
-        local anyVisualESP = espEnabled or espVisualState.TracersEnabled or espVisualState.SkeletonEnabled
+        local anyVisualESP = espEnabled or espVisualState.TracersEnabled or espVisualState.SkeletonEnabled or espVisualState.SquareEnabled
         if anyVisualESP and IsInMatchStrict() then
             local myChar = LP.Character
             local myHead = myChar and myChar:FindFirstChild("Head")
@@ -4925,11 +5108,11 @@ task.spawn(function()
 end)
 
 RunService.RenderStepped:Connect(function()
-    if not (espVisualState.TracersEnabled or espVisualState.SkeletonEnabled) then return end
+    if not (espVisualState.TracersEnabled or espVisualState.SkeletonEnabled or espVisualState.SquareEnabled) then return end
     local currentCamera = workspace.CurrentCamera
     if not currentCamera then return end
     local viewport = currentCamera.ViewportSize
-    local tracerOrigin = espVisualState.TracerOrigin == "ABAJO" and Vector2.new(viewport.X * 0.5, viewport.Y - 4) or Vector2.new(viewport.X * 0.5, viewport.Y * 0.5)
+    local tracerOrigin = espVisualState.TracerOrigin == "ABAJO" and Vector2.new(viewport.X * 0.5, viewport.Y - 4) or (espVisualState.TracerOrigin == "MOUSE" and game:GetService("UserInputService"):GetMouseLocation() or Vector2.new(viewport.X * 0.5, viewport.Y * 0.5))
 
     for targetPlayer, data in pairs(activeESPs) do
         local char = data.Char
@@ -4981,6 +5164,13 @@ RunService.RenderStepped:Connect(function()
                 end
             else
                 espTools.clearSkeleton(data)
+            end
+
+            if espVisualState.SquareEnabled then
+                local humanoid = char:FindFirstChildOfClass("Humanoid")
+                espTools.updateSquare(data, targetPlayer, char, humanoid, currentCamera)
+            else
+                espTools.clearSquare(data)
             end
         end
     end
