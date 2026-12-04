@@ -282,7 +282,11 @@ local MATRIXHUB_CONFIG = {
     SelectedKillSound = "ES HACKER",
     KillSoundVolume = 1,
     CustomKillSoundId = "",
-    UseCustomKillSound = false
+    UseCustomKillSound = false,
+    ESPVisuals = {
+        Color = { R = 170, G = 0, B = 255 },
+        TracerOrigin = "ABAJO"
+    }
 }
 
 local MATRIXHUB_flying = false
@@ -347,7 +351,7 @@ local function LoadMatrixHubConfig()
         end
     end
     if type(saved.ButtonVisibility) == "table" then
-        for _, buttonId in ipairs({ "Fantasma", "Silent", "AutoShoot", "Fly" }) do
+        for _, buttonId in ipairs({ "Fantasma", "Silent", "AutoShoot", "Fly", "GunSlotSpam" }) do
             if type(saved.ButtonVisibility[buttonId]) == "boolean" then
                 MATRIXHUB_CONFIG.ButtonVisibility[buttonId] = saved.ButtonVisibility[buttonId]
             end
@@ -362,7 +366,7 @@ local function LoadMatrixHubConfig()
         end
     end
     if type(saved.QuickButtonPositions) == "table" then
-        for _, buttonId in ipairs({ "Fantasma", "Silent", "AutoShoot", "Fly" }) do
+        for _, buttonId in ipairs({ "Fantasma", "Silent", "AutoShoot", "Fly", "GunSlotSpam" }) do
             local pos = saved.QuickButtonPositions[buttonId]
             if type(pos) == "table" then
                 local target = MATRIXHUB_CONFIG.QuickButtonPositions[buttonId]
@@ -393,6 +397,23 @@ local function LoadMatrixHubConfig()
     if type(saved.SelectedKillSound) == "string" then
         MATRIXHUB_CONFIG.SelectedKillSound = saved.SelectedKillSound
     end
+    if type(saved.ESPVisuals) == "table" then
+        local savedColor = saved.ESPVisuals.Color
+        if type(savedColor) == "table"
+            and type(savedColor.R) == "number"
+            and type(savedColor.G) == "number"
+            and type(savedColor.B) == "number" then
+            MATRIXHUB_CONFIG.ESPVisuals.Color = {
+                R = math.clamp(math.floor(savedColor.R), 0, 255),
+                G = math.clamp(math.floor(savedColor.G), 0, 255),
+                B = math.clamp(math.floor(savedColor.B), 0, 255)
+            }
+        end
+        local origin = saved.ESPVisuals.TracerOrigin
+        if origin == "ABAJO" or origin == "CENTRO" or origin == "MOUSE" then
+            MATRIXHUB_CONFIG.ESPVisuals.TracerOrigin = origin
+        end
+    end
 
     MATRIXHUB_CONFIG_STATUS = "CONFIGURACIÓN CARGADA"
     return true
@@ -413,7 +434,7 @@ local function WriteMatrixHubConfig()
     end
 
     local okEncode, encoded = pcall(function()
-        MATRIXHUB_CONFIG.SchemaVersion = 2
+        MATRIXHUB_CONFIG.SchemaVersion = 3
         return MatrixHubHttpService:JSONEncode(MATRIXHUB_CONFIG)
     end)
     if not okEncode or type(encoded) ~= "string" then
@@ -461,7 +482,6 @@ end
 
 LoadMatrixHubConfig()
 MATRIXHUB_CONFIG.ExecutionCount = (tonumber(MATRIXHUB_CONFIG.ExecutionCount) or 0) + 1
-SaveMatrixHubConfig(true)
 -- Menú fijo en su configuración predeterminada; se ignoran personalizaciones antiguas.
 MATRIXHUB_CONFIG.Theme = "Matrix"
 MATRIXHUB_CONFIG.UIScale = 1.08
@@ -471,6 +491,7 @@ MATRIXHUB_CONFIG.PanelTransparency = 0.24
 MATRIXHUB_CONFIG.GlowEnabled = true
 -- Un único sonido fijo para todos los controles de la interfaz.
 MATRIXHUB_CONFIG.UISounds = { Click = "136580485249742", Toggle = "136580485249742", Notice = "136580485249742" }
+SaveMatrixHubConfig(true)
 
 -- Sonido único de interfaz, configurable solo mediante el interruptor de silencio y volumen.
 local MatrixUISoundService = game:GetService("SoundService")
@@ -1922,9 +1943,15 @@ silentAimManualEnabled = false
 silentAimFovEnabled = false
 silentAimTargetPart = "Cabeza"
 local espEnabled = false
-local espVisualState = { TracersEnabled = false, SkeletonEnabled = false, SquareEnabled = false, TracerOrigin = "ABAJO" }
+local espVisualState = {
+    TracersEnabled = false,
+    SkeletonEnabled = false,
+    SquareEnabled = false,
+    TracerOrigin = MATRIXHUB_CONFIG.ESPVisuals.TracerOrigin or "ABAJO"
+}
 local espTools = {}
-local espColor = Color3.fromRGB(170, 0, 255)
+local savedESPColor = MATRIXHUB_CONFIG.ESPVisuals.Color
+local espColor = Color3.fromRGB(savedESPColor.R, savedESPColor.G, savedESPColor.B)
 local activeESPs = {}
 local MAX_ESP_DISTANCE = 1500
 local serverDeadCharacters = setmetatable({}, { __mode = "k" })
@@ -4810,9 +4837,15 @@ Visuales:Toggle({
 })
 Visuales:Colorpicker({
     Title = "COLOR DEL ESP / TRACERS / SKELETON",
-    Default = Color3.fromRGB(170, 0, 255),
+    Default = espColor,
     Callback = function(color)
         espColor = color
+        MATRIXHUB_CONFIG.ESPVisuals.Color = {
+            R = math.floor(color.R * 255 + 0.5),
+            G = math.floor(color.G * 255 + 0.5),
+            B = math.floor(color.B * 255 + 0.5)
+        }
+        SaveMatrixHubConfig()
         for _, data in pairs(activeESPs) do
             if data.Highlight then
                 data.Highlight.FillColor = color
@@ -4841,9 +4874,11 @@ Visuales:Toggle({
 Visuales:Dropdown({
     Title = "POSICIÓN DE TRACERS",
     Values = {"CENTRO", "ABAJO", "MOUSE"},
-    Value = "ABAJO",
+    Value = espVisualState.TracerOrigin,
     Callback = function(value)
         espVisualState.TracerOrigin = value == "ABAJO" and "ABAJO" or (value == "MOUSE" and "MOUSE" or "CENTRO")
+        MATRIXHUB_CONFIG.ESPVisuals.TracerOrigin = espVisualState.TracerOrigin
+        SaveMatrixHubConfig()
     end
 })
 Visuales:Toggle({
