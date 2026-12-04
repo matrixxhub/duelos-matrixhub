@@ -4628,7 +4628,6 @@ espTools.updateSquare = function(data, targetPlayer, character, humanoid, curren
     data.Box.BorderColor3 = espColor
     data.Box.Visible = true
 
-    data.NameLabel.Text = targetPlayer.Name
     data.NameLabel.Position = UDim2.fromOffset(minX - 35, minY - 19)
     data.NameLabel.Size = UDim2.fromOffset(width + 70, 17)
     data.NameLabel.Visible = true
