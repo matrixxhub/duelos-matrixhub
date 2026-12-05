@@ -1632,9 +1632,7 @@ function Library:CreateWindow(cfg)
         Position = UDim2.new(0.5, 0, 0, 96),
         Size = UDim2.fromOffset(0, 0),
         BackgroundColor3 = Theme.Bg,
-        Image = FloatImage,
-        ScaleType = Enum.ScaleType.Fit,
-        ImageColor3 = Color3.new(1, 1, 1),
+        Image = "",
         AutoButtonColor = false,
         ImageTransparency = 1,
         BackgroundTransparency = 1,
@@ -1644,6 +1642,19 @@ function Library:CreateWindow(cfg)
     })
     Corner(Float, 100)
     Stroke(Float, 0.35, 2)
+    local FloatIcon = New("ImageLabel", {
+        Name = "FloatIcon",
+        BackgroundTransparency = 1,
+        Image = FloatImage,
+        ImageColor3 = Color3.new(1, 1, 1),
+        ImageTransparency = 1,
+        ScaleType = Enum.ScaleType.Fit,
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromScale(0.82, 0.82),
+        ZIndex = 7,
+        Parent = Float,
+    })
     New("ImageLabel", {
         BackgroundTransparency = 1,
         Image = "rbxassetid://6014261993",
@@ -1663,17 +1674,21 @@ function Library:CreateWindow(cfg)
         Float.Size = UDim2.fromOffset(0, 0)
         Float.ImageTransparency = 1
         Float.BackgroundTransparency = 1
+        FloatIcon.ImageTransparency = 1
         Tween(Float, 0.3, {
             Size = UDim2.fromOffset(FLOAT, FLOAT),
-            ImageTransparency = 0,
-            BackgroundTransparency = 0,
             }, Enum.EasingStyle.Back)
+        Tween(FloatIcon, 0.3, {
+            ImageTransparency = 0,
+            }, Enum.EasingStyle.Quad)
     end
     local function HideFloat()
         Tween(Float, 0.16, {
             Size = UDim2.fromOffset(0, 0),
-            ImageTransparency = 1,
             BackgroundTransparency = 1,
+            }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
+        Tween(FloatIcon, 0.16, {
+            ImageTransparency = 1,
             }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
     end
     do
@@ -2345,8 +2360,8 @@ function Library:CreateWindow(cfg)
         end
         local holder = New("Frame", {
             BackgroundTransparency = 1,
-            AnchorPoint = Vector2.new(0, 0.5),
-            Position = UDim2.new(0, lead, 0.5, 0),
+            AnchorPoint = Vector2.new(0, 0),
+            Position = UDim2.new(0, lead, 0, 0),
             Size = UDim2.new(1, -(lead + (rightW > 0 and rightW + 10 or 0)), 0, 0),
             AutomaticSize = Enum.AutomaticSize.Y,
             Parent = row,
