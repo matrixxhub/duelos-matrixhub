@@ -214,7 +214,9 @@ MATRIXHUB =
 MATRIXHUB_UI:CreateWindow({
     Title = "matrix-hub",
     Author = "SANOX",
-    Theme = "Matrix", -- Aplicar el tema antes de construir los controles.
+    Theme = MATRIXHUB_CONFIG.Theme or "Matrix",
+    Background = false, -- Sin imagen de fondo superpuesta.
+    Ambient = false, -- Sin brillos decorativos detrás de los controles.
     Font = Enum.Font.GothamBold, -- Tipografía más gruesa y legible
     Folder = "MATRIXHUB",
     Acrylic = true, -- Cristal/acrílico translúcido
@@ -1181,6 +1183,18 @@ end
 -- Se eliminó TRANSMIT FEEDBACK por solicitud del usuario.
 
 Settings:Section({ Title = "CONFIGURACIÓN", Icon = "settings", Opened = true })
+Settings:Section({ Title = "APARIENCIA", Icon = "palette", Opened = true })
+Settings:Dropdown({
+    Title = "TEMA DE COLOR",
+    Values = { "Matrix", "Ocean", "Violet", "Emerald" },
+    Value = MATRIXHUB_CONFIG.Theme or "Matrix",
+    Callback = function(themeName)
+        if MATRIXHUB:SetTheme(themeName) then
+            MATRIXHUB_CONFIG.Theme = themeName
+            SaveMatrixHubConfig()
+        end
+    end
+})
 Settings:Section({ Title = "PERFORMANCE", Icon = "zap" })
 
 -- Rendimiento: FPS BOOST y ANTI LAG con estados independientes.
