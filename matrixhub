@@ -202,13 +202,21 @@ local MATRIXHUB_UI = loadstring(game:HttpGet("https://raw.githubusercontent.com/
 -- Solo cambia la apariencia; no modifica callbacks ni funciones.
 MATRIXHUB_UI:AddTheme({
     Name = "Matrix",
-    Accent = Color3.fromRGB(0, 200, 90),       -- Estado activo
-    Background = Color3.fromRGB(13, 16, 18),
-    Outline = Color3.fromRGB(78, 88, 82),
-    Text = Color3.fromRGB(238, 242, 239),
-    Placeholder = Color3.fromRGB(150, 158, 153),
-    Button = Color3.fromRGB(105, 111, 108),    -- Estado inactivo
-    Icon = Color3.fromRGB(210, 218, 213),
+    Bg = Color3.fromRGB(7, 14, 11),
+    Panel = Color3.fromRGB(10, 22, 16),
+    Element = Color3.fromRGB(14, 31, 22),
+    ElementHover = Color3.fromRGB(20, 45, 31),
+    Off = Color3.fromRGB(45, 67, 54),
+    Text = Color3.fromRGB(238, 248, 241),
+    Sub = Color3.fromRGB(150, 177, 160),
+    Accent = Color3.fromRGB(0, 220, 112),
+    Gold = Color3.fromRGB(120, 255, 175),
+    Danger = Color3.fromRGB(214, 112, 104),
+    Success = Color3.fromRGB(0, 220, 112),
+    Warning = Color3.fromRGB(235, 190, 85),
+    Info = Color3.fromRGB(90, 190, 255),
+    Border = Color3.fromRGB(45, 110, 76),
+    Muted = Color3.fromRGB(72, 91, 79),
 })
 MATRIXHUB =
 MATRIXHUB_UI:CreateWindow({
