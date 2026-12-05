@@ -513,15 +513,8 @@ end
 
 LoadMatrixHubConfig()
 MATRIXHUB_CONFIG.ExecutionCount = (tonumber(MATRIXHUB_CONFIG.ExecutionCount) or 0) + 1
--- Menú fijo en su configuración predeterminada; se ignoran personalizaciones antiguas.
-MATRIXHUB_CONFIG.Theme = "Matrix"
-MATRIXHUB_CONFIG.UIScale = 1.08
-MATRIXHUB_CONFIG.AnimationSpeed = 1
-MATRIXHUB_CONFIG.AccentIntensity = 1
-MATRIXHUB_CONFIG.PanelTransparency = 0.24
-MATRIXHUB_CONFIG.GlowEnabled = true
--- Un único sonido fijo para todos los controles de la interfaz.
-MATRIXHUB_CONFIG.UISounds = { Click = "136580485249742", Toggle = "136580485249742", Notice = "136580485249742" }
+-- Conserva las preferencias cargadas; solo normaliza el tema si el valor guardado no existe.
+-- El contador se guarda al iniciar sin restablecer el resto de la configuración.
 SaveMatrixHubConfig(true)
 
 -- Sonido único de interfaz, configurable solo mediante el interruptor de silencio y volumen.
