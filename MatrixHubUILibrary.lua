@@ -902,10 +902,7 @@ function Library:CreateWindow(cfg)
     end
     local FloatImage = "rbxassetid://115722824470083"
     local BackgroundSrc = cfg.Background
-    if BackgroundSrc == nil then
-        BackgroundSrc = "rbxthumb://type=Asset&id=140316387608545&w=420&h=420"
-    end
-    local BackgroundTr = cfg.BackgroundImageTransparency or 0.8
+    local BackgroundTr = cfg.BackgroundImageTransparency or 1
     local DefaultSize = cfg.Size or UDim2.fromOffset(640, 500)
     local MinSize = cfg.MinSize or Vector2.new(520, 380)
     local MaxSize = cfg.MaxSize or Vector2.new(900, 650)
