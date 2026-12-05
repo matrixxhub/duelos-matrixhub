@@ -1595,6 +1595,28 @@ function Library:CreateWindow(cfg)
     end
     do
         local startPos
+        local EDGE_MARGIN = 34
+
+        -- Mantiene toda la ventana dentro del viewport, como el panel FLY V1.
+        local function clampWindowToViewport()
+            if Window.Destroyed or Window.Maximized or Window.Hidden then
+                return
+            end
+            local vp = Gui.AbsoluteSize
+            local sz = Root.AbsoluteSize
+            if vp.X <= 0 or vp.Y <= 0 or sz.X <= 0 or sz.Y <= 0 then
+                return
+            end
+
+            local halfW = math.min(sz.X * 0.5, math.max(0, (vp.X - EDGE_MARGIN) * 0.5))
+            local halfH = math.min(sz.Y * 0.5, math.max(0, (vp.Y - EDGE_MARGIN) * 0.5))
+            local px = Root.Position.X.Scale * vp.X + Root.Position.X.Offset
+            local py = Root.Position.Y.Scale * vp.Y + Root.Position.Y.Offset
+            px = math.clamp(px, halfW + EDGE_MARGIN, vp.X - halfW - EDGE_MARGIN)
+            py = math.clamp(py, halfH + EDGE_MARGIN, vp.Y - halfH - EDGE_MARGIN)
+            Root.Position = UDim2.fromOffset(px, py)
+        end
+
         local function onStart()
             startPos = Root.Position
             Tween(Pill, 0.12, { BackgroundTransparency = 0.45 })
@@ -1604,27 +1626,23 @@ function Library:CreateWindow(cfg)
             local sz = Root.AbsoluteSize
             local cx = startPos.X.Scale * vp.X + startPos.X.Offset + d.X
             local cy = startPos.Y.Scale * vp.Y + startPos.Y.Offset + d.Y
-            local loX = 80 - sz.X / 2
-            local hiX = math.max(loX, vp.X - 80 + sz.X / 2)
-            local loY = sz.Y / 2 + 4
-            local hiY = math.max(loY, vp.Y - 120 + sz.Y / 2)
-            local fx = math.clamp(cx, loX, hiX)
-            local fy = math.clamp(cy, loY, hiY)
-            Root.Position = UDim2.new(
-                startPos.X.Scale,
-                startPos.X.Offset + d.X + (fx - cx),
-                startPos.Y.Scale,
-                startPos.Y.Offset + d.Y + (fy - cy)
-            )
+            local halfW = math.min(sz.X * 0.5, math.max(0, (vp.X - EDGE_MARGIN) * 0.5))
+            local halfH = math.min(sz.Y * 0.5, math.max(0, (vp.Y - EDGE_MARGIN) * 0.5))
+            local fx = math.clamp(cx, halfW + EDGE_MARGIN, vp.X - halfW - EDGE_MARGIN)
+            local fy = math.clamp(cy, halfH + EDGE_MARGIN, vp.Y - halfH - EDGE_MARGIN)
+            Root.Position = UDim2.fromOffset(fx, fy)
         end
         local function onEnd()
             Tween(Pill, 0.18, { BackgroundTransparency = PILL })
+            clampWindowToViewport()
         end
         local function can()
             return not Window.Maximized and not Window.Hidden and not busy
         end
         BindDrag(Top, can, onStart, onMove, onEnd)
         BindDrag(Bar, can, onStart, onMove, onEnd)
+        Conn(Gui:GetPropertyChangedSignal("AbsoluteSize"), clampWindowToViewport)
+        task.defer(clampWindowToViewport)
     end
     local Float = New("ImageButton", {
         Name = "Float",
