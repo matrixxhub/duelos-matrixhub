@@ -1117,10 +1117,8 @@ Creditos:Paragraph({
 })
 
 Creditos:Paragraph({
-    Title = "01ROXHUB // SUBCREADOR",
-    Desc = '<font color="#7DFFAF">[SUBCREADOR]</font>\nTodo comenzó con una idea. Este panel nació de algo que existió antes, pero evolucionó hasta convertirse en Matrix Hub.\n\nCrédito a 01ROXHUB por la base e inspiración original.',
-    Image = "rbxassetid://76111147434526",
-    ImageSize = 90
+    Title = "NEXVYR // COLABORADOR",
+    Desc = '<font color="#7DFFAF">[AGRADECIMIENTO ESPECIAL]</font>\nGracias a NEXVYR por su apoyo, colaboración y aportaciones durante el desarrollo de este panel. Su ayuda fue importante para que Matrix Hub pudiera salir adelante, crecer y llegar a su versión actual.\n\nEste proyecto también lleva parte del esfuerzo de quienes estuvieron presentes y aportaron para hacerlo posible.',
 })
 
 Creditos:Section({ Title = "PERSONAS QUE DEJARON HUELLA EN EL CAMINO", Icon = "heart-handshake", Opened = true })
