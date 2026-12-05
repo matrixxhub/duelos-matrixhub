@@ -916,7 +916,7 @@ do
         local expanded = mainWindow.Visible
             and mainWindow.AbsoluteSize.X >= 300
             and mainWindow.AbsoluteSize.Y >= 250
-        rainFrame.Visible = expanded
+        rainFrame.Visible = false -- Evita que los caracteres decorativos se monten sobre los textos de las pestañas.
         if not expanded then
             accumulator = 0
             return
