@@ -900,7 +900,7 @@ function Library:CreateWindow(cfg)
     if AuthorText == false then
         AuthorText = ""
     end
-    local FloatImage = "rbxassetid://115722824470083"
+    local FloatImage = "rbxassetid://99488768352957"
     local BackgroundSrc = cfg.Background
     local BackgroundTr = cfg.BackgroundImageTransparency or 1
     local DefaultSize = cfg.Size or UDim2.fromOffset(640, 500)
