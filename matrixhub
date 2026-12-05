@@ -196,7 +196,7 @@ end
 
 launchMatrixHub = function()
 local _version = "1.6.66"
-local  MATRIXHUB_UI = loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/download/" .. _version .. "/main.lua"))()
+local MATRIXHUB_UI = loadstring(game:HttpGet("https://raw.githubusercontent.com/matrixxhub/duelos-matrixhub/test/esp-tracer-optimization-2026-12-04/MatrixHubUILibrary.lua"))()
 
 -- MATRIX THEME: controles apagados en gris y activos en verde.
 -- Solo cambia la apariencia; no modifica callbacks ni funciones.
@@ -214,6 +214,7 @@ MATRIXHUB =
 MATRIXHUB_UI:CreateWindow({
     Title = "matrix-hub",
     Author = "SANOX",
+    Theme = "Matrix", -- Aplicar el tema antes de construir los controles.
     Font = Enum.Font.GothamBold, -- Tipografía más gruesa y legible
     Folder = "MATRIXHUB",
     Acrylic = true, -- Cristal/acrílico translúcido
@@ -233,7 +234,7 @@ MATRIXHUB_UI:CreateWindow({
     Topbar = { Height = 44, ButtonsType = "Default" }
 })
 -- Mantener la ventana oculta mientras se construyen todas las pestañas.
--- WindUI ejecuta Open() automáticamente; ocultarla una sola vez no basta.
+-- La librería MatrixHub puede mostrar la ventana al iniciar; mantenerla oculta al construir pestañas.
 startupWindowMain = MATRIXHUB.UIElements.Main
 startupWindowMain.Visible = false
 if startupWindowGuard then startupWindowGuard:Disconnect() end
