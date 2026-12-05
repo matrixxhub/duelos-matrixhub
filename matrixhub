@@ -1199,6 +1199,21 @@ Settings:Dropdown({
     Callback = function(themeName)
         if MATRIXHUB:SetTheme(themeName) then
             MATRIXHUB_CONFIG.Theme = themeName
+            local rainColors = {
+                Matrix = Color3.fromRGB(0, 220, 112),
+                Ocean = Color3.fromRGB(45, 155, 255),
+                Violet = Color3.fromRGB(168, 95, 255),
+                Emerald = Color3.fromRGB(0, 205, 180),
+            }
+            local rainColor = rainColors[themeName]
+            local mainWindow = MATRIXHUB.UIElements and MATRIXHUB.UIElements.Main
+            if rainColor and mainWindow then
+                for _, item in ipairs(mainWindow:GetDescendants()) do
+                    if item:IsA("TextLabel") and (item.Name:find("MatrixRainColumn_") or item.Name:find("MatrixIdentity_")) then
+                        item.TextColor3 = rainColor
+                    end
+                end
+            end
             SaveMatrixHubConfig()
         end
     end
