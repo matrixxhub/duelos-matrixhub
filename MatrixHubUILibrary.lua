@@ -24,17 +24,39 @@ local Theme = {
     Muted = Color3.fromHex("#5b6070"),
 }
 Library.Themes = {
-    Sanox = {},
+    Matrix = {
+        Bg = Color3.fromRGB(7, 14, 11), Panel = Color3.fromRGB(10, 22, 16), Element = Color3.fromRGB(14, 31, 22),
+        ElementHover = Color3.fromRGB(20, 45, 31), Off = Color3.fromRGB(45, 67, 54), Text = Color3.fromRGB(238, 248, 241),
+        Sub = Color3.fromRGB(150, 177, 160), Accent = Color3.fromRGB(0, 220, 112), Gold = Color3.fromRGB(120, 255, 175),
+        Danger = Color3.fromRGB(214, 112, 104), Success = Color3.fromRGB(0, 220, 112), Warning = Color3.fromRGB(235, 190, 85),
+        Info = Color3.fromRGB(90, 190, 255), Border = Color3.fromRGB(45, 110, 76), Muted = Color3.fromRGB(72, 91, 79),
+    },
+    Ocean = {
+        Bg = Color3.fromRGB(7, 13, 23), Panel = Color3.fromRGB(10, 21, 37), Element = Color3.fromRGB(15, 31, 53),
+        ElementHover = Color3.fromRGB(22, 45, 73), Off = Color3.fromRGB(43, 66, 91), Text = Color3.fromRGB(235, 245, 255),
+        Sub = Color3.fromRGB(145, 170, 198), Accent = Color3.fromRGB(45, 155, 255), Gold = Color3.fromRGB(100, 195, 255),
+        Danger = Color3.fromRGB(225, 105, 115), Success = Color3.fromRGB(55, 205, 165), Warning = Color3.fromRGB(245, 190, 90),
+        Info = Color3.fromRGB(75, 175, 255), Border = Color3.fromRGB(48, 103, 157), Muted = Color3.fromRGB(68, 87, 112),
+    },
+    Violet = {
+        Bg = Color3.fromRGB(14, 9, 23), Panel = Color3.fromRGB(22, 14, 36), Element = Color3.fromRGB(32, 20, 51),
+        ElementHover = Color3.fromRGB(45, 28, 72), Off = Color3.fromRGB(69, 53, 91), Text = Color3.fromRGB(247, 240, 255),
+        Sub = Color3.fromRGB(179, 157, 204), Accent = Color3.fromRGB(168, 95, 255), Gold = Color3.fromRGB(205, 155, 255),
+        Danger = Color3.fromRGB(235, 105, 135), Success = Color3.fromRGB(90, 215, 165), Warning = Color3.fromRGB(245, 190, 100),
+        Info = Color3.fromRGB(145, 140, 255), Border = Color3.fromRGB(112, 74, 157), Muted = Color3.fromRGB(88, 70, 112),
+    },
+    Emerald = {
+        Bg = Color3.fromRGB(5, 18, 19), Panel = Color3.fromRGB(8, 27, 29), Element = Color3.fromRGB(12, 39, 41),
+        ElementHover = Color3.fromRGB(17, 55, 56), Off = Color3.fromRGB(43, 75, 74), Text = Color3.fromRGB(233, 250, 248),
+        Sub = Color3.fromRGB(145, 185, 180), Accent = Color3.fromRGB(0, 205, 180), Gold = Color3.fromRGB(90, 245, 210),
+        Danger = Color3.fromRGB(225, 110, 120), Success = Color3.fromRGB(0, 205, 160), Warning = Color3.fromRGB(240, 190, 95),
+        Info = Color3.fromRGB(70, 185, 230), Border = Color3.fromRGB(39, 116, 110), Muted = Color3.fromRGB(65, 96, 96),
+    },
     Dark = {
         Bg = Color3.fromHex("#000000"), Panel = Color3.fromHex("#0a0a0b"), Element = Color3.fromHex("#0a0a0b"),
         ElementHover = Color3.fromHex("#111113"), Off = Color3.fromHex("#24262b"), Text = Color3.fromHex("#f4f5f7"),
         Sub = Color3.fromHex("#9298a5"), Accent = Color3.fromHex("#f4f5f7"), Gold = Color3.fromHex("#c9d3ff"),
         Border = Color3.fromHex("#9298a5"), Muted = Color3.fromHex("#5b6070"),
-    },
-    Midnight = {
-        Bg = Color3.fromRGB(9, 11, 18), Panel = Color3.fromRGB(14, 17, 27), Element = Color3.fromRGB(20, 24, 37),
-        ElementHover = Color3.fromRGB(29, 34, 52), Off = Color3.fromRGB(45, 52, 78), Text = Color3.fromRGB(226, 230, 244),
-        Sub = Color3.fromRGB(128, 136, 164), Accent = Color3.fromRGB(132, 160, 232), Gold = Color3.fromRGB(176, 150, 220),
     },
 }
 local DefaultTheme = {}
@@ -79,6 +101,10 @@ function Library:AddTheme(name, t)
 end
 function Library:SetTheme(name)
     Library.ThemeName = name
+    if Library.LastWindow and not Library.LastWindow.Destroyed and Library.LastWindow.SetTheme then
+        return Library.LastWindow:SetTheme(name)
+    end
+    return Library.Themes[name] ~= nil
 end
 function Library:Notify(n)
     if Library.LastWindow and not Library.LastWindow.Destroyed then
@@ -874,15 +900,15 @@ function Library:CreateWindow(cfg)
     if AuthorText == false then
         AuthorText = ""
     end
-    local FloatImage = "rbxthumb://type=Asset&id=140316387608545&w=420&h=420"
+    local FloatImage = "rbxassetid://115722824470083"
     local BackgroundSrc = cfg.Background
     if BackgroundSrc == nil then
         BackgroundSrc = "rbxthumb://type=Asset&id=140316387608545&w=420&h=420"
     end
     local BackgroundTr = cfg.BackgroundImageTransparency or 0.8
-    local DefaultSize = cfg.Size or UDim2.fromOffset(580, 460)
-    local MinSize = cfg.MinSize or Vector2.new(560, 350)
-    local MaxSize = cfg.MaxSize or Vector2.new(850, 560)
+    local DefaultSize = cfg.Size or UDim2.fromOffset(640, 500)
+    local MinSize = cfg.MinSize or Vector2.new(520, 380)
+    local MaxSize = cfg.MaxSize or Vector2.new(900, 650)
     local AutoScale = cfg.AutoScale ~= false
     local ToggleKey = cfg.ToggleKey or Enum.KeyCode.RightShift
     local NotifyPos = cfg.NotifyPosition or "BottomRight"
@@ -1069,6 +1095,47 @@ function Library:CreateWindow(cfg)
         }),
         Parent = MainStroke,
     })
+    function Window:SetTheme(name)
+        local selected = Library.Themes[name]
+        if type(selected) ~= "table" then return false end
+        local colorMap = {}
+        for key, oldColor in pairs(Theme) do
+            local newColor = selected[key]
+            if typeof(oldColor) == "Color3" and typeof(newColor) == "Color3" then
+                colorMap[oldColor] = newColor
+            end
+        end
+        for key, newColor in pairs(selected) do
+            if Theme[key] ~= nil then Theme[key] = newColor end
+        end
+        for _, object in ipairs(Gui:GetDescendants()) do
+            pcall(function()
+                local newColor = colorMap[object.BackgroundColor3]
+                if newColor then object.BackgroundColor3 = newColor end
+            end)
+            pcall(function()
+                local newColor = colorMap[object.TextColor3]
+                if newColor then object.TextColor3 = newColor end
+            end)
+            pcall(function()
+                local newColor = colorMap[object.ImageColor3]
+                if newColor then object.ImageColor3 = newColor end
+            end)
+            if object:IsA("UIStroke") then
+                local newColor = colorMap[object.Color]
+                if newColor then object.Color = newColor end
+            end
+        end
+        Main.BackgroundColor3 = Theme.Bg
+        MainStroke.Color = Theme.Border or Theme.Text
+        MainStrokeGradient.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Theme.Off),
+            ColorSequenceKeypoint.new(0.5, Theme.Border or Theme.Text),
+            ColorSequenceKeypoint.new(1, Theme.Off),
+        })
+        Library.ThemeName = name
+        return true
+    end
     if AnimOn then
         local tw = TweenService:Create(
             MainStrokeGradient,
