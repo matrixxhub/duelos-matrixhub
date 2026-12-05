@@ -1205,7 +1205,10 @@ local function isEffectObject(obj)
         or obj:IsA("Fire")
         or obj:IsA("Sparkles")
         or obj:IsA("Explosion")
-        or obj:IsA("BloomEffect")
+end
+
+local function isPostProcessingObject(obj)
+    return obj:IsA("BloomEffect")
         or obj:IsA("BlurEffect")
         or obj:IsA("ColorCorrectionEffect")
         or obj:IsA("SunRaysEffect")
@@ -1262,7 +1265,7 @@ local function applyGraphicsToObject(obj)
             restoreProperty(obj, "Transparency")
         end
 
-    elseif isEffectObject(obj) then
+    elseif isEffectObject(obj) or (fpsBoostEnabled and isPostProcessingObject(obj)) then
         if fpsBoostEnabled or antiLagEnabled then
             remember(obj, "Enabled")
             pcall(function() obj.Enabled = false end)
