@@ -194,6 +194,8 @@ end
 
 
 
+local MATRIXHUB_CONFIG -- Se declara antes de crear la ventana.
+
 launchMatrixHub = function()
 local _version = "1.6.66"
 local MATRIXHUB_UI = loadstring(game:HttpGet("https://raw.githubusercontent.com/matrixxhub/duelos-matrixhub/test/esp-tracer-optimization-2026-12-04/MatrixHubUILibrary.lua"))()
@@ -222,7 +224,7 @@ MATRIXHUB =
 MATRIXHUB_UI:CreateWindow({
     Title = "matrix-hub",
     Author = "SANOX",
-    Theme = MATRIXHUB_CONFIG.Theme or "Matrix",
+    Theme = (MATRIXHUB_CONFIG and MATRIXHUB_CONFIG.Theme) or "Matrix",
     Background = false, -- Sin imagen de fondo superpuesta.
     Ambient = false, -- Sin brillos decorativos detrás de los controles.
     Font = Enum.Font.GothamBold, -- Tipografía más gruesa y legible
@@ -274,7 +276,7 @@ end
 
 local MATRIXHUB_CONFIG_PATH = "MATRIXHUB/MatrixHubConfig.json"
 local MATRIXHUB_CONFIG_FALLBACK_PATH = "MatrixHubConfig.json"
-local MATRIXHUB_CONFIG = {
+MATRIXHUB_CONFIG = {
     SchemaVersion = 2,
     ExecutionCount = 0,
     Theme = "Matrix",
@@ -523,6 +525,10 @@ local function SaveMatrixHubConfig(force)
 end
 
 LoadMatrixHubConfig()
+-- Aplica el tema guardado después de cargar la configuración.
+if MATRIXHUB and type(MATRIXHUB.SetTheme) == "function" then
+    MATRIXHUB:SetTheme(MATRIXHUB_CONFIG.Theme or "Matrix")
+end
 MATRIXHUB_CONFIG.ExecutionCount = (tonumber(MATRIXHUB_CONFIG.ExecutionCount) or 0) + 1
 -- Conserva las preferencias cargadas; solo normaliza el tema si el valor guardado no existe.
 -- El contador se guarda al iniciar sin restablecer el resto de la configuración.
