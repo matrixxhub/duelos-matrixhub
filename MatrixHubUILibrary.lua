@@ -1673,6 +1673,7 @@ function Library:CreateWindow(cfg)
         ZIndex = 7,
         Parent = Float,
     })
+    Corner(FloatIcon, 100)
     New("ImageLabel", {
         BackgroundTransparency = 1,
         Image = "rbxassetid://6014261993",
