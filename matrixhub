@@ -1190,10 +1190,10 @@ Settings:Section({ Title = "CONFIGURACIÓN", Icon = "settings", Opened = true })
 Settings:Section({ Title = "PERFORMANCE", Icon = "zap" })
 
 -- Rendimiento: FPS BOOST y ANTI LAG con estados independientes.
--- Se guardan los valores originales para no activar efectos que ya estaban apagados.
+-- El escaneo se hace por lotes y sin crear una tabla gigante con GetDescendants().
 local Lighting = game:GetService("Lighting")
 local originalGlobalShadows = nil
-local graphicsCache = {}
+local graphicsCache = setmetatable({}, { __mode = "k" })
 local fpsBoostEnabled = MATRIXHUB_CONFIG.FPSBoost == true
 local antiLagEnabled = MATRIXHUB_CONFIG.AntiLag == true
 local refreshVersion = 0
@@ -1205,6 +1205,11 @@ local function isEffectObject(obj)
         or obj:IsA("Fire")
         or obj:IsA("Sparkles")
         or obj:IsA("Explosion")
+        or obj:IsA("BloomEffect")
+        or obj:IsA("BlurEffect")
+        or obj:IsA("ColorCorrectionEffect")
+        or obj:IsA("SunRaysEffect")
+        or obj:IsA("DepthOfFieldEffect")
 end
 
 local function remember(obj, property)
@@ -1213,6 +1218,7 @@ local function remember(obj, property)
         saved = {}
         graphicsCache[obj] = saved
     end
+
     if saved[property] == nil then
         local ok, value = pcall(function()
             return obj[property]
@@ -1230,7 +1236,6 @@ local function applyGraphicsToObject(obj)
     if obj:IsA("BasePart") and obj.Name ~= "HumanoidRootPart" then
         local saved = remember(obj, "Material")
         remember(obj, "CastShadow")
-
         pcall(function()
             if fpsBoostEnabled then
                 obj.Material = Enum.Material.SmoothPlastic
@@ -1268,6 +1273,47 @@ local function restoreGraphicsObject(obj, saved)
     end
 end
 
+local function restoreAllGraphics(version)
+    local processed = 0
+    for obj, saved in pairs(graphicsCache) do
+        if version ~= refreshVersion then return end
+        restoreGraphicsObject(obj, saved)
+        processed += 1
+        if processed % 120 == 0 then task.wait() end
+    end
+
+    if version ~= refreshVersion then return end
+    table.clear(graphicsCache)
+    if originalGlobalShadows ~= nil then
+        pcall(function()
+            Lighting.GlobalShadows = originalGlobalShadows
+        end)
+        originalGlobalShadows = nil
+    end
+end
+
+local function scanWorkspace(version)
+    local stack = workspace:GetChildren()
+    local processed = 0
+
+    while #stack > 0 do
+        if version ~= refreshVersion then return end
+
+        local obj = table.remove(stack)
+        if obj and obj.Parent then
+            applyGraphicsToObject(obj)
+
+            local children = obj:GetChildren()
+            for index = 1, #children do
+                stack[#stack + 1] = children[index]
+            end
+        end
+
+        processed += 1
+        if processed % 120 == 0 then task.wait() end
+    end
+end
+
 local function refreshGraphics()
     refreshVersion += 1
     local myVersion = refreshVersion
@@ -1277,40 +1323,26 @@ local function refreshGraphics()
             if originalGlobalShadows == nil then
                 originalGlobalShadows = Lighting.GlobalShadows
             end
-            pcall(function() Lighting.GlobalShadows = false end)
+            pcall(function()
+                Lighting.GlobalShadows = false
+            end)
         elseif originalGlobalShadows ~= nil then
-            pcall(function() Lighting.GlobalShadows = originalGlobalShadows end)
+            pcall(function()
+                Lighting.GlobalShadows = originalGlobalShadows
+            end)
         end
 
         if not fpsBoostEnabled and not antiLagEnabled then
-            local processed = 0
-            for obj, saved in pairs(graphicsCache) do
-                if myVersion ~= refreshVersion then return end
-                restoreGraphicsObject(obj, saved)
-                processed += 1
-                if processed % 100 == 0 then task.wait() end
-            end
-
-            if myVersion ~= refreshVersion then return end
-            table.clear(graphicsCache)
-            if originalGlobalShadows ~= nil then
-                pcall(function() Lighting.GlobalShadows = originalGlobalShadows end)
-                originalGlobalShadows = nil
-            end
+            restoreAllGraphics(myVersion)
             return
         end
 
-        local descendants = workspace:GetDescendants()
-        for index, obj in ipairs(descendants) do
-            if myVersion ~= refreshVersion then return end
-            applyGraphicsToObject(obj)
-            if index % 100 == 0 then task.wait() end
-        end
+        scanWorkspace(myVersion)
     end)
 end
 
--- Los objetos que aparezcan después también reciben el estado activo.
-workspace.DescendantAdded:Connect(function(obj)
+-- Los objetos nuevos reciben el estado actual sin reiniciar el escaneo.
+local graphicsAddedConnection = workspace.DescendantAdded:Connect(function(obj)
     if fpsBoostEnabled or antiLagEnabled then
         applyGraphicsToObject(obj)
     end
@@ -1325,8 +1357,8 @@ Settings:Toggle({
     Icon = "flame",
     Value = fpsBoostEnabled,
     Callback = function(enabled)
-        fpsBoostEnabled = enabled
-        MATRIXHUB_CONFIG.FPSBoost = enabled
+        fpsBoostEnabled = enabled == true
+        MATRIXHUB_CONFIG.FPSBoost = fpsBoostEnabled
         SaveMatrixHubConfig()
         refreshGraphics()
     end
@@ -1337,8 +1369,8 @@ Settings:Toggle({
     Icon = "wind",
     Value = antiLagEnabled,
     Callback = function(enabled)
-        antiLagEnabled = enabled
-        MATRIXHUB_CONFIG.AntiLag = enabled
+        antiLagEnabled = enabled == true
+        MATRIXHUB_CONFIG.AntiLag = antiLagEnabled
         SaveMatrixHubConfig()
         refreshGraphics()
     end
