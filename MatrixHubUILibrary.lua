@@ -1632,8 +1632,7 @@ function Library:CreateWindow(cfg)
         Position = UDim2.new(0.5, 0, 0, 96),
         Size = UDim2.fromOffset(0, 0),
         BackgroundColor3 = Theme.Bg,
-        Image = FloatImage,
-        ScaleType = Enum.ScaleType.Crop,
+        Image = "",
         AutoButtonColor = false,
         ImageTransparency = 1,
         BackgroundTransparency = 1,
@@ -1642,7 +1641,22 @@ function Library:CreateWindow(cfg)
         Parent = Gui,
     })
     Corner(Float, 100)
-    Stroke(Float, 0.78, 1.5)
+    Stroke(Float, 0.35, 2)
+    New("TextLabel", {
+        Name = "FloatMark",
+        BackgroundTransparency = 1,
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromScale(0.82, 0.82),
+        Font = Enum.Font.GothamBlack,
+        Text = "M",
+        TextColor3 = Theme.Accent,
+        TextScaled = true,
+        TextStrokeColor3 = Color3.fromRGB(0, 0, 0),
+        TextStrokeTransparency = 0.35,
+        ZIndex = 7,
+        Parent = Float,
+    })
     New("ImageLabel", {
         BackgroundTransparency = 1,
         Image = "rbxassetid://6014261993",
