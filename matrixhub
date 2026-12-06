@@ -1094,18 +1094,18 @@ MATRIXHUB_KEY_ACTIONS.Menu = function()
 end
 
 -- PESTANAS PRINCIPALES: HOME se crea primero para abrir como pantalla inicial.
-local Home = MATRIXHUB:Tab({ Title = "HOME", Icon = "house" })
+local Home = MATRIXHUB:Tab({ Title = "CENTRAL", Icon = "house" })
 local Cheats = MATRIXHUB:Tab({ Title = "CHEATS", Icon = "crosshair" })
-local Visuales = MATRIXHUB:Tab({ Title = "VISUAL ENGINE", Icon = "eye" })
-local Botones = MATRIXHUB:Tab({ Title = "BOTONES", Icon = "app-window" })
-local Movimiento = MATRIXHUB:Tab({ Title = "MOBILITY", Icon = "person-standing" })
-local Animaciones = MATRIXHUB:Tab({ Title = "PERSONAJE", Icon = "footprints" })
-local AutoFarm = MATRIXHUB:Tab({ Title = "AUTOMATION", Icon = "coins" })
+local Visuales = MATRIXHUB:Tab({ Title = "VISIÓN", Icon = "eye" })
+local Botones = MATRIXHUB:Tab({ Title = "ATAJOS", Icon = "app-window" })
+local Movimiento = MATRIXHUB:Tab({ Title = "MOVIMIENTO", Icon = "person-standing" })
+local Animaciones = MATRIXHUB:Tab({ Title = "AVATAR", Icon = "footprints" })
+local AutoFarm = MATRIXHUB:Tab({ Title = "AUTOFARMEAR", Icon = "coins" })
 local AutoKills = MATRIXHUB:Tab({ Title = "AUTO KILL", Icon = "skull" })
 local Settings = MATRIXHUB:Tab({ Title = "CONFIGURACIÓN", Icon = "settings" })
-local Otros = MATRIXHUB:Tab({ Title = "OTROS", Icon = "wrench" })
+local Otros = MATRIXHUB:Tab({ Title = "HERRAMIENTAS", Icon = "wrench" })
 local Sonidos = MATRIXHUB:Tab({ Title = "SONIDOS", Icon = "volume-2" })
-local Creditos = MATRIXHUB:Tab({ Title = "CRÉDITOS", Icon = "gem" })
+local Creditos = MATRIXHUB:Tab({ Title = "LEGADO", Icon = "gem" })
  
 -- MATRIXHUB // CREDITOS
 Creditos:Section({ Title = "CRÉDITOS", Icon = "crown", Opened = true })
@@ -1141,7 +1141,7 @@ do
 
     AutoFarm:Section({ Title = "EVENTO", Icon = "gift", Opened = true })
     AutoFarm:Toggle({
-        Title = "AUTO FARM HALLOWEEN",
+        Title = "AUTO FARM NAVIDAD",
         Icon = "coins",
         Value = false,
         Callback = function(enabled)
