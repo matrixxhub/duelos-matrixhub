@@ -4222,9 +4222,9 @@ Movimiento:Toggle({
 
         local restoreButton = Instance.new("TextButton")
         restoreButton.Name = "FLY_PANEL_RESTORE"
-        restoreButton.AnchorPoint = Vector2.new(1, 1)
-        restoreButton.Position = UDim2.new(1, -18, 1, -90)
-        restoreButton.Size = UDim2.fromOffset(42, 34)
+        restoreButton.AnchorPoint = Vector2.new(0.5, 0.5)
+        restoreButton.Position = pad.Position
+        restoreButton.Size = UDim2.fromOffset(48, 36)
         restoreButton.Text = "FLY"
         restoreButton.Font = Enum.Font.GothamBlack
         restoreButton.TextSize = 12
@@ -4331,12 +4331,16 @@ Movimiento:Toggle({
         end)
 
         hideButton.MouseButton1Click:Connect(function()
+            -- El botón para volver queda exactamente donde estaba el panel.
+            restoreButton.Position = pad.Position
             panelHidden = true
             pad.Visible = false
             restoreButton.Visible = true
         end)
 
         restoreButton.MouseButton1Click:Connect(function()
+            -- Recupera la última posición, no la posición inicial del menú.
+            pad.Position = restoreButton.Position
             panelHidden = false
             pad.Visible = true
             restoreButton.Visible = false
