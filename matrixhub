@@ -4050,6 +4050,7 @@ Movimiento:Toggle({
     Callback = function(state)
         local Players = game:GetService("Players")
         local RunService = game:GetService("RunService")
+        local TweenService = game:GetService("TweenService")
         local lp = Players.LocalPlayer
         local PlayerGui = lp:WaitForChild("PlayerGui")
 
@@ -4114,6 +4115,19 @@ Movimiento:Toggle({
         panelStroke.Transparency = 0.08
         panelStroke.Parent = pad
 
+        -- Glow exterior fuera del panel para que no lo recorte ClipsDescendants.
+        local glowFrame = Instance.new("ImageLabel")
+        glowFrame.Name = "PANEL_GLOW"
+        glowFrame.Size = UDim2.fromOffset(268, 202)
+        glowFrame.AnchorPoint = pad.AnchorPoint
+        glowFrame.Position = pad.Position
+        glowFrame.BackgroundTransparency = 1
+        glowFrame.Image = "rbxassetid://5028857472"
+        glowFrame.ImageColor3 = Color3.fromRGB(0, 170, 255)
+        glowFrame.ImageTransparency = 0.82
+        glowFrame.ZIndex = 0
+        glowFrame.Parent = gui
+
         -- Lluvia Matrix: pocas columnas, actualizadas a intervalos para no cargar cada frame.
         local rainRandom = Random.new()
         local rainLabels = {}
@@ -4149,6 +4163,17 @@ Movimiento:Toggle({
         headerCorner.CornerRadius = UDim.new(0, 9)
         headerCorner.Parent = headerBar
 
+        local shimmer = Instance.new("Frame")
+        shimmer.Name = "HEADER_SHIMMER"
+        shimmer.Size = UDim2.new(0, 60, 1, 0)
+        shimmer.Position = UDim2.new(0, -60, 0, 0)
+        shimmer.BackgroundColor3 = Color3.new(1, 1, 1)
+        shimmer.BackgroundTransparency = 0.9
+        shimmer.BorderSizePixel = 0
+        shimmer.ZIndex = 5
+        shimmer.Parent = headerBar
+        Instance.new("UICorner", shimmer).CornerRadius = UDim.new(0, 4)
+
         local headerLine = Instance.new("Frame")
         headerLine.Position = UDim2.new(0, 0, 1, -1)
         headerLine.Size = UDim2.new(1, 0, 0, 1)
@@ -4157,9 +4182,29 @@ Movimiento:Toggle({
         headerLine.ZIndex = 4
         headerLine.Parent = headerBar
 
+        local statusDot = Instance.new("Frame")
+        statusDot.Name = "STATUS_DOT"
+        statusDot.Size = UDim2.fromOffset(7, 7)
+        statusDot.Position = UDim2.fromOffset(9, 14)
+        statusDot.AnchorPoint = Vector2.new(0, 0.5)
+        statusDot.BackgroundColor3 = Color3.fromRGB(0, 220, 112)
+        statusDot.BorderSizePixel = 0
+        statusDot.ZIndex = 5
+        statusDot.Parent = headerBar
+        Instance.new("UICorner", statusDot).CornerRadius = UDim.new(1, 0)
+
+        local glowLine = Instance.new("Frame")
+        glowLine.Position = UDim2.new(0, 8, 1, -2)
+        glowLine.Size = UDim2.new(1, -16, 0, 2)
+        glowLine.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+        glowLine.BackgroundTransparency = 0.3
+        glowLine.BorderSizePixel = 0
+        glowLine.ZIndex = 4
+        glowLine.Parent = headerBar
+
         local logo = Instance.new("TextLabel")
         logo.BackgroundTransparency = 1
-        logo.Position = UDim2.fromOffset(9, 3)
+        logo.Position = UDim2.fromOffset(22, 3)
         logo.Size = UDim2.fromOffset(20, 22)
         logo.Text = "M"
         logo.Font = Enum.Font.GothamBlack
@@ -4170,8 +4215,8 @@ Movimiento:Toggle({
 
         local title = Instance.new("TextLabel")
         title.BackgroundTransparency = 1
-        title.Position = UDim2.fromOffset(31, 3)
-        title.Size = UDim2.fromOffset(130, 22)
+        title.Position = UDim2.fromOffset(43, 1)
+        title.Size = UDim2.fromOffset(130, 18)
         title.Text = "FLY V1"
         title.Font = Enum.Font.GothamBlack
         title.TextSize = 14
@@ -4179,6 +4224,18 @@ Movimiento:Toggle({
         title.TextColor3 = Color3.fromRGB(235, 255, 242)
         title.ZIndex = 4
         title.Parent = headerBar
+
+        local versionTag = Instance.new("TextLabel")
+        versionTag.BackgroundTransparency = 1
+        versionTag.Position = UDim2.fromOffset(43, 18)
+        versionTag.Size = UDim2.fromOffset(90, 12)
+        versionTag.Text = "MATRIX HUB"
+        versionTag.Font = Enum.Font.Code
+        versionTag.TextSize = 9
+        versionTag.TextXAlignment = Enum.TextXAlignment.Left
+        versionTag.TextColor3 = Color3.fromRGB(80, 160, 220)
+        versionTag.ZIndex = 4
+        versionTag.Parent = headerBar
 
         local anchored = true
         local anchorButton = Instance.new("TextButton")
@@ -4289,6 +4346,25 @@ Movimiento:Toggle({
             outline.Thickness = 2
             outline.Transparency = 0.08
             outline.Parent = button
+
+            button.MouseButton1Down:Connect(function()
+                TweenService:Create(button, TweenInfo.new(0.08, Enum.EasingStyle.Quad), {
+                    BackgroundColor3 = Color3.fromRGB(0, 60, 110),
+                    Size = UDim2.fromOffset(size.X.Offset - 4, size.Y.Offset - 4),
+                    Position = UDim2.fromOffset(pos.X.Offset + 2, pos.Y.Offset + 2)
+                }):Play()
+                outline.Transparency = 0
+            end)
+            local function restoreButton()
+                TweenService:Create(button, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                    BackgroundColor3 = Color3.fromRGB(8, 23, 42),
+                    Size = size,
+                    Position = pos
+                }):Play()
+                outline.Transparency = 0.08
+            end
+            button.MouseButton1Up:Connect(restoreButton)
+            button.MouseLeave:Connect(restoreButton)
             return button
         end
 
@@ -4313,7 +4389,15 @@ Movimiento:Toggle({
             panelStroke.Color = palette.Accent
             headerBar.BackgroundColor3 = palette.Deep
             headerLine.BackgroundColor3 = palette.Accent
+            glowLine.BackgroundColor3 = palette.Accent
             logo.TextColor3 = palette.Bright
+            glowFrame.ImageColor3 = palette.Accent
+            statusDot.BackgroundColor3 = palette.Bright
+            versionTag.TextColor3 = Color3.fromRGB(
+                math.floor(palette.Accent.R * 200),
+                math.floor(palette.Accent.G * 200),
+                math.floor(palette.Accent.B * 200)
+            )
             anchorButton.TextColor3 = palette.Bright
             anchorStroke.Color = palette.Accent
             anchorButton.BackgroundColor3 = anchored and palette.Deep or palette.Accent
@@ -4405,12 +4489,19 @@ Movimiento:Toggle({
 
 
         local rainAccumulator = 0
+        local flyAnimTime = 0
         _G.FlyRainCon = RunService.RenderStepped:Connect(function(dt)
+            flyAnimTime += dt
             if not pad.Parent then return end
             rainAccumulator += dt
             if rainAccumulator < 0.06 then return end
             local step = rainAccumulator
             rainAccumulator = 0
+            local pulse = math.sin(flyAnimTime * 2.2) * 0.5 + 0.5
+            panelStroke.Transparency = 0.04 + pulse * 0.14
+            statusDot.BackgroundTransparency = (math.sin(flyAnimTime * 3.5) * 0.5 + 0.5) * 0.5
+            glowFrame.ImageTransparency = 0.76 + pulse * 0.12
+
             for _, item in ipairs(rainLabels) do
                 local label = item.Label
                 if label and label.Parent then
@@ -4422,6 +4513,17 @@ Movimiento:Toggle({
                         label.Position = UDim2.fromOffset(label.Position.X.Offset, y)
                     end
                 end
+            end
+        end)
+
+        -- El shimmer se detiene solo cuando se destruye el menú.
+        task.spawn(function()
+            while gui.Parent and shimmer.Parent do
+                shimmer.Position = UDim2.new(0, -60, 0, 0)
+                TweenService:Create(shimmer, TweenInfo.new(1.6, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
+                    Position = UDim2.new(1, 20, 0, 0)
+                }):Play()
+                task.wait(4.2)
             end
         end)
 
