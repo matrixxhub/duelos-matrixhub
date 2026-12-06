@@ -4224,10 +4224,10 @@ Movimiento:Toggle({
         restoreButton.Name = "FLY_PANEL_RESTORE"
         restoreButton.AnchorPoint = Vector2.new(0.5, 0.5)
         restoreButton.Position = pad.Position
-        restoreButton.Size = UDim2.fromOffset(48, 36)
-        restoreButton.Text = "FLY"
-        restoreButton.Font = Enum.Font.GothamBlack
-        restoreButton.TextSize = 12
+        restoreButton.Size = UDim2.fromOffset(24, 24)
+        restoreButton.Text = "◉"
+        restoreButton.Font = Enum.Font.GothamBold
+        restoreButton.TextSize = 15
         restoreButton.TextColor3 = Color3.fromRGB(190, 255, 215)
         restoreButton.BackgroundColor3 = Color3.fromRGB(0, 75, 43)
         restoreButton.BackgroundTransparency = 0.05
@@ -4237,9 +4237,6 @@ Movimiento:Toggle({
         restoreButton.ZIndex = 10
         restoreButton.Parent = gui
         Instance.new("UICorner", restoreButton).CornerRadius = UDim.new(0, 6)
-        local restoreStroke = Instance.new("UIStroke")
-        restoreStroke.Color = Color3.fromRGB(0, 210, 105)
-        restoreStroke.Parent = restoreButton
 
         local anchorButton = Instance.new("TextButton")
         anchorButton.Name = "FLY_PANEL_ANCHOR"
