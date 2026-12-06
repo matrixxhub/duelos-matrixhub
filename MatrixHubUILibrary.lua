@@ -5542,149 +5542,55 @@ function Library:CreateWindow(cfg)
         return raw
     end
 
-    local function _jsonEncode(val)
-        local t = type(val)
-        if t == "boolean" then
-            return val and "true" or "false"
-        elseif t == "number" then
-            if val ~= val then return "null" end -- NaN
-            return tostring(val)
-        elseif t == "string" then
-            return '"' .. val
-                :gsub('\\', '\\\\')
-                :gsub('"',  '\\"')
-                :gsub('\n', '\\n')
-                :gsub('\r', '\\r')
-                :gsub('\t', '\\t')
-                .. '"'
-        elseif t == "table" then
-            -- array si claves son 1..#t
-            local isArr = (#val > 0)
-            if isArr then
+    local function _jsonEncode(t, indent)
+        indent = indent or ""
+        local inner = indent .. "  "
+        if type(t) == "table" then
+            -- detecta si es array puro
+            local isArray = (#t > 0)
+            if isArray then
                 local parts = {}
-                for _, v in ipairs(val) do
-                    parts[#parts+1] = _jsonEncode(v)
+                for _, v in ipairs(t) do
+                    parts[#parts+1] = inner .. _jsonEncode(v, inner)
                 end
-                return "[" .. table.concat(parts, ",") .. "]"
+                return "[\n" .. table.concat(parts, ",\n") .. "\n" .. indent .. "]"
             else
                 local parts = {}
-                for k, v in pairs(val) do
+                for k, v in pairs(t) do
                     if type(k) == "string" then
-                        parts[#parts+1] = '"' .. k .. '":' .. _jsonEncode(v)
+                        parts[#parts+1] = inner .. '"' .. k .. '": ' .. _jsonEncode(v, inner)
                     end
                 end
                 table.sort(parts)
-                return "{" .. table.concat(parts, ",") .. "}"
+                return "{\n" .. table.concat(parts, ",\n") .. "\n" .. indent .. "}"
             end
+        elseif type(t) == "string" then
+            return '"' .. t:gsub('\\', '\\\\'):gsub('"', '\\"'):gsub('\n', '\\n') .. '"'
+        elseif type(t) == "boolean" then
+            return t and "true" or "false"
+        elseif type(t) == "number" then
+            return tostring(t)
         end
         return "null"
     end
 
-    -- Parser JSON puro Lua — sin dependencias de executor ni HttpService
     local function _jsonDecode(s)
-        -- Intenta HttpService primero (más robusto si está disponible)
-        local hs = pcall(function() return game:GetService("HttpService") end) and game:GetService("HttpService")
-        if hs then
-            local ok, res = pcall(function() return hs:JSONDecode(s) end)
-            if ok and res ~= nil then return res end
+        -- usa el motor de Lua si está disponible (executor moderno), si no, eval básico
+        if game:GetService("HttpService") and game:GetService("HttpService").JSONDecode then
+            local ok, res = pcall(function()
+                return game:GetService("HttpService"):JSONDecode(s)
+            end)
+            if ok then return res end
         end
-        -- Parser manual
-        local pos = 1
-        local function skip()
-            while pos <= #s and s:sub(pos,pos):match("[ \t\n\r]") do pos = pos + 1 end
-        end
-        local function peek() return s:sub(pos,pos) end
-        local parseValue
-        local function parseString()
-            pos = pos + 1 -- skip "
-            local out = {}
-            while pos <= #s do
-                local c = s:sub(pos,pos)
-                if c == '"' then pos = pos + 1; break
-                elseif c == '\\' then
-                    pos = pos + 1
-                    local e = s:sub(pos,pos)
-                    if     e == 'n' then out[#out+1] = '\n'
-                    elseif e == 'r' then out[#out+1] = '\r'
-                    elseif e == 't' then out[#out+1] = '\t'
-                    elseif e == '\\' then out[#out+1] = '\\'
-                    elseif e == '"'  then out[#out+1] = '"'
-                    elseif e == '/'  then out[#out+1] = '/'
-                    else out[#out+1] = e end
-                    pos = pos + 1
-                else
-                    out[#out+1] = c
-                    pos = pos + 1
-                end
-            end
-            return table.concat(out)
-        end
-        local function parseArray()
-            pos = pos + 1 -- skip [
-            local arr = {}
-            skip()
-            if peek() == ']' then pos = pos + 1; return arr end
-            while true do
-                skip()
-                arr[#arr+1] = parseValue()
-                skip()
-                local c = peek()
-                if c == ']' then pos = pos + 1; break
-                elseif c == ',' then pos = pos + 1
-                else break end
-            end
-            return arr
-        end
-        local function parseObject()
-            pos = pos + 1 -- skip {
-            local obj = {}
-            skip()
-            if peek() == '}' then pos = pos + 1; return obj end
-            while true do
-                skip()
-                if peek() ~= '"' then break end
-                local key = parseString()
-                skip()
-                if peek() == ':' then pos = pos + 1 end
-                skip()
-                obj[key] = parseValue()
-                skip()
-                local c = peek()
-                if c == '}' then pos = pos + 1; break
-                elseif c == ',' then pos = pos + 1
-                else break end
-            end
-            return obj
-        end
-        parseValue = function()
-            skip()
-            local c = peek()
-            if c == '"' then return parseString()
-            elseif c == '[' then return parseArray()
-            elseif c == '{' then return parseObject()
-            elseif c == 't' then pos = pos + 4; return true
-            elseif c == 'f' then pos = pos + 5; return false
-            elseif c == 'n' then pos = pos + 4; return nil
-            else
-                -- número
-                local n = s:match("^-?%d+%.?%d*[eE]?[+-]?%d*", pos)
-                if n then pos = pos + #n; return tonumber(n) end
-            end
-            return nil
-        end
-        local ok, res = pcall(parseValue)
+        -- fallback: loadstring eval (sólo si es de confianza → archivo propio)
+        local ok, res = pcall(function()
+            return (loadstring("return " .. s))()
+        end)
         return ok and res or nil
     end
 
     function Window:SaveConfig(name)
-        if not writefile then
-            if Library.Debug then warn("[MATRIXHUB] SaveConfig: writefile no disponible") end
-            return false
-        end
-        if not Window._flags or next(Window._flags) == nil then
-            if Library.Debug then warn("[MATRIXHUB] SaveConfig: no hay flags registrados") end
-            return false
-        end
+        if not (writefile and Window._flags) then return false end
         local data = {}
         for flag, obj in pairs(Window._flags) do
             if type(obj.Get) == "function" then
@@ -5697,56 +5603,28 @@ function Library:CreateWindow(cfg)
                 end
             end
         end
-        local encoded = _jsonEncode(data)
-        local ok, err = pcall(writefile, _configPath(name), encoded)
-        if not ok and Library.Debug then
-            warn("[MATRIXHUB] SaveConfig error: " .. tostring(err))
-        end
+        local ok = pcall(writefile, _configPath(name), _jsonEncode(data))
         return ok
     end
 
     function Window:LoadConfig(name)
-        if not readfile then
-            if Library.Debug then warn("[MATRIXHUB] LoadConfig: readfile no disponible") end
-            return false
-        end
-        if not isfile then
-            if Library.Debug then warn("[MATRIXHUB] LoadConfig: isfile no disponible") end
-            return false
-        end
-        if not Window._flags then
-            if Library.Debug then warn("[MATRIXHUB] LoadConfig: no hay flags registrados") end
-            return false
-        end
+        if not (readfile and isfile and Window._flags) then return false end
         local path = _configPath(name)
         local okF, exists = pcall(isfile, path)
-        if not okF or not exists then
-            if Library.Debug then warn("[MATRIXHUB] LoadConfig: archivo no existe: " .. path) end
-            return false
-        end
+        if not okF or not exists then return false end
         local okR, raw = pcall(readfile, path)
-        if not okR or not raw or raw == "" then
-            if Library.Debug then warn("[MATRIXHUB] LoadConfig: error leyendo archivo") end
-            return false
-        end
+        if not okR or not raw then return false end
         local data = _jsonDecode(raw)
-        if type(data) ~= "table" then
-            if Library.Debug then warn("[MATRIXHUB] LoadConfig: JSON inválido en " .. path) end
-            return false
-        end
-        local loaded = 0
+        if type(data) ~= "table" then return false end
         for flag, rawVal in pairs(data) do
             local obj = Window._flags[flag]
             if obj and type(obj.Set) == "function" then
                 local val = _deserialize(rawVal)
                 if val ~= nil then
+                    -- silent = true para no disparar callbacks al cargar
                     pcall(obj.Set, obj, val, true)
-                    loaded = loaded + 1
                 end
             end
-        end
-        if Library.Debug then
-            warn("[MATRIXHUB] LoadConfig: " .. loaded .. " flag(s) cargados desde " .. path)
         end
         return true
     end
