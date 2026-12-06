@@ -4224,7 +4224,7 @@ Movimiento:Toggle({
         restoreButton.Name = "FLY_PANEL_RESTORE"
         restoreButton.AnchorPoint = Vector2.new(0.5, 0.5)
         restoreButton.Position = pad.Position
-        restoreButton.Size = UDim2.fromOffset(24, 24)
+        restoreButton.Size = UDim2.fromOffset(34, 34)
         restoreButton.Text = "◉"
         restoreButton.Font = Enum.Font.GothamBold
         restoreButton.TextSize = 15
@@ -4264,6 +4264,11 @@ Movimiento:Toggle({
         local panelDragStart
         local panelStartPosition
         local panelDragInput
+        local draggingRestore = false
+        local restoreDragStart
+        local restoreStartPosition
+        local restoreDragInput
+        local restoreWasDragged = false
         local function clampFlyPanel()
             local camera = workspace.CurrentCamera
             local viewport = camera and camera.ViewportSize or Vector2.new(800, 600)
@@ -4293,6 +4298,22 @@ Movimiento:Toggle({
                 panelDragInput = input
             end
         end)
+        restoreButton.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1
+                or input.UserInputType == Enum.UserInputType.Touch then
+                draggingRestore = true
+                restoreWasDragged = false
+                restoreDragStart = input.Position
+                restoreStartPosition = restoreButton.Position
+                restoreDragInput = input
+            end
+        end)
+        restoreButton.InputChanged:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseMovement
+                or input.UserInputType == Enum.UserInputType.Touch then
+                restoreDragInput = input
+            end
+        end)
         _G.FlyPanelDragCon1 = UserInputService.InputChanged:Connect(function(input)
             if draggingPanel and panelDragInput and input == panelDragInput
                 and panelDragStart and panelStartPosition then
@@ -4303,12 +4324,34 @@ Movimiento:Toggle({
                 )
                 clampFlyPanel()
             end
+            if draggingRestore and restoreDragInput and input == restoreDragInput
+                and restoreDragStart and restoreStartPosition then
+                local delta = input.Position - restoreDragStart
+                if math.abs(delta.X) + math.abs(delta.Y) > 5 then
+                    restoreWasDragged = true
+                end
+                local camera = workspace.CurrentCamera
+                local viewport = camera and camera.ViewportSize or Vector2.new(800, 600)
+                local x = math.clamp(
+                    restoreStartPosition.X.Offset + delta.X, 24, viewport.X - 24
+                )
+                local y = math.clamp(
+                    restoreStartPosition.Y.Offset + delta.Y, 24, viewport.Y - 24
+                )
+                restoreButton.Position = UDim2.fromOffset(x, y)
+            end
         end)
         _G.FlyPanelDragCon2 = UserInputService.InputEnded:Connect(function(input)
             if input.UserInputType == Enum.UserInputType.MouseButton1
                 or input.UserInputType == Enum.UserInputType.Touch then
                 draggingPanel = false
                 panelDragInput = nil
+                if draggingRestore then
+                    draggingRestore = false
+                    restoreDragInput = nil
+                    -- Al soltarlo, el panel reaparece en esta nueva ubicación.
+                    pad.Position = restoreButton.Position
+                end
             end
         end)
         task.defer(clampFlyPanel)
@@ -4338,7 +4381,11 @@ Movimiento:Toggle({
         end)
 
         restoreButton.MouseButton1Click:Connect(function()
-            -- Recupera la última posición, no la posición inicial del menú.
+            if restoreWasDragged then
+                restoreWasDragged = false
+                return
+            end
+            -- Recupera el panel donde quedó el botón minimizado.
             pad.Position = restoreButton.Position
             panelHidden = false
             pad.Visible = true
