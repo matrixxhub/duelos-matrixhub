@@ -865,6 +865,191 @@ local function BuildIcon(holder, kind, px)
         b.Position = UDim2.new(0.5, 1.5, 0.5, 0)
     end
 end
+
+-- JSON puro para configuraciones; queda fuera de CreateWindow para no inflar sus registros locales.
+local ConfigNull = {}
+local function ConfigQuote(s)
+    local map = { ['"'] = '\\"', ['\\'] = '\\\\', ['\b'] = '\\b', ['\f'] = '\\f', ['\n'] = '\\n', ['\r'] = '\\r', ['\t'] = '\\t' }
+    return '"' .. tostring(s):gsub('[%z\1-\31\\"]', function(c)
+        return map[c] or string.format("\\u%04X", string.byte(c))
+    end) .. '"'
+end
+local function ConfigJSONEncode(v)
+    local t = typeof(v)
+    if v == ConfigNull then return "null" end
+    if t == "boolean" then return v and "true" or "false" end
+    if t == "number" then
+        if v ~= v or v == math.huge or v == -math.huge then return "null" end
+        return string.format("%.17g", v)
+    end
+    if t == "string" then return ConfigQuote(v) end
+    if t == "Color3" then
+        return '{"__type":"Color3","r":' .. tostring(v.R) .. ',"g":' .. tostring(v.G) .. ',"b":' .. tostring(v.B) .. '}'
+    end
+    if t == "EnumItem" then
+        return '{"__type":"EnumItem","enumType":' .. ConfigQuote(v.EnumType.Name) .. ',"name":' .. ConfigQuote(v.Name) .. '}'
+    end
+    if t == "table" then
+        local count, array = 0, true
+        for k in pairs(v) do
+            count += 1
+            if type(k) ~= "number" or k < 1 or k % 1 ~= 0 then array = false end
+        end
+        if array then
+            for i = 1, count do if v[i] == nil then array = false break end end
+        end
+        local parts = {}
+        if array then
+            for i = 1, count do
+                if typeof(v[i]) ~= "string" then error("Solo se admiten arrays de strings") end
+                parts[#parts + 1] = ConfigJSONEncode(v[i])
+            end
+            return "[" .. table.concat(parts, ",") .. "]"
+        end
+        local keys = {}
+        for k in pairs(v) do
+            if type(k) ~= "string" then error("Clave de configuración inválida") end
+            keys[#keys + 1] = k
+        end
+        table.sort(keys)
+        for _, k in ipairs(keys) do
+            parts[#parts + 1] = ConfigQuote(k) .. ":" .. ConfigJSONEncode(v[k])
+        end
+        return "{" .. table.concat(parts, ",") .. "}"
+    end
+    error("Tipo no soportado: " .. t)
+end
+local function ConfigJSONDecode(s)
+    if type(s) ~= "string" then error("JSON debe ser string") end
+    local p, n = 1, #s
+    local function ws()
+        while p <= n and s:sub(p,p):match("%s") do p += 1 end
+    end
+    local function str()
+        if s:sub(p,p) ~= '"' then error("Cadena esperada") end
+        p += 1
+        local out = {}
+        while p <= n do
+            local c = s:sub(p,p); p += 1
+            if c == '"' then return table.concat(out) end
+            if c == "\\" then
+                local e = s:sub(p,p); p += 1
+                local m = { ['"']='"', ['\\']='\\', ['/']='/', b='\b', f='\f', n='\n', r='\r', t='\t' }
+                if m[e] then
+                    out[#out+1] = m[e]
+                elseif e == "u" then
+                    local h = s:sub(p,p+3)
+                    if not h:match("^%x%x%x%x$") then error("Unicode inválido") end
+                    p += 4
+                    local cp = tonumber(h,16)
+                    if cp >= 0xD800 and cp <= 0xDBFF then
+                        if s:sub(p,p+1) ~= "\\u" then error("Par Unicode inválido") end
+                        p += 2
+                        local lo = tonumber(s:sub(p,p+3),16)
+                        if not lo or lo < 0xDC00 or lo > 0xDFFF then error("Par Unicode inválido") end
+                        p += 4
+                        cp = 0x10000 + (cp-0xD800)*0x400 + lo-0xDC00
+                    elseif cp >= 0xDC00 and cp <= 0xDFFF then error("Unicode inválido") end
+                    out[#out+1] = utf8.char(cp)
+                else error("Escape inválido") end
+            else
+                if string.byte(c) < 32 then error("Control inválido") end
+                out[#out+1] = c
+            end
+        end
+        error("Cadena sin cerrar")
+    end
+    local value
+    local function array()
+        p += 1; ws()
+        local out = {}
+        if s:sub(p,p) == "]" then p += 1; return out end
+        while true do
+            out[#out+1] = value(); ws()
+            local c = s:sub(p,p); p += 1
+            if c == "]" then return out end
+            if c ~= "," then error("Array inválido") end
+        end
+    end
+    local function object()
+        p += 1; ws()
+        local out = {}
+        if s:sub(p,p) == "}" then p += 1; return out end
+        while true do
+            ws()
+            local k = str(); ws()
+            if s:sub(p,p) ~= ":" then error("Falta ':'") end
+            p += 1; out[k] = value(); ws()
+            local c = s:sub(p,p); p += 1
+            if c == "}" then return out end
+            if c ~= "," then error("Objeto inválido") end
+        end
+    end
+    local function number()
+        local start = p
+        if s:sub(p,p) == "-" then p += 1 end
+        if s:sub(p,p) == "0" then
+            p += 1
+            if s:sub(p,p):match("%d") then error("Número inválido") end
+        else
+            if not s:sub(p,p):match("[1-9]") then error("Número inválido") end
+            repeat p += 1 until not s:sub(p,p):match("%d")
+        end
+        if s:sub(p,p) == "." then
+            p += 1
+            if not s:sub(p,p):match("%d") then error("Decimal inválido") end
+            repeat p += 1 until not s:sub(p,p):match("%d")
+        end
+        local e = s:sub(p,p)
+        if e == "e" or e == "E" then
+            p += 1
+            if s:sub(p,p) == "+" or s:sub(p,p) == "-" then p += 1 end
+            if not s:sub(p,p):match("%d") then error("Exponente inválido") end
+            repeat p += 1 until not s:sub(p,p):match("%d")
+        end
+        local v = tonumber(s:sub(start,p-1))
+        if not v then error("Número inválido") end
+        return v
+    end
+    value = function()
+        ws()
+        local c = s:sub(p,p)
+        if c == '"' then return str()
+        elseif c == "{" then return object()
+        elseif c == "[" then return array()
+        elseif c == "-" or c:match("%d") then return number()
+        elseif s:sub(p,p+3) == "true" then p += 4; return true
+        elseif s:sub(p,p+4) == "false" then p += 5; return false
+        elseif s:sub(p,p+3) == "null" then p += 4; return ConfigNull
+        end
+        error("Token inválido en " .. p)
+    end
+    local result = value()
+    ws()
+    if p <= n then error("Contenido sobrante") end
+    return result
+end
+local function ConfigDeserialize(v)
+    if v == ConfigNull then return nil end
+    if type(v) ~= "table" then return v end
+    if v.__type == "Color3" then
+        return Color3.new(tonumber(v.r) or 0, tonumber(v.g) or 0, tonumber(v.b) or 0)
+    elseif v.__type == "EnumItem" then
+        local ok, item = pcall(function() return Enum[v.enumType][v.name] end)
+        if ok then return item end
+        return nil
+    end
+    local out = {}
+    for k, item in pairs(v) do
+        local decoded = ConfigDeserialize(item)
+        if decoded ~= nil then out[k] = decoded end
+    end
+    return out
+end
+local function ConfigPath(name)
+    return tostring(name or "MatrixHubConfig"):gsub("%.json$", "") .. ".json"
+end
+
 function Library:CreateWindow(cfg)
     cfg = cfg or {}
     table.clear(AnimTweens)
@@ -919,6 +1104,7 @@ function Library:CreateWindow(cfg)
         _cb = { Open = {}, Close = {}, Destroy = {} },
         _toggles = {},
         _dd = {},
+        _flags = {},
     }
     function Window:SetNotifications(enabled)
         Window.NotificationsEnabled = enabled ~= false
@@ -1851,6 +2037,9 @@ function Library:CreateWindow(cfg)
     function Window:Destroy()
         if Window.Destroyed then
             return
+        end
+        if Window.DisableAutoSave then
+            Window:DisableAutoSave()
         end
         Window.Destroyed = true
         for _, t in ipairs(Window._toggles) do
@@ -5489,175 +5678,79 @@ function Library:CreateWindow(cfg)
         Window._booting = false
     end)
 
-    -- ─── Auto-save system ────────────────────────────────────────────────────
-    -- Serializa/deserializa valores de elementos con cfg.Flag en un archivo JSON.
-    -- Uso:
-    --   Window:SaveConfig("MiCheat")           → guarda en "MiCheat.json"
-    --   Window:LoadConfig("MiCheat")           → carga y aplica silenciosamente
-    --   Window:EnableAutoSave("MiCheat", 5)    → guarda cada 5 s (default 10 s)
-    --   Window:DisableAutoSave()               → cancela el guardado automático
-    --
-    -- Tipos soportados: Toggle, Slider, Input, Keybind, Dropdown, ColorPicker
-    -- y cualquier elemento futuro que implemente :Get()/:Set().
-
-    local _autoSaveConn = nil
-
-    local function _configPath(name)
-        return tostring(name or "MatrixHubConfig") .. ".json"
-    end
-
-    local function _serialize(val)
-        local t = typeof(val)
-        if t == "boolean" or t == "number" or t == "string" then
-            return val
-        elseif t == "EnumItem" then
-            return { __type = "EnumItem", enumType = tostring(val.EnumType), name = val.Name }
-        elseif t == "Color3" then
-            return { __type = "Color3", r = val.R, g = val.G, b = val.B }
-        elseif t == "table" then
-            -- lista de strings (Dropdown multi)
-            local out = {}
-            for i, v in ipairs(val) do out[i] = _serialize(v) end
-            return out
-        end
-        return nil
-    end
-
-    local function _deserialize(raw)
-        if type(raw) == "table" then
-            if raw.__type == "EnumItem" then
-                local ok, v = pcall(function()
-                    return Enum[raw.enumType][raw.name]
-                end)
-                return ok and v or nil
-            elseif raw.__type == "Color3" then
-                return Color3.new(raw.r or 0, raw.g or 0, raw.b or 0)
-            else
-                -- lista (Dropdown multi)
-                local out = {}
-                for i, v in ipairs(raw) do out[i] = _deserialize(v) end
-                return out
-            end
-        end
-        return raw
-    end
-
-    local function _jsonEncode(t, indent)
-        indent = indent or ""
-        local inner = indent .. "  "
-        if type(t) == "table" then
-            -- detecta si es array puro
-            local isArray = (#t > 0)
-            if isArray then
-                local parts = {}
-                for _, v in ipairs(t) do
-                    parts[#parts+1] = inner .. _jsonEncode(v, inner)
-                end
-                return "[\n" .. table.concat(parts, ",\n") .. "\n" .. indent .. "]"
-            else
-                local parts = {}
-                for k, v in pairs(t) do
-                    if type(k) == "string" then
-                        parts[#parts+1] = inner .. '"' .. k .. '": ' .. _jsonEncode(v, inner)
-                    end
-                end
-                table.sort(parts)
-                return "{\n" .. table.concat(parts, ",\n") .. "\n" .. indent .. "}"
-            end
-        elseif type(t) == "string" then
-            return '"' .. t:gsub('\\', '\\\\'):gsub('"', '\\"'):gsub('\n', '\\n') .. '"'
-        elseif type(t) == "boolean" then
-            return t and "true" or "false"
-        elseif type(t) == "number" then
-            return tostring(t)
-        end
-        return "null"
-    end
-
-    local function _jsonDecode(s)
-        -- usa el motor de Lua si está disponible (executor moderno), si no, eval básico
-        if game:GetService("HttpService") and game:GetService("HttpService").JSONDecode then
-            local ok, res = pcall(function()
-                return game:GetService("HttpService"):JSONDecode(s)
-            end)
-            if ok then return res end
-        end
-        -- fallback: loadstring eval (sólo si es de confianza → archivo propio)
-        local ok, res = pcall(function()
-            return (loadstring("return " .. s))()
-        end)
-        return ok and res or nil
-    end
+    -- Persistencia de configuración MatrixHub (JSON puro, sin HttpService/loadstring).
+    local _autoSaveThread = nil
+    local _autoSaveActive = false
 
     function Window:SaveConfig(name)
-        if not (writefile and Window._flags) then return false end
+        if not writefile or type(Window._flags) ~= "table" then return false end
         local data = {}
         for flag, obj in pairs(Window._flags) do
-            if type(obj.Get) == "function" then
+            if type(flag) == "string" and type(obj) == "table" and type(obj.Get) == "function" then
                 local ok, val = pcall(obj.Get, obj)
                 if ok and val ~= nil then
-                    local s = _serialize(val)
-                    if s ~= nil then
-                        data[flag] = s
-                    end
+                    local encoded, clean = pcall(ConfigJSONEncode, val)
+                    if encoded then data[flag] = clean end
                 end
             end
         end
-        local ok = pcall(writefile, _configPath(name), _jsonEncode(data))
-        return ok
+        local ok, json = pcall(ConfigJSONEncode, data)
+        if not ok then return false end
+        local saved = pcall(writefile, ConfigPath(name), json)
+        return saved
     end
 
     function Window:LoadConfig(name)
-        if not (readfile and isfile and Window._flags) then return false end
-        local path = _configPath(name)
-        local okF, exists = pcall(isfile, path)
-        if not okF or not exists then return false end
-        local okR, raw = pcall(readfile, path)
-        if not okR or not raw then return false end
-        local data = _jsonDecode(raw)
-        if type(data) ~= "table" then return false end
-        for flag, rawVal in pairs(data) do
+        if not (readfile and isfile) or type(Window._flags) ~= "table" then return false end
+        local path = ConfigPath(name)
+        local okFile, exists = pcall(isfile, path)
+        if not okFile or not exists then return false end
+        local okRead, raw = pcall(readfile, path)
+        if not okRead or type(raw) ~= "string" then return false end
+        local okJSON, data = pcall(ConfigJSONDecode, raw)
+        if not okJSON or type(data) ~= "table" then return false end
+        local applied = true
+        for flag, rawValue in pairs(data) do
             local obj = Window._flags[flag]
             if obj and type(obj.Set) == "function" then
-                local val = _deserialize(rawVal)
-                if val ~= nil then
-                    -- silent = true para no disparar callbacks al cargar
-                    pcall(obj.Set, obj, val, true)
+                local value = ConfigDeserialize(rawValue)
+                if value ~= nil then
+                    local okSet = pcall(obj.Set, obj, value, true)
+                    if not okSet then applied = false end
                 end
             end
         end
-        return true
+        return applied
     end
 
     function Window:EnableAutoSave(name, interval)
-        Window:DisableAutoSave()
-        interval = math.max(interval or 10, 1)
-        local running = true
-        _autoSaveConn = task.spawn(function()
-            while running and not Window.Destroyed do
+        self:DisableAutoSave()
+        interval = math.max(tonumber(interval) or 10, 1)
+        _autoSaveActive = true
+        _autoSaveThread = task.spawn(function()
+            while _autoSaveActive and not Window.Destroyed do
                 task.wait(interval)
-                if running and not Window.Destroyed then
+                if _autoSaveActive and not Window.Destroyed then
                     Window:SaveConfig(name)
                 end
             end
+            _autoSaveThread = nil
         end)
-        -- detener si la ventana se destruye
-        Window:OnDestroy(function()
-            running = false
-        end)
+        return true
     end
 
     function Window:DisableAutoSave()
-        if _autoSaveConn then
-            pcall(task.cancel, _autoSaveConn)
-            _autoSaveConn = nil
+        _autoSaveActive = false
+        if _autoSaveThread then
+            pcall(task.cancel, _autoSaveThread)
+            _autoSaveThread = nil
         end
+        return true
     end
 
     function Window:GetFlags()
         return Window._flags or {}
     end
-    -- ─── Fin auto-save system ─────────────────────────────────────────────────
 
     return Window
 end
