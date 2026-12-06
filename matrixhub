@@ -4229,12 +4229,14 @@ Movimiento:Toggle({
         restoreButton.Font = Enum.Font.GothamBlack
         restoreButton.TextSize = 12
         restoreButton.TextColor3 = Color3.fromRGB(190, 255, 215)
-        restoreButton.BackgroundColor3 = Color3.fromRGB(0, 48, 28)
+        restoreButton.BackgroundColor3 = Color3.fromRGB(0, 75, 43)
+        restoreButton.BackgroundTransparency = 0.05
+        restoreButton.AutoButtonColor = false
         restoreButton.BorderSizePixel = 0
         restoreButton.Visible = false
         restoreButton.ZIndex = 10
         restoreButton.Parent = gui
-        Instance.new("UICorner", restoreButton).CornerRadius = UDim.new(0, 8)
+        Instance.new("UICorner", restoreButton).CornerRadius = UDim.new(0, 6)
         local restoreStroke = Instance.new("UIStroke")
         restoreStroke.Color = Color3.fromRGB(0, 210, 105)
         restoreStroke.Parent = restoreButton
