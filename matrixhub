@@ -6607,3 +6607,23 @@ task.spawn(function()
         startupWindowMain.Visible = true
     end
 end)
+
+-- AUTO-GUARDADO DE PREFERENCIAS: respalda la configuración aunque un control
+-- no dispare su callback de guardado. No reactiva funciones de juego al iniciar.
+local MATRIXHUB_AUTOSAVE_TOKEN = {}
+MATRIXHUB_EXEC_ENV.__MATRIXHUB_AUTOSAVE_TOKEN = MATRIXHUB_AUTOSAVE_TOKEN
+task.spawn(function()
+    while MATRIXHUB_EXEC_ENV.__MATRIXHUB_AUTOSAVE_TOKEN == MATRIXHUB_AUTOSAVE_TOKEN do
+        task.wait(15)
+        if MATRIXHUB_EXEC_ENV.__MATRIXHUB_AUTOSAVE_TOKEN ~= MATRIXHUB_AUTOSAVE_TOKEN then
+            break
+        end
+        local okSave, saved, saveError = pcall(WriteMatrixHubConfig)
+        if not okSave or not saved then
+            local reason = okSave and saveError or saved
+            RecordMatrixHubError("AUTO SAVE", reason or "No se pudo guardar la configuración")
+            warn("[Matrix Hub] AutoSave: " .. tostring(reason or "falló la escritura"))
+        end
+    end
+end)
+
