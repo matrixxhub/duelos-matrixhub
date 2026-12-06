@@ -5889,7 +5889,7 @@ AutoKills:Toggle({
 AutoKills:Slider({
     Title = "TAMAÑO",
     Step = 0.5,
-    Value = { Min = 1.0, Max = 32.0, Default = 5.0 },
+    Value = { Min = 1.0, Max = 40.0, Default = 5.0 },
     Callback = function(v) hitboxSize = v end
 })
 
