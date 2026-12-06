@@ -4104,6 +4104,12 @@ Movimiento:Toggle({
         pad.ZIndex = 1
         pad.Parent = gui
 
+        local panelScale = Instance.new("UIScale")
+        panelScale.Scale = 1
+        panelScale.Parent = pad
+        local panelSizeState = 1 -- 1 normal, 2 pequeño, 3 grande.
+        local panelHidden = false
+
         local panelCorner = Instance.new("UICorner")
         panelCorner.CornerRadius = UDim.new(0, 10)
         panelCorner.Parent = pad
@@ -4171,7 +4177,7 @@ Movimiento:Toggle({
         local title = Instance.new("TextLabel")
         title.BackgroundTransparency = 1
         title.Position = UDim2.fromOffset(31, 3)
-        title.Size = UDim2.fromOffset(130, 22)
+        title.Size = UDim2.fromOffset(76, 22)
         title.Text = "FLY V1"
         title.Font = Enum.Font.GothamBlack
         title.TextSize = 14
@@ -4181,6 +4187,58 @@ Movimiento:Toggle({
         title.Parent = headerBar
 
         local anchored = true
+
+        local sizeButton = Instance.new("TextButton")
+        sizeButton.Name = "FLY_PANEL_SIZE"
+        sizeButton.Position = UDim2.new(1, -82, 0, 2)
+        sizeButton.Size = UDim2.fromOffset(24, 24)
+        sizeButton.Text = "↕"
+        sizeButton.Font = Enum.Font.GothamBold
+        sizeButton.TextSize = 17
+        sizeButton.TextColor3 = Color3.fromRGB(190, 255, 215)
+        sizeButton.BackgroundColor3 = Color3.fromRGB(0, 75, 43)
+        sizeButton.BackgroundTransparency = 0.05
+        sizeButton.AutoButtonColor = false
+        sizeButton.BorderSizePixel = 0
+        sizeButton.ZIndex = 5
+        sizeButton.Parent = headerBar
+        Instance.new("UICorner", sizeButton).CornerRadius = UDim.new(0, 6)
+
+        local hideButton = Instance.new("TextButton")
+        hideButton.Name = "FLY_PANEL_HIDE"
+        hideButton.Position = UDim2.new(1, -55, 0, 2)
+        hideButton.Size = UDim2.fromOffset(24, 24)
+        hideButton.Text = "◉"
+        hideButton.Font = Enum.Font.GothamBold
+        hideButton.TextSize = 15
+        hideButton.TextColor3 = Color3.fromRGB(190, 255, 215)
+        hideButton.BackgroundColor3 = Color3.fromRGB(0, 75, 43)
+        hideButton.BackgroundTransparency = 0.05
+        hideButton.AutoButtonColor = false
+        hideButton.BorderSizePixel = 0
+        hideButton.ZIndex = 5
+        hideButton.Parent = headerBar
+        Instance.new("UICorner", hideButton).CornerRadius = UDim.new(0, 6)
+
+        local restoreButton = Instance.new("TextButton")
+        restoreButton.Name = "FLY_PANEL_RESTORE"
+        restoreButton.AnchorPoint = Vector2.new(1, 1)
+        restoreButton.Position = UDim2.new(1, -18, 1, -90)
+        restoreButton.Size = UDim2.fromOffset(42, 34)
+        restoreButton.Text = "FLY"
+        restoreButton.Font = Enum.Font.GothamBlack
+        restoreButton.TextSize = 12
+        restoreButton.TextColor3 = Color3.fromRGB(190, 255, 215)
+        restoreButton.BackgroundColor3 = Color3.fromRGB(0, 48, 28)
+        restoreButton.BorderSizePixel = 0
+        restoreButton.Visible = false
+        restoreButton.ZIndex = 10
+        restoreButton.Parent = gui
+        Instance.new("UICorner", restoreButton).CornerRadius = UDim.new(0, 8)
+        local restoreStroke = Instance.new("UIStroke")
+        restoreStroke.Color = Color3.fromRGB(0, 210, 105)
+        restoreStroke.Parent = restoreButton
+
         local anchorButton = Instance.new("TextButton")
         anchorButton.Name = "FLY_PANEL_ANCHOR"
         anchorButton.Position = UDim2.new(1, -29, 0, 2)
@@ -4260,6 +4318,29 @@ Movimiento:Toggle({
             anchored = not anchored
             anchorButton.Text = anchored and "📌" or "↔"
             anchorButton.BackgroundColor3 = anchored and Color3.fromRGB(0, 75, 43) or Color3.fromRGB(0, 115, 65)
+        end)
+
+        local panelScales = {1, 0.88, 1.08}
+        local panelSizeNames = {"NORMAL", "PEQUEÑO", "GRANDE"}
+        sizeButton.MouseButton1Click:Connect(function()
+            panelSizeState = panelSizeState % 3 + 1
+            panelScale.Scale = panelScales[panelSizeState]
+            sizeButton.Text = panelSizeState == 1 and "N" or (panelSizeState == 2 and "−" or "+")
+            sizeButton:SetAttribute("SizeMode", panelSizeNames[panelSizeState])
+            task.defer(clampFlyPanel)
+        end)
+
+        hideButton.MouseButton1Click:Connect(function()
+            panelHidden = true
+            pad.Visible = false
+            restoreButton.Visible = true
+        end)
+
+        restoreButton.MouseButton1Click:Connect(function()
+            panelHidden = false
+            pad.Visible = true
+            restoreButton.Visible = false
+            task.defer(clampFlyPanel)
         end)
 
         local function makeButton(pos, size, txt, name)
@@ -4396,7 +4477,8 @@ Movimiento:Toggle({
             if gui.Parent ~= PlayerGui then gui.Parent = PlayerGui end
             gui.Enabled = true
             gui.DisplayOrder = 1000
-            pad.Visible = true
+            pad.Visible = not panelHidden
+            restoreButton.Visible = panelHidden
             if not presionando then return end
             local char = lp.Character
             if not char then return end
