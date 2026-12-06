@@ -2498,6 +2498,11 @@ function Library:CreateWindow(cfg)
         if cfg and cfg.Locked then
             obj:Lock(true)
         end
+        -- Auto-save: registra el elemento si tiene Flag y el Window tiene SaveConfig activo
+        if cfg and cfg.Flag and type(cfg.Flag) == "string" and cfg.Flag ~= "" then
+            if not Window._flags then Window._flags = {} end
+            Window._flags[cfg.Flag] = obj
+        end
         return obj
     end
     local function AreaPicker(area, strips, scroller, onChange)
@@ -5483,6 +5488,177 @@ function Library:CreateWindow(cfg)
     task.delay(0.5, function()
         Window._booting = false
     end)
+
+    -- ─── Auto-save system ────────────────────────────────────────────────────
+    -- Serializa/deserializa valores de elementos con cfg.Flag en un archivo JSON.
+    -- Uso:
+    --   Window:SaveConfig("MiCheat")           → guarda en "MiCheat.json"
+    --   Window:LoadConfig("MiCheat")           → carga y aplica silenciosamente
+    --   Window:EnableAutoSave("MiCheat", 5)    → guarda cada 5 s (default 10 s)
+    --   Window:DisableAutoSave()               → cancela el guardado automático
+    --
+    -- Tipos soportados: Toggle, Slider, Input, Keybind, Dropdown, ColorPicker
+    -- y cualquier elemento futuro que implemente :Get()/:Set().
+
+    local _autoSaveConn = nil
+
+    local function _configPath(name)
+        return tostring(name or "MatrixHubConfig") .. ".json"
+    end
+
+    local function _serialize(val)
+        local t = typeof(val)
+        if t == "boolean" or t == "number" or t == "string" then
+            return val
+        elseif t == "EnumItem" then
+            return { __type = "EnumItem", enumType = tostring(val.EnumType), name = val.Name }
+        elseif t == "Color3" then
+            return { __type = "Color3", r = val.R, g = val.G, b = val.B }
+        elseif t == "table" then
+            -- lista de strings (Dropdown multi)
+            local out = {}
+            for i, v in ipairs(val) do out[i] = _serialize(v) end
+            return out
+        end
+        return nil
+    end
+
+    local function _deserialize(raw)
+        if type(raw) == "table" then
+            if raw.__type == "EnumItem" then
+                local ok, v = pcall(function()
+                    return Enum[raw.enumType][raw.name]
+                end)
+                return ok and v or nil
+            elseif raw.__type == "Color3" then
+                return Color3.new(raw.r or 0, raw.g or 0, raw.b or 0)
+            else
+                -- lista (Dropdown multi)
+                local out = {}
+                for i, v in ipairs(raw) do out[i] = _deserialize(v) end
+                return out
+            end
+        end
+        return raw
+    end
+
+    local function _jsonEncode(t, indent)
+        indent = indent or ""
+        local inner = indent .. "  "
+        if type(t) == "table" then
+            -- detecta si es array puro
+            local isArray = (#t > 0)
+            if isArray then
+                local parts = {}
+                for _, v in ipairs(t) do
+                    parts[#parts+1] = inner .. _jsonEncode(v, inner)
+                end
+                return "[\n" .. table.concat(parts, ",\n") .. "\n" .. indent .. "]"
+            else
+                local parts = {}
+                for k, v in pairs(t) do
+                    if type(k) == "string" then
+                        parts[#parts+1] = inner .. '"' .. k .. '": ' .. _jsonEncode(v, inner)
+                    end
+                end
+                table.sort(parts)
+                return "{\n" .. table.concat(parts, ",\n") .. "\n" .. indent .. "}"
+            end
+        elseif type(t) == "string" then
+            return '"' .. t:gsub('\\', '\\\\'):gsub('"', '\\"'):gsub('\n', '\\n') .. '"'
+        elseif type(t) == "boolean" then
+            return t and "true" or "false"
+        elseif type(t) == "number" then
+            return tostring(t)
+        end
+        return "null"
+    end
+
+    local function _jsonDecode(s)
+        -- usa el motor de Lua si está disponible (executor moderno), si no, eval básico
+        if game:GetService("HttpService") and game:GetService("HttpService").JSONDecode then
+            local ok, res = pcall(function()
+                return game:GetService("HttpService"):JSONDecode(s)
+            end)
+            if ok then return res end
+        end
+        -- fallback: loadstring eval (sólo si es de confianza → archivo propio)
+        local ok, res = pcall(function()
+            return (loadstring("return " .. s))()
+        end)
+        return ok and res or nil
+    end
+
+    function Window:SaveConfig(name)
+        if not (writefile and Window._flags) then return false end
+        local data = {}
+        for flag, obj in pairs(Window._flags) do
+            if type(obj.Get) == "function" then
+                local ok, val = pcall(obj.Get, obj)
+                if ok and val ~= nil then
+                    local s = _serialize(val)
+                    if s ~= nil then
+                        data[flag] = s
+                    end
+                end
+            end
+        end
+        local ok = pcall(writefile, _configPath(name), _jsonEncode(data))
+        return ok
+    end
+
+    function Window:LoadConfig(name)
+        if not (readfile and isfile and Window._flags) then return false end
+        local path = _configPath(name)
+        local okF, exists = pcall(isfile, path)
+        if not okF or not exists then return false end
+        local okR, raw = pcall(readfile, path)
+        if not okR or not raw then return false end
+        local data = _jsonDecode(raw)
+        if type(data) ~= "table" then return false end
+        for flag, rawVal in pairs(data) do
+            local obj = Window._flags[flag]
+            if obj and type(obj.Set) == "function" then
+                local val = _deserialize(rawVal)
+                if val ~= nil then
+                    -- silent = true para no disparar callbacks al cargar
+                    pcall(obj.Set, obj, val, true)
+                end
+            end
+        end
+        return true
+    end
+
+    function Window:EnableAutoSave(name, interval)
+        Window:DisableAutoSave()
+        interval = math.max(interval or 10, 1)
+        local running = true
+        _autoSaveConn = task.spawn(function()
+            while running and not Window.Destroyed do
+                task.wait(interval)
+                if running and not Window.Destroyed then
+                    Window:SaveConfig(name)
+                end
+            end
+        end)
+        -- detener si la ventana se destruye
+        Window:OnDestroy(function()
+            running = false
+        end)
+    end
+
+    function Window:DisableAutoSave()
+        if _autoSaveConn then
+            pcall(task.cancel, _autoSaveConn)
+            _autoSaveConn = nil
+        end
+    end
+
+    function Window:GetFlags()
+        return Window._flags or {}
+    end
+    -- ─── Fin auto-save system ─────────────────────────────────────────────────
+
     return Window
 end
 return Library
