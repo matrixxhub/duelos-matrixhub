@@ -5694,7 +5694,10 @@ function Library:CreateWindow(cfg)
                 end
             end
         end
-        local ok, json = pcall(ConfigJSONEncode, data)
+        local ok, json = pcall(function()
+            if next(data) == nil then return "{}" end
+            return ConfigJSONEncode(data)
+        end)
         if not ok then return false end
         local saved = pcall(writefile, ConfigPath(name), json)
         return saved
