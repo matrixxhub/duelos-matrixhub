@@ -4259,7 +4259,9 @@ Movimiento:Toggle({
         anchorButton.MouseButton1Click:Connect(function()
             anchored = not anchored
             anchorButton.Text = anchored and "📌" or "↔"
-            anchorButton.BackgroundColor3 = anchored and Color3.fromRGB(8, 48, 82) or Color3.fromRGB(12, 75, 120)
+            if type(_G.MatrixFlyApplyTheme) == "function" then
+                _G.MatrixFlyApplyTheme(MATRIXHUB_CONFIG and MATRIXHUB_CONFIG.Theme or "Matrix")
+            end
         end)
 
         local function makeButton(pos, size, txt, name)
