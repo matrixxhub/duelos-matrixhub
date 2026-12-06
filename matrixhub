@@ -4092,10 +4092,10 @@ Movimiento:Toggle({
 
         local pad = Instance.new("Frame")
         pad.Name = "MATRIXHUB_FLY_PANEL"
-        pad.Size = UDim2.fromOffset(236, 170)
+        pad.Size = UDim2.fromOffset(190, 150)
         pad.AnchorPoint = Vector2.new(0.5, 0.5)
         pad.Position = UDim2.fromScale(0.5, 0.62)
-        pad.BackgroundColor3 = Color3.fromRGB(5, 9, 18)
+        pad.BackgroundColor3 = Color3.fromRGB(7, 15, 12)
         pad.BackgroundTransparency = 0.04
         pad.BorderSizePixel = 0
         pad.Active = true
@@ -4109,9 +4109,9 @@ Movimiento:Toggle({
         panelCorner.Parent = pad
 
         local panelStroke = Instance.new("UIStroke")
-        panelStroke.Color = Color3.fromRGB(0, 170, 255)
-        panelStroke.Thickness = 2
-        panelStroke.Transparency = 0.08
+        panelStroke.Color = Color3.fromRGB(0, 190, 95)
+        panelStroke.Thickness = 1.4
+        panelStroke.Transparency = 0.12
         panelStroke.Parent = pad
 
         -- Lluvia Matrix: pocas columnas, actualizadas a intervalos para no cargar cada frame.
@@ -4123,12 +4123,12 @@ Movimiento:Toggle({
             rain.BackgroundTransparency = 1
             rain.BorderSizePixel = 0
             rain.Size = UDim2.fromOffset(17, 112)
-            rain.Position = UDim2.fromOffset(rainRandom:NextInteger(4, 214), rainRandom:NextInteger(-125, 190))
+            rain.Position = UDim2.fromOffset(rainRandom:NextInteger(4, 168), rainRandom:NextInteger(-125, 175))
             rain.Font = Enum.Font.Code
             rain.TextSize = 13
             rain.TextWrapped = true
             rain.Text = "0\n1\nM\n0\n1\n0"
-            rain.TextColor3 = Color3.fromRGB(45, 155, 255)
+            rain.TextColor3 = Color3.fromRGB(0, 220, 105)
             rain.TextTransparency = 0.82
             rain.TextYAlignment = Enum.TextYAlignment.Top
             rain.ZIndex = 1
@@ -4139,8 +4139,8 @@ Movimiento:Toggle({
         local headerBar = Instance.new("Frame")
         headerBar.Name = "MatrixFlyHeader"
         headerBar.Position = UDim2.fromOffset(1, 1)
-        headerBar.Size = UDim2.new(1, -2, 0, 34)
-        headerBar.BackgroundColor3 = Color3.fromRGB(7, 20, 38)
+        headerBar.Size = UDim2.new(1, -2, 0, 29)
+        headerBar.BackgroundColor3 = Color3.fromRGB(0, 48, 28)
         headerBar.BorderSizePixel = 0
         headerBar.Active = true
         headerBar.ZIndex = 3
@@ -4152,7 +4152,7 @@ Movimiento:Toggle({
         local headerLine = Instance.new("Frame")
         headerLine.Position = UDim2.new(0, 0, 1, -1)
         headerLine.Size = UDim2.new(1, 0, 0, 1)
-        headerLine.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+        headerLine.BackgroundColor3 = Color3.fromRGB(0, 210, 105)
         headerLine.BorderSizePixel = 0
         headerLine.ZIndex = 4
         headerLine.Parent = headerBar
@@ -4164,7 +4164,7 @@ Movimiento:Toggle({
         logo.Text = "M"
         logo.Font = Enum.Font.GothamBlack
         logo.TextSize = 16
-        logo.TextColor3 = Color3.fromRGB(65, 205, 255)
+        logo.TextColor3 = Color3.fromRGB(105, 255, 165)
         logo.ZIndex = 4
         logo.Parent = headerBar
 
@@ -4183,13 +4183,13 @@ Movimiento:Toggle({
         local anchored = true
         local anchorButton = Instance.new("TextButton")
         anchorButton.Name = "FLY_PANEL_ANCHOR"
-        anchorButton.Position = UDim2.new(1, -31, 0, 4)
-        anchorButton.Size = UDim2.fromOffset(27, 26)
+        anchorButton.Position = UDim2.new(1, -29, 0, 2)
+        anchorButton.Size = UDim2.fromOffset(25, 24)
         anchorButton.Text = "📌"
         anchorButton.Font = Enum.Font.GothamBold
         anchorButton.TextSize = 15
-        anchorButton.TextColor3 = Color3.fromRGB(210, 240, 255)
-        anchorButton.BackgroundColor3 = Color3.fromRGB(8, 48, 82)
+        anchorButton.TextColor3 = Color3.fromRGB(190, 255, 215)
+        anchorButton.BackgroundColor3 = Color3.fromRGB(0, 75, 43)
         anchorButton.BackgroundTransparency = 0.05
         anchorButton.AutoButtonColor = false
         anchorButton.BorderSizePixel = 0
@@ -4197,7 +4197,7 @@ Movimiento:Toggle({
         anchorButton.Parent = headerBar
         Instance.new("UICorner", anchorButton).CornerRadius = UDim.new(0, 6)
         local anchorStroke = Instance.new("UIStroke")
-        anchorStroke.Color = Color3.fromRGB(0, 170, 255)
+        anchorStroke.Color = Color3.fromRGB(0, 210, 105)
         anchorStroke.Transparency = 0.3
         anchorStroke.Parent = anchorButton
 
@@ -4259,9 +4259,7 @@ Movimiento:Toggle({
         anchorButton.MouseButton1Click:Connect(function()
             anchored = not anchored
             anchorButton.Text = anchored and "📌" or "↔"
-            if type(_G.MatrixFlyApplyTheme) == "function" then
-                _G.MatrixFlyApplyTheme(MATRIXHUB_CONFIG and MATRIXHUB_CONFIG.Theme or "Matrix")
-            end
+            anchorButton.BackgroundColor3 = anchored and Color3.fromRGB(0, 75, 43) or Color3.fromRGB(0, 115, 65)
         end)
 
         local function makeButton(pos, size, txt, name)
@@ -4272,66 +4270,32 @@ Movimiento:Toggle({
             button.Text = txt
             button.Font = Enum.Font.GothamBold
             button.TextSize = 21
-            button.TextColor3 = Color3.fromRGB(238, 248, 255)
-            button.BackgroundColor3 = Color3.fromRGB(8, 23, 42)
-            button.BackgroundTransparency = 0.04
+            button.TextColor3 = Color3.fromRGB(15, 15, 15)
+            button.BackgroundColor3 = Color3.fromRGB(192, 192, 192)
+            button.BackgroundTransparency = 0.08
             button.AutoButtonColor = false
             button.BorderSizePixel = 0
             button.ZIndex = 4
             button.Parent = pad
-            button.BorderColor3 = Color3.fromRGB(0, 170, 255)
-            button.BorderSizePixel = 0
-            local buttonCorner = Instance.new("UICorner")
-            buttonCorner.CornerRadius = UDim.new(1, 0)
-            buttonCorner.Parent = button
+            button.BorderColor3 = Color3.fromRGB(65, 65, 65)
+            button.BorderSizePixel = 1
             local outline = Instance.new("UIStroke")
-            outline.Color = Color3.fromRGB(0, 170, 255)
-            outline.Thickness = 2
-            outline.Transparency = 0.08
+            outline.Color = Color3.fromRGB(255, 255, 255)
+            outline.Thickness = 1
+            outline.Transparency = 0
             outline.Parent = button
-
             return button
         end
 
-        local up = makeButton(UDim2.fromOffset(97, 47), UDim2.fromOffset(42, 42), "▲", "FLY_FORWARD")
-        local left = makeButton(UDim2.fromOffset(17, 47), UDim2.fromOffset(42, 42), "◀", "FLY_LEFT")
-        local right = makeButton(UDim2.fromOffset(177, 47), UDim2.fromOffset(42, 42), "▶", "FLY_RIGHT")
-        local down = makeButton(UDim2.fromOffset(97, 105), UDim2.fromOffset(42, 42), "▼", "FLY_BACK")
-        -- Controles verticales en la segunda fila.
-        local upV = makeButton(UDim2.fromOffset(17, 105), UDim2.fromOffset(42, 42), "⬆", "FLY_UP")
+        local up = makeButton(UDim2.fromOffset(43, 38), UDim2.fromOffset(34, 30), "▲", "FLY_FORWARD")
+        local left = makeButton(UDim2.fromOffset(5, 70), UDim2.fromOffset(34, 30), "◀", "FLY_LEFT")
+        local right = makeButton(UDim2.fromOffset(81, 70), UDim2.fromOffset(34, 30), "▶", "FLY_RIGHT")
+        local down = makeButton(UDim2.fromOffset(43, 102), UDim2.fromOffset(34, 30), "▼", "FLY_BACK")
+        -- Controles verticales representados solo con stickers, sin etiquetas.
+        local upV = makeButton(UDim2.fromOffset(143, 49), UDim2.fromOffset(32, 30), "⬆️", "FLY_UP")
         upV.TextSize = 19
-        local downV = makeButton(UDim2.fromOffset(177, 105), UDim2.fromOffset(42, 42), "⬇", "FLY_DOWN")
+        local downV = makeButton(UDim2.fromOffset(143, 87), UDim2.fromOffset(32, 30), "⬇️", "FLY_DOWN")
         downV.TextSize = 19
-
-        local flyThemePalette = {
-            Matrix = {Accent = Color3.fromRGB(0, 220, 112), Bright = Color3.fromRGB(105, 255, 165), Deep = Color3.fromRGB(0, 65, 38), Rain = Color3.fromRGB(0, 220, 112)},
-            Ocean = {Accent = Color3.fromRGB(45, 155, 255), Bright = Color3.fromRGB(125, 205, 255), Deep = Color3.fromRGB(8, 48, 82), Rain = Color3.fromRGB(45, 155, 255)},
-            Violet = {Accent = Color3.fromRGB(168, 95, 255), Bright = Color3.fromRGB(210, 165, 255), Deep = Color3.fromRGB(58, 28, 95), Rain = Color3.fromRGB(168, 95, 255)},
-            Emerald = {Accent = Color3.fromRGB(0, 205, 180), Bright = Color3.fromRGB(115, 255, 230), Deep = Color3.fromRGB(0, 75, 72), Rain = Color3.fromRGB(0, 205, 180)},
-        }
-        local function applyFlyTheme(themeName)
-            local palette = flyThemePalette[themeName] or flyThemePalette.Matrix
-            panelStroke.Color = palette.Accent
-            headerBar.BackgroundColor3 = palette.Deep
-            headerLine.BackgroundColor3 = palette.Accent
-            logo.TextColor3 = palette.Bright
-            anchorButton.TextColor3 = palette.Bright
-            anchorStroke.Color = palette.Accent
-            anchorButton.BackgroundColor3 = anchored and palette.Deep or palette.Accent
-            for _, labelData in ipairs(rainLabels) do
-                if labelData.Label and labelData.Label.Parent then
-                    labelData.Label.TextColor3 = palette.Rain
-                end
-            end
-            for _, control in ipairs({up, left, right, down, upV, downV}) do
-                control.TextColor3 = Color3.fromRGB(245, 250, 255)
-                control.BackgroundColor3 = Color3.fromRGB(8, 23, 42)
-                local outline = control:FindFirstChildOfClass("UIStroke")
-                if outline then outline.Color = palette.Accent end
-            end
-        end
-        _G.MatrixFlyApplyTheme = applyFlyTheme
-        applyFlyTheme(MATRIXHUB_CONFIG and MATRIXHUB_CONFIG.Theme or "Matrix")
 
         local function estaEnPartida()
             local rs = game:GetService("ReplicatedStorage")
