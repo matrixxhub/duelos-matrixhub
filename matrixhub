@@ -6709,6 +6709,384 @@ Movimiento:Slider({
     end
 })
 
+
+-- NOCLIP // PANEL FLOTANTE MATRIX
+-- Encapsulado en una función para no sumar decenas de locales al registro
+-- de launchMatrixHub (el límite de 200 ya nos ha dado suficiente guerra).
+local function MATRIXHUB_CreateNoclipPanel()
+    local U = game:GetService("UserInputService")
+    local LP = Players.LocalPlayer
+    local PG = LP:WaitForChild("PlayerGui")
+    local active, conn = false, nil
+    local saved = {}
+    local cooldown = setmetatable({}, { __mode = "k" })
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.IgnoreWater = true
+    local ON = Color3.fromRGB(0, 220, 112)
+    local OFF = Color3.fromRGB(55, 70, 62)
+    local random = Random.new()
+    local links = {}
+
+    local function track(connection)
+        links[#links + 1] = connection
+        return connection
+    end
+
+    local function restore()
+        local char = LP.Character
+        if char then
+            for _, part in ipairs(char:GetDescendants()) do
+                local old = saved[part]
+                if old ~= nil and part:IsA("BasePart") then
+                    pcall(function() part.CanCollide = old end)
+                end
+            end
+        end
+        table.clear(saved)
+        table.clear(cooldown)
+    end
+
+    local function step()
+        local char = LP.Character
+        local root = char and char:FindFirstChild("HumanoidRootPart")
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if not root or not hum or hum.Health <= 0 then return end
+
+        for _, part in ipairs(char:GetDescendants()) do
+            if part:IsA("BasePart") and part.CanCollide then
+                part.CanCollide = false
+            end
+        end
+
+        local dir = hum.MoveDirection
+        if dir.Magnitude < 0.01 then return end
+        local head = char:FindFirstChild("Head")
+        local headY = head and head.Position.Y or (root.Position.Y + 2)
+        params.FilterDescendantsInstances = { char }
+
+        local function clearWall(direction)
+            local hit = workspace:Raycast(root.Position, direction * 5, params)
+            local part = hit and hit.Instance
+            if not part or not part.CanCollide or cooldown[part]
+                or part.Position.Y < headY - 1
+                or part.Name == "Baseplate" or part.Name == "Floor" then return end
+            cooldown[part] = true
+            part.CanCollide = false
+            task.delay(0.4, function()
+                pcall(function()
+                    if part and part.Parent then part.CanCollide = true end
+                end)
+                cooldown[part] = nil
+            end)
+        end
+
+        clearWall((dir + Vector3.new(0, 0.5, 0)).Unit)
+        clearWall(dir)
+    end
+
+    local function stop()
+        if conn then conn:Disconnect() conn = nil end
+        restore()
+    end
+
+    local function start()
+        if conn then conn:Disconnect() end
+        table.clear(saved)
+        local char = LP.Character
+        if char then
+            for _, part in ipairs(char:GetDescendants()) do
+                if part:IsA("BasePart") then saved[part] = part.CanCollide end
+            end
+        end
+        conn = RunService.Heartbeat:Connect(step)
+    end
+
+    local function setActive(value)
+        active = value == true
+        if active then start() else stop() end
+        local color = active and ON or OFF
+        TweenService:Create(main, TweenInfo.new(0.2), { BackgroundColor3 = color }):Play()
+        TweenService:Create(stroke, TweenInfo.new(0.2), { Color = color }):Play()
+        TweenService:Create(outline, TweenInfo.new(0.2), { Color = color }):Play()
+        TweenService:Create(line, TweenInfo.new(0.2), { BackgroundColor3 = color }):Play()
+        dot.BackgroundColor3 = active and Color3.fromRGB(155, 255, 190) or Color3.fromRGB(205, 212, 207)
+        status.Text = active and "ACTIVO" or "DESACTIVADO"
+        status.TextColor3 = active and ON or Color3.fromRGB(160, 185, 170)
+        for _, item in ipairs(rain) do
+            item.Label.TextColor3 = color
+        end
+    end
+
+    local old = PG:FindFirstChild("MATRIXHUB_NOCLIP_GUI")
+    if old then old:Destroy() end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "MATRIXHUB_NOCLIP_GUI"
+    gui.ResetOnSpawn = false
+    gui.IgnoreGuiInset = true
+    gui.DisplayOrder = 1100
+    gui.ZIndexBehavior = Enum.ZIndexBehavior.Global
+    gui.Parent = PG
+
+    local panel = Instance.new("Frame")
+    panel.Name = "NOCLIP_PANEL"
+    panel.Size = UDim2.fromOffset(160, 180)
+    panel.AnchorPoint = Vector2.new(0.5, 0.5)
+    panel.Position = UDim2.fromScale(0.08, 0.38)
+    panel.BackgroundColor3 = Color3.fromRGB(7, 15, 12)
+    panel.BackgroundTransparency = 0.04
+    panel.BorderSizePixel = 0
+    panel.ClipsDescendants = true
+    panel.Active = true
+    panel.Parent = gui
+    Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 11)
+
+    local outline = Instance.new("UIStroke")
+    outline.Color = OFF
+    outline.Thickness = 1.5
+    outline.Parent = panel
+
+    local rain, glyphs = {}, { "0", "1", "M", "X" }
+    for i = 1, 7 do
+        local label = Instance.new("TextLabel")
+        label.BackgroundTransparency = 1
+        label.Size = UDim2.fromOffset(16, 100)
+        label.Position = UDim2.fromOffset(random:NextInteger(2, 138), random:NextInteger(-100, 60))
+        label.Font = Enum.Font.Code
+        label.TextSize = 12
+        label.TextColor3 = OFF
+        label.TextTransparency = 0.72
+        label.TextYAlignment = Enum.TextYAlignment.Top
+        label.TextWrapped = true
+        label.Text = "0\n1\nM\n0\n1"
+        label.ZIndex = 1
+        label.Parent = panel
+        rain[i] = { Label = label, Speed = random:NextNumber(20, 40) }
+    end
+
+    local header = Instance.new("Frame")
+    header.Position = UDim2.fromOffset(1, 1)
+    header.Size = UDim2.new(1, -2, 0, 28)
+    header.BackgroundColor3 = Color3.fromRGB(0, 40, 24)
+    header.BorderSizePixel = 0
+    header.Active = true
+    header.ZIndex = 3
+    header.Parent = panel
+    Instance.new("UICorner", header).CornerRadius = UDim.new(0, 10)
+
+    local line = Instance.new("Frame")
+    line.Position = UDim2.new(0, 0, 1, -1)
+    line.Size = UDim2.new(1, 0, 0, 1)
+    line.BackgroundColor3 = OFF
+    line.BorderSizePixel = 0
+    line.ZIndex = 4
+    line.Parent = header
+
+    local title = Instance.new("TextLabel")
+    title.BackgroundTransparency = 1
+    title.Position = UDim2.fromOffset(10, 4)
+    title.Size = UDim2.fromOffset(100, 20)
+    title.Text = "NOCLIP"
+    title.Font = Enum.Font.GothamBlack
+    title.TextSize = 13
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.TextColor3 = Color3.fromRGB(220, 255, 235)
+    title.ZIndex = 4
+    title.Parent = header
+
+    local hide = Instance.new("TextButton")
+    hide.Position = UDim2.new(1, -28, 0, 2)
+    hide.Size = UDim2.fromOffset(24, 24)
+    hide.Text = "◉"
+    hide.Font = Enum.Font.GothamBold
+    hide.TextSize = 14
+    hide.TextColor3 = Color3.fromRGB(190, 255, 215)
+    hide.BackgroundColor3 = Color3.fromRGB(0, 65, 38)
+    hide.AutoButtonColor = false
+    hide.BorderSizePixel = 0
+    hide.ZIndex = 5
+    hide.Parent = header
+    Instance.new("UICorner", hide).CornerRadius = UDim.new(0, 6)
+
+    local restoreButton = Instance.new("TextButton")
+    restoreButton.AnchorPoint = Vector2.new(0.5, 0.5)
+    restoreButton.Position = panel.Position
+    restoreButton.Size = UDim2.fromOffset(36, 36)
+    restoreButton.Text = "◉"
+    restoreButton.Font = Enum.Font.GothamBold
+    restoreButton.TextSize = 15
+    restoreButton.TextColor3 = Color3.fromRGB(190, 255, 215)
+    restoreButton.BackgroundColor3 = Color3.fromRGB(0, 65, 38)
+    restoreButton.AutoButtonColor = false
+    restoreButton.BorderSizePixel = 0
+    restoreButton.Visible = false
+    restoreButton.ZIndex = 10
+    restoreButton.Parent = gui
+    Instance.new("UICorner", restoreButton).CornerRadius = UDim.new(0, 8)
+    local restoreStroke = Instance.new("UIStroke")
+    restoreStroke.Color = OFF
+    restoreStroke.Thickness = 1.5
+    restoreStroke.Parent = restoreButton
+
+    local main = Instance.new("TextButton")
+    main.AnchorPoint = Vector2.new(0.5, 0)
+    main.Position = UDim2.new(0.5, 0, 0, 40)
+    main.Size = UDim2.fromOffset(84, 84)
+    main.Text = "NC"
+    main.Font = Enum.Font.GothamBlack
+    main.TextSize = 26
+    main.TextColor3 = Color3.fromRGB(220, 255, 235)
+    main.BackgroundColor3 = OFF
+    main.AutoButtonColor = false
+    main.BorderSizePixel = 0
+    main.ZIndex = 4
+    main.Parent = panel
+    Instance.new("UICorner", main).CornerRadius = UDim.new(1, 0)
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = OFF
+    stroke.Thickness = 2.5
+    stroke.Parent = main
+
+    local dot = Instance.new("Frame")
+    dot.AnchorPoint = Vector2.new(0.5, 0.5)
+    dot.Position = UDim2.new(1, -10, 0, 10)
+    dot.Size = UDim2.fromOffset(10, 10)
+    dot.BackgroundColor3 = Color3.fromRGB(205, 212, 207)
+    dot.BorderSizePixel = 0
+    dot.ZIndex = 5
+    dot.Parent = main
+    Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
+
+    local status = Instance.new("TextLabel")
+    status.AnchorPoint = Vector2.new(0.5, 0)
+    status.Position = UDim2.new(0.5, 0, 0, 132)
+    status.Size = UDim2.new(1, -16, 0, 18)
+    status.BackgroundTransparency = 1
+    status.Font = Enum.Font.GothamBold
+    status.TextSize = 12
+    status.TextColor3 = Color3.fromRGB(160, 185, 170)
+    status.Text = "DESACTIVADO"
+    status.ZIndex = 4
+    status.Parent = panel
+
+    local scale = Instance.new("UIScale")
+    scale.Parent = main
+    track(main.MouseButton1Click:Connect(function()
+        setActive(not active)
+        TweenService:Create(scale, TweenInfo.new(0.08), { Scale = 0.9 }):Play()
+        task.delay(0.09, function()
+            if scale.Parent then TweenService:Create(scale, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Scale = 1 }):Play() end
+        end)
+    end))
+    track(main.MouseEnter:Connect(function()
+        TweenService:Create(scale, TweenInfo.new(0.12), { Scale = 1.06 }):Play()
+    end))
+    track(main.MouseLeave:Connect(function()
+        TweenService:Create(scale, TweenInfo.new(0.14), { Scale = 1 }):Play()
+    end))
+
+    local hidden = false
+    track(hide.MouseButton1Click:Connect(function()
+        restoreButton.Position = panel.Position
+        hidden = true
+        panel.Visible = false
+        restoreButton.Visible = true
+    end))
+    track(restoreButton.MouseButton1Click:Connect(function()
+        if hidden then
+            panel.Position = restoreButton.Position
+            hidden = false
+            panel.Visible = true
+            restoreButton.Visible = false
+        end
+    end))
+
+    local dragging, dragStart, startPos, dragInput = false, nil, nil, nil
+    local function clampPanel()
+        local camera = workspace.CurrentCamera
+        local vp = camera and camera.ViewportSize or Vector2.new(800, 600)
+        local halfW, halfH = panel.AbsoluteSize.X * 0.5, panel.AbsoluteSize.Y * 0.5
+        local pos = panel.Position
+        local x = math.clamp(pos.X.Scale * vp.X + pos.X.Offset, halfW + 20, vp.X - halfW - 20)
+        local y = math.clamp(pos.Y.Scale * vp.Y + pos.Y.Offset, halfH + 20, vp.Y - halfH - 20)
+        panel.Position = UDim2.fromOffset(x, y)
+    end
+    task.defer(clampPanel)
+    track(header.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = panel.Position
+            dragInput = input
+        end
+    end))
+    track(header.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            dragInput = input
+        end
+    end))
+    track(U.InputChanged:Connect(function(input)
+        if dragging and dragInput and input == dragInput and dragStart and startPos then
+            local delta = input.Position - dragStart
+            panel.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+            clampPanel()
+        end
+    end))
+    track(U.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+            dragInput = nil
+        end
+    end))
+
+    local accumulator = 0
+    track(RunService.RenderStepped:Connect(function(dt)
+        if not gui.Parent then return end
+        accumulator += dt
+        if accumulator < 0.065 then return end
+        local elapsed = accumulator
+        accumulator = 0
+        for _, item in ipairs(rain) do
+            local label = item.Label
+            if label and label.Parent then
+                local y = label.Position.Y.Offset + item.Speed * elapsed
+                if y > 185 then
+                    y = random:NextInteger(-100, -30)
+                    label.Position = UDim2.fromOffset(random:NextInteger(2, 138), y)
+                    local chars = {}
+                    for n = 1, 5 do chars[n] = glyphs[random:NextInteger(1, #glyphs)] end
+                    label.Text = table.concat(chars, "\n")
+                else
+                    label.Position = UDim2.fromOffset(label.Position.X.Offset, y)
+                end
+            end
+        end
+    end))
+
+    track(LP.CharacterAdded:Connect(function()
+        table.clear(saved)
+        if active then task.wait(0.3) if active then start() end end
+    end))
+    track(gui.Destroying:Connect(function()
+        stop()
+        for _, connection in ipairs(links) do
+            if connection.Connected then connection:Disconnect() end
+        end
+        table.clear(links)
+    end))
+
+    Movimiento:Toggle({
+        Title = "NOCLIP",
+        Icon = "shield-off",
+        Value = false,
+        Callback = function(enabled)
+            setActive(enabled)
+        end
+    })
+end
+
+MATRIXHUB_CreateNoclipPanel()
+
 -- WindUI conserva su apertura normal; el splash la cubre durante la carga.
 
 end -- FIN DE launchMatrixHub
