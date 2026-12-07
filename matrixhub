@@ -195,6 +195,7 @@ end
 
 
 local MATRIXHUB_CONFIG -- Se declara antes de crear la ventana.
+local MATRIXHUB_SetNoclipPanelVisible
 
 launchMatrixHub = function()
 local _version = "1.6.66"
@@ -3820,6 +3821,17 @@ do
             PlayMatrixUISound("Toggle")
         end
     })
+
+    Botones:Toggle({
+        Title = "MOSTRAR NOCLIP",
+        Icon = "app-window",
+        Value = MATRIXHUB_CONFIG.ButtonVisibility.Noclip == true,
+        Callback = function(enabled)
+            if MATRIXHUB_SetNoclipPanelVisible then
+                MATRIXHUB_SetNoclipPanelVisible(enabled)
+            end
+        end
+    })
     Botones:Toggle({
         Title = "MOSTRAR AUTO SHOOT",
         Icon = "target",
@@ -7087,19 +7099,14 @@ local function MATRIXHUB_CreateNoclipPanel()
         end
     })
 
-    Movimiento:Toggle({
-        Title = "MOSTRAR PANEL NOCLIP",
-        Icon = "app-window",
-        Value = MATRIXHUB_CONFIG.ButtonVisibility.Noclip == true,
-        Callback = function(enabled)
-            MATRIXHUB_CONFIG.ButtonVisibility.Noclip = enabled == true
-            hidden = false
-            panel.Visible = enabled == true
-            restoreButton.Visible = false
-            SaveMatrixHubConfig()
-            PlayMatrixUISound("Toggle")
-        end
-    })
+    MATRIXHUB_SetNoclipPanelVisible = function(enabled)
+        MATRIXHUB_CONFIG.ButtonVisibility.Noclip = enabled == true
+        hidden = false
+        panel.Visible = enabled == true
+        restoreButton.Visible = false
+        SaveMatrixHubConfig()
+        PlayMatrixUISound("Toggle")
+    end
 end
 
 MATRIXHUB_CreateNoclipPanel()
