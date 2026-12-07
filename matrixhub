@@ -6656,6 +6656,139 @@ MATRIXHUB_KEY_ACTIONS.Fly = function()
     end
 end
 
+
+-- NOCLIP INDEPENDIENTE: no depende de Fly y restaura los estados originales.
+do
+    local noclipEnabled = false
+    local noclipConnection = nil
+    local savedCharacterCollisions = setmetatable({}, { __mode = "k" })
+    local savedWallCollisions = setmetatable({}, { __mode = "k" })
+    local wallCooldown = setmetatable({}, { __mode = "k" })
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.IgnoreWater = true
+
+    local function restoreCharacter()
+        for part, original in pairs(savedCharacterCollisions) do
+            if part and part.Parent then
+                pcall(function() part.CanCollide = original end)
+            end
+            savedCharacterCollisions[part] = nil
+        end
+    end
+
+    local function restoreWalls()
+        for part, original in pairs(savedWallCollisions) do
+            if part and part.Parent then
+                pcall(function() part.CanCollide = original end)
+            end
+            savedWallCollisions[part] = nil
+            wallCooldown[part] = nil
+        end
+    end
+
+    local function prepareCharacter(char)
+        if not char then return end
+        for _, part in ipairs(char:GetDescendants()) do
+            if part:IsA("BasePart") then
+                if savedCharacterCollisions[part] == nil then
+                    savedCharacterCollisions[part] = part.CanCollide
+                end
+                part.CanCollide = false
+            end
+        end
+    end
+
+    local function temporarilyUnblock(char, root, direction, headY)
+        if direction.Magnitude < 0.01 then return end
+        params.FilterDescendantsInstances = { char }
+        local hit = workspace:Raycast(root.Position, direction.Unit * 5, params)
+        local wall = hit and hit.Instance
+        if not wall or not wall:IsA("BasePart") or not wall.CanCollide
+            or wallCooldown[wall] or wall.Name == "Baseplate" or wall.Name == "Floor"
+            or wall.Position.Y < headY - 1 then
+            return
+        end
+
+        if savedWallCollisions[wall] == nil then
+            savedWallCollisions[wall] = wall.CanCollide
+        end
+        wallCooldown[wall] = true
+        wall.CanCollide = false
+        task.delay(0.4, function()
+            if wall and wall.Parent then
+                local original = savedWallCollisions[wall]
+                if original ~= nil then
+                    pcall(function() wall.CanCollide = original end)
+                    savedWallCollisions[wall] = nil
+                end
+            end
+            wallCooldown[wall] = nil
+        end)
+    end
+
+    local function noclipStep()
+        if not noclipEnabled then return end
+        local char = MATRIXHUB_LP.Character
+        if not char then return end
+        local root = char:FindFirstChild("HumanoidRootPart")
+        local humanoid = char:FindFirstChildOfClass("Humanoid")
+        if not root or not humanoid or humanoid.Health <= 0 then return end
+
+        prepareCharacter(char)
+        local moveDirection = humanoid.MoveDirection
+        if moveDirection.Magnitude > 0.01 then
+            local head = char:FindFirstChild("Head")
+            local headY = head and head.Position.Y or (root.Position.Y + 2)
+            temporarilyUnblock(char, root, moveDirection + Vector3.new(0, 0.5, 0), headY)
+            temporarilyUnblock(char, root, moveDirection, headY)
+        end
+    end
+
+    local function stopNoclip()
+        noclipEnabled = false
+        if noclipConnection then
+            noclipConnection:Disconnect()
+            noclipConnection = nil
+        end
+        restoreCharacter()
+        restoreWalls()
+    end
+
+    local function startNoclip()
+        if noclipConnection then
+            noclipConnection:Disconnect()
+            noclipConnection = nil
+        end
+        restoreCharacter()
+        restoreWalls()
+        noclipEnabled = true
+        prepareCharacter(MATRIXHUB_LP.Character)
+        noclipConnection = RunService.Heartbeat:Connect(noclipStep)
+    end
+
+    MATRIXHUB_LP.CharacterAdded:Connect(function(char)
+        if not noclipEnabled then return end
+        task.wait(0.3)
+        if noclipEnabled and MATRIXHUB_LP.Character == char then
+            prepareCharacter(char)
+        end
+    end)
+
+    Movimiento:Toggle({
+        Title = "NOCLIP INDEPENDIENTE",
+        Icon = "shield-off",
+        Value = false,
+        Callback = function(enabled)
+            if enabled then
+                startNoclip()
+            else
+                stopNoclip()
+            end
+        end
+    })
+end
+
 Movimiento:Toggle({
     Title = "FLY ALTURA",
     Icon = "rocket",
