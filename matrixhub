@@ -283,7 +283,7 @@ MATRIXHUB_CONFIG = {
     FPSBoost = false,
     AntiLag = false,
     StatusHud = false,
-    ButtonVisibility = { Fantasma = false, Silent = false, AutoShoot = false, Fly = false, GunSlotSpam = false },
+    ButtonVisibility = { Fantasma = false, Silent = false, AutoShoot = false, Fly = false, GunSlotSpam = false, Noclip = false },
     Keybinds = { Menu = "RightControl", Fly = "F", Fantasma = "Z", Silent = "X", AutoShoot = "C" },
     QuickButtonPositions = {
         Fantasma = { XS = 1, XO = -18, YS = 0, YO = 178 },
@@ -378,7 +378,7 @@ local function LoadMatrixHubConfig()
         end
     end
     if type(saved.ButtonVisibility) == "table" then
-        for _, buttonId in ipairs({ "Fantasma", "Silent", "AutoShoot", "Fly", "GunSlotSpam" }) do
+        for _, buttonId in ipairs({ "Fantasma", "Silent", "AutoShoot", "Fly", "GunSlotSpam", "Noclip" }) do
             if type(saved.ButtonVisibility[buttonId]) == "boolean" then
                 MATRIXHUB_CONFIG.ButtonVisibility[buttonId] = saved.ButtonVisibility[buttonId]
             end
@@ -393,7 +393,7 @@ local function LoadMatrixHubConfig()
         end
     end
     if type(saved.QuickButtonPositions) == "table" then
-        for _, buttonId in ipairs({ "Fantasma", "Silent", "AutoShoot", "Fly", "GunSlotSpam" }) do
+        for _, buttonId in ipairs({ "Fantasma", "Silent", "AutoShoot", "Fly", "GunSlotSpam", "Noclip" }) do
             local pos = saved.QuickButtonPositions[buttonId]
             if type(pos) == "table" then
                 local target = MATRIXHUB_CONFIG.QuickButtonPositions[buttonId]
@@ -6831,7 +6831,7 @@ local function MATRIXHUB_CreateNoclipPanel()
 
     local panel = Instance.new("Frame")
     panel.Name = "NOCLIP_PANEL"
-    panel.Size = UDim2.fromOffset(160, 180)
+    panel.Size = UDim2.fromOffset(145, 164)
     panel.AnchorPoint = Vector2.new(0.5, 0.5)
     panel.Position = UDim2.fromScale(0.08, 0.38)
     panel.BackgroundColor3 = Color3.fromRGB(7, 15, 12)
@@ -6840,6 +6840,7 @@ local function MATRIXHUB_CreateNoclipPanel()
     panel.ClipsDescendants = true
     panel.Active = true
     panel.Parent = gui
+    panel.Visible = MATRIXHUB_CONFIG.ButtonVisibility.Noclip == true
     Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 11)
 
     local outline = Instance.new("UIStroke")
@@ -6851,10 +6852,10 @@ local function MATRIXHUB_CreateNoclipPanel()
     for i = 1, 7 do
         local label = Instance.new("TextLabel")
         label.BackgroundTransparency = 1
-        label.Size = UDim2.fromOffset(16, 100)
-        label.Position = UDim2.fromOffset(random:NextInteger(2, 138), random:NextInteger(-100, 60))
+        label.Size = UDim2.fromOffset(14, 92)
+        label.Position = UDim2.fromOffset(random:NextInteger(2, 123), random:NextInteger(-100, 60))
         label.Font = Enum.Font.Code
-        label.TextSize = 12
+        label.TextSize = 11
         label.TextColor3 = OFF
         label.TextTransparency = 0.72
         label.TextYAlignment = Enum.TextYAlignment.Top
@@ -6867,7 +6868,7 @@ local function MATRIXHUB_CreateNoclipPanel()
 
     local header = Instance.new("Frame")
     header.Position = UDim2.fromOffset(1, 1)
-    header.Size = UDim2.new(1, -2, 0, 28)
+    header.Size = UDim2.new(1, -2, 0, 26)
     header.BackgroundColor3 = Color3.fromRGB(0, 40, 24)
     header.BorderSizePixel = 0
     header.Active = true
@@ -6896,8 +6897,8 @@ local function MATRIXHUB_CreateNoclipPanel()
     title.Parent = header
 
     local hide = Instance.new("TextButton")
-    hide.Position = UDim2.new(1, -28, 0, 2)
-    hide.Size = UDim2.fromOffset(24, 24)
+    hide.Position = UDim2.new(1, -26, 0, 1)
+    hide.Size = UDim2.fromOffset(23, 23)
     hide.Text = "◉"
     hide.Font = Enum.Font.GothamBold
     hide.TextSize = 14
@@ -6931,11 +6932,11 @@ local function MATRIXHUB_CreateNoclipPanel()
 
     main = Instance.new("TextButton")
     main.AnchorPoint = Vector2.new(0.5, 0)
-    main.Position = UDim2.new(0.5, 0, 0, 40)
-    main.Size = UDim2.fromOffset(84, 84)
+    main.Position = UDim2.new(0.5, 0, 0, 35)
+    main.Size = UDim2.fromOffset(76, 76)
     main.Text = "NC"
     main.Font = Enum.Font.GothamBlack
-    main.TextSize = 26
+    main.TextSize = 24
     main.TextColor3 = Color3.fromRGB(220, 255, 235)
     main.BackgroundColor3 = OFF
     main.AutoButtonColor = false
@@ -6960,11 +6961,11 @@ local function MATRIXHUB_CreateNoclipPanel()
 
     status = Instance.new("TextLabel")
     status.AnchorPoint = Vector2.new(0.5, 0)
-    status.Position = UDim2.new(0.5, 0, 0, 132)
-    status.Size = UDim2.new(1, -16, 0, 18)
+    status.Position = UDim2.new(0.5, 0, 0, 119)
+    status.Size = UDim2.new(1, -14, 0, 17)
     status.BackgroundTransparency = 1
     status.Font = Enum.Font.GothamBold
-    status.TextSize = 12
+    status.TextSize = 11
     status.TextColor3 = Color3.fromRGB(160, 185, 170)
     status.Text = "DESACTIVADO"
     status.ZIndex = 4
@@ -6988,13 +6989,14 @@ local function MATRIXHUB_CreateNoclipPanel()
 
     local hidden = false
     track(hide.MouseButton1Click:Connect(function()
+        if not panel.Visible then return end
         restoreButton.Position = panel.Position
         hidden = true
         panel.Visible = false
         restoreButton.Visible = true
     end))
     track(restoreButton.MouseButton1Click:Connect(function()
-        if hidden then
+        if hidden and MATRIXHUB_CONFIG.ButtonVisibility.Noclip == true then
             panel.Position = restoreButton.Position
             hidden = false
             panel.Visible = true
@@ -7051,9 +7053,9 @@ local function MATRIXHUB_CreateNoclipPanel()
             local label = item.Label
             if label and label.Parent then
                 local y = label.Position.Y.Offset + item.Speed * elapsed
-                if y > 185 then
-                    y = random:NextInteger(-100, -30)
-                    label.Position = UDim2.fromOffset(random:NextInteger(2, 138), y)
+                if y > 170 then
+                    y = random:NextInteger(-90, -25)
+                    label.Position = UDim2.fromOffset(random:NextInteger(2, 123), y)
                     local chars = {}
                     for n = 1, 5 do chars[n] = glyphs[random:NextInteger(1, #glyphs)] end
                     label.Text = table.concat(chars, "\n")
@@ -7082,6 +7084,20 @@ local function MATRIXHUB_CreateNoclipPanel()
         Value = false,
         Callback = function(enabled)
             setActive(enabled)
+        end
+    })
+
+    Movimiento:Toggle({
+        Title = "MOSTRAR PANEL NOCLIP",
+        Icon = "app-window",
+        Value = MATRIXHUB_CONFIG.ButtonVisibility.Noclip == true,
+        Callback = function(enabled)
+            MATRIXHUB_CONFIG.ButtonVisibility.Noclip = enabled == true
+            hidden = false
+            panel.Visible = enabled == true
+            restoreButton.Visible = false
+            SaveMatrixHubConfig()
+            PlayMatrixUISound("Toggle")
         end
     })
 end
