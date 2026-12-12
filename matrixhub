@@ -1105,6 +1105,7 @@ local AutoFarm = MATRIXHUB:Tab({ Title = "AUTOFARMEAR", Icon = "coins" })
 local AutoKills = MATRIXHUB:Tab({ Title = "AUTO KILL", Icon = "skull" })
 local Settings = MATRIXHUB:Tab({ Title = "CONFIGURACIÓN", Icon = "settings" })
 local Otros = MATRIXHUB:Tab({ Title = "HERRAMIENTAS", Icon = "wrench" })
+local SkyMatrix = MATRIXHUB:Tab({ Title = "SKY MATRIX", Icon = "cloud-sun" })
 local Sonidos = MATRIXHUB:Tab({ Title = "SONIDOS", Icon = "volume-2" })
 local Creditos = MATRIXHUB:Tab({ Title = "LEGADO", Icon = "gem" })
  
@@ -1231,6 +1232,165 @@ Settings:Section({ Title = "PERFORMANCE", Icon = "zap" })
 -- Rendimiento: FPS BOOST y ANTI LAG con estados independientes.
 -- Se guardan los valores originales para no activar efectos que ya estaban apagados.
 local Lighting = game:GetService("Lighting")
+
+-- SKY MATRIX // selector de texturas Roblox adaptado del sistema de fondos Nexvyr.
+-- Cada ID es una imagen individual: se replica en las seis caras del Skybox.
+local MATRIXHUB_SKY_PRESETS = {
+    { Name = "Anime Sky 01", Id = "6799834843" },
+    { Name = "Anime Sky 02", Id = "5725566168" },
+    { Name = "Anime Sky 03", Id = "8153566924" },
+    { Name = "Anime Night", Id = "108758500308990" },
+    { Name = "Anime Sakura", Id = "13449759016" },
+    { Name = "Anime Sky 04", Id = "11638614730" },
+    { Name = "Anime Screenshot", Id = "5182188203" },
+    { Name = "Stars Night", Id = "1179217566" },
+    { Name = "Sunset", Id = "5164286797" },
+    { Name = "Space", Id = "80612076591201" },
+}
+
+local MATRIXHUB_SKY_OPTIONS = {}
+local MATRIXHUB_SKY_NAME_TO_ID = {}
+for _, preset in ipairs(MATRIXHUB_SKY_PRESETS) do
+    MATRIXHUB_SKY_OPTIONS[#MATRIXHUB_SKY_OPTIONS + 1] = preset.Name
+    MATRIXHUB_SKY_NAME_TO_ID[preset.Name] = preset.Id
+end
+
+local MATRIXHUB_SKY_ORIGINALS = nil
+local MATRIXHUB_SKY_CAPTURED = false
+local MATRIXHUB_SKY_ACTIVE_NAME = "MATRIXHUB_SKY_ACTIVE"
+
+local function MATRIXHUB_CaptureOriginalSkies()
+    if MATRIXHUB_SKY_CAPTURED then return end
+    MATRIXHUB_SKY_CAPTURED = true
+    MATRIXHUB_SKY_ORIGINALS = {}
+
+    for _, object in ipairs(Lighting:GetChildren()) do
+        if object:IsA("Sky") then
+            local ok, clone = pcall(function()
+                return object:Clone()
+            end)
+            if ok and clone then
+                MATRIXHUB_SKY_ORIGINALS[#MATRIXHUB_SKY_ORIGINALS + 1] = clone
+            end
+        end
+    end
+end
+
+local function MATRIXHUB_ApplySkyTexture(rawId)
+    local id = tostring(rawId or ""):match("^%s*(%d+)%s*$")
+    if not id or #id < 5 or #id > 20 then
+        return false, "ID de textura no válido"
+    end
+
+    MATRIXHUB_CaptureOriginalSkies()
+
+    local sky = Lighting:FindFirstChild(MATRIXHUB_SKY_ACTIVE_NAME)
+    if not sky or not sky:IsA("Sky") then
+        sky = Lighting:FindFirstChildOfClass("Sky")
+        if sky then
+            sky.Name = MATRIXHUB_SKY_ACTIVE_NAME
+        else
+            sky = Instance.new("Sky")
+            sky.Name = MATRIXHUB_SKY_ACTIVE_NAME
+            sky.Parent = Lighting
+        end
+    end
+
+    local texture = "rbxassetid://" .. id
+    local faceProperties = {
+        "SkyboxBk", "SkyboxDn", "SkyboxFt",
+        "SkyboxLf", "SkyboxRt", "SkyboxUp",
+    }
+
+    for _, property in ipairs(faceProperties) do
+        local ok = pcall(function()
+            sky[property] = texture
+        end)
+        if not ok then
+            return false, "No se pudo asignar la textura a " .. property
+        end
+    end
+
+    MATRIXHUB_CONFIG.SkyMatrixTextureId = id
+    local saveOk = pcall(SaveMatrixHubConfig)
+    return true, saveOk and nil or "El cielo se aplicó, pero no se pudo guardar la selección"
+end
+
+local function MATRIXHUB_RestoreOriginalSky()
+    local active = Lighting:FindFirstChild(MATRIXHUB_SKY_ACTIVE_NAME)
+    if active then
+        active:Destroy()
+    end
+
+    if MATRIXHUB_SKY_ORIGINALS then
+        for _, original in ipairs(MATRIXHUB_SKY_ORIGINALS) do
+            if original and original.Parent == nil then
+                original.Parent = Lighting
+            end
+        end
+    end
+
+    MATRIXHUB_SKY_ORIGINALS = nil
+    MATRIXHUB_SKY_CAPTURED = false
+    MATRIXHUB_CONFIG.SkyMatrixTextureId = nil
+    pcall(SaveMatrixHubConfig)
+end
+
+SkyMatrix:Section({ Title = "SKY MATRIX // TEXTURAS", Icon = "cloud-sun", Opened = true })
+SkyMatrix:Paragraph({
+    Title = "CATÁLOGO DE CIELOS",
+    Desc = "Selecciona una textura alojada en Roblox y aplícala como cielo. Cada imagen se coloca en las seis caras; los resultados dependen de que el ID sea una imagen válida y cuadrada."
+})
+
+local MATRIXHUB_SKY_SAVED_ID = tostring(MATRIXHUB_CONFIG.SkyMatrixTextureId or "")
+local MATRIXHUB_SKY_SELECTED_NAME = MATRIXHUB_SKY_PRESETS[1].Name
+for _, preset in ipairs(MATRIXHUB_SKY_PRESETS) do
+    if preset.Id == MATRIXHUB_SKY_SAVED_ID then
+        MATRIXHUB_SKY_SELECTED_NAME = preset.Name
+        break
+    end
+end
+
+SkyMatrix:Dropdown({
+    Title = "ELEGIR CIELO",
+    Values = MATRIXHUB_SKY_OPTIONS,
+    Value = MATRIXHUB_SKY_SELECTED_NAME,
+    Callback = function(selected)
+        if MATRIXHUB_SKY_NAME_TO_ID[selected] then
+            MATRIXHUB_SKY_SELECTED_NAME = selected
+        end
+    end
+})
+
+SkyMatrix:Button({
+    Title = "APLICAR CIELO",
+    Icon = "cloud",
+    Callback = function()
+        local id = MATRIXHUB_SKY_NAME_TO_ID[MATRIXHUB_SKY_SELECTED_NAME]
+        local ok, reason = MATRIXHUB_ApplySkyTexture(id)
+        if not ok then
+            warn("[SKY MATRIX] " .. tostring(reason))
+        elseif reason then
+            warn("[SKY MATRIX] " .. tostring(reason))
+        end
+    end
+})
+
+SkyMatrix:Button({
+    Title = "RESTAURAR CIELO ORIGINAL",
+    Icon = "rotate-ccw",
+    Callback = function()
+        MATRIXHUB_RestoreOriginalSky()
+    end
+})
+
+-- Restaura la selección guardada solo si existe una configuración previa.
+if MATRIXHUB_SKY_SAVED_ID ~= "" then
+    task.defer(function()
+        MATRIXHUB_ApplySkyTexture(MATRIXHUB_SKY_SAVED_ID)
+    end)
+end
+
 local originalGlobalShadows = nil
 local graphicsCache = {}
 local fpsBoostEnabled = MATRIXHUB_CONFIG.FPSBoost == true
