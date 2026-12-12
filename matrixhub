@@ -755,7 +755,7 @@ local function SaveMatrixHubConfig(force)
             RecordMatrixHubError("CONFIG SAVE", err)
             warn("[Matrix Hub] " .. tostring(err))
         end
-        return ok
+        return ok, err
     end
 
     task.delay(0.65, function()
@@ -7302,26 +7302,11 @@ MATRIXHUB_CreateNoclipPanel()
 -- WindUI conserva su apertura normal; el splash la cubre durante la carga.
 
 
--- AUTO-GUARDADO DE PREFERENCIAS: respalda la configuración aunque un control
--- no dispare su callback de guardado. No reactiva funciones de juego al iniciar.
-local MATRIXHUB_AUTOSAVE_TOKEN = {}
-local MATRIXHUB_AUTOSAVE_ENV_OK = pcall(function()
-    MATRIXHUB_EXEC_ENV.__MATRIXHUB_AUTOSAVE_TOKEN = MATRIXHUB_AUTOSAVE_TOKEN
-end)
-
+-- AUTO-GUARDADO DE PREFERENCIAS: no depende de getgenv ni de tokens
+-- compartidos, porque algunos ejecutores exponen ese entorno como nil.
 task.spawn(function()
     while true do
         task.wait(15)
-
-        -- Si el ejecutor permite compartir entorno, una ejecución nueva reemplaza este token.
-        if MATRIXHUB_AUTOSAVE_ENV_OK then
-            local envOk, currentToken = pcall(function()
-                return MATRIXHUB_EXEC_ENV.__MATRIXHUB_AUTOSAVE_TOKEN
-            end)
-            if not envOk or currentToken ~= MATRIXHUB_AUTOSAVE_TOKEN then
-                break
-            end
-        end
 
         local okSave, saved, saveError = pcall(WriteMatrixHubConfig)
         if not okSave or saved ~= true then
