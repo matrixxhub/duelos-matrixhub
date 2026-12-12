@@ -7301,6 +7301,13 @@ MATRIXHUB_CreateNoclipPanel()
 
 -- WindUI conserva su apertura normal; el splash la cubre durante la carga.
 
+
+-- AUTO-GUARDADO DE PREFERENCIAS: respalda la configuración aunque un control
+-- no dispare su callback de guardado. No reactiva funciones de juego al iniciar.
+local MATRIXHUB_AUTOSAVE_TOKEN = {}
+local MATRIXHUB_AUTOSAVE_ENV_OK = pcall(function()
+    MATRIXHUB_EXEC_ENV.__MATRIXHUB_AUTOSAVE_TOKEN = MATRIXHUB_AUTOSAVE_TOKEN
+end)
 end -- FIN DE launchMatrixHub
 
 -- El splash permanece durante la carga real y tiene una duración mínima visible.
@@ -7332,13 +7339,6 @@ task.spawn(function()
     if startupWindowMain and startupWindowMain.Parent then
         startupWindowMain.Visible = true
     end
-end)
-
--- AUTO-GUARDADO DE PREFERENCIAS: respalda la configuración aunque un control
--- no dispare su callback de guardado. No reactiva funciones de juego al iniciar.
-local MATRIXHUB_AUTOSAVE_TOKEN = {}
-local MATRIXHUB_AUTOSAVE_ENV_OK = pcall(function()
-    MATRIXHUB_EXEC_ENV.__MATRIXHUB_AUTOSAVE_TOKEN = MATRIXHUB_AUTOSAVE_TOKEN
 end)
 
 task.spawn(function()
