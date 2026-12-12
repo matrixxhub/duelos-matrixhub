@@ -1690,7 +1690,8 @@ local function MATRIXHUB_SKY_ApplyTexture(rawId)
         end)
         if not assigned then
             warn("[SKY MATRIX] Falló " .. property .. ": " .. tostring(assignError))
-            return false, "No se pudo asignar la textura a todas las caras"
+            MATRIXHUB_SKY_Restore(false, false)
+            return false, "No se pudo asignar la textura a todas las caras; se restauró el cielo anterior"
         end
     end
 
@@ -1722,15 +1723,17 @@ SkyMatrix:Paragraph({
 
 local MATRIXHUB_SKY_SAVED_ID = MATRIXHUB_SKY_ValidId(MATRIXHUB_CONFIG.SkyMatrixTextureId) or ""
 local MATRIXHUB_SKY_SELECTED_NAME = MATRIXHUB_SKY_PRESETS[1].Name
+local MATRIXHUB_SKY_SAVED_PRESET_FOUND = false
 for _, preset in ipairs(MATRIXHUB_SKY_PRESETS) do
     if preset.Id == MATRIXHUB_SKY_SAVED_ID then
         MATRIXHUB_SKY_SELECTED_NAME = preset.Name
+        MATRIXHUB_SKY_SAVED_PRESET_FOUND = true
         break
     end
 end
 
 -- Si el ID guardado no pertenece al catálogo, se conserva como opción seleccionable.
-if MATRIXHUB_SKY_SAVED_ID ~= "" and not MATRIXHUB_SKY_NAME_TO_ID[MATRIXHUB_SKY_SELECTED_NAME] then
+if MATRIXHUB_SKY_SAVED_ID ~= "" and not MATRIXHUB_SKY_SAVED_PRESET_FOUND then
     MATRIXHUB_SKY_SELECTED_NAME = "Cielo guardado (" .. MATRIXHUB_SKY_SAVED_ID .. ")"
     MATRIXHUB_SKY_OPTIONS[#MATRIXHUB_SKY_OPTIONS + 1] = MATRIXHUB_SKY_SELECTED_NAME
     MATRIXHUB_SKY_NAME_TO_ID[MATRIXHUB_SKY_SELECTED_NAME] = MATRIXHUB_SKY_SAVED_ID
