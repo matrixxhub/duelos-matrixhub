@@ -494,7 +494,16 @@ MATRIXHUB:SetSize(UDim2.fromOffset(560, 430))
 -- Si el ejecutor ofrece readfile/writefile, Matrix Hub conserva preferencias de interfaz.
 -- Las funciones de juego no se reactivan automaticamente al volver a ejecutar el script.
 local MatrixHubHttpService = game:GetService("HttpService")
-local MATRIXHUB_EXEC_ENV = (type(getgenv) == "function" and getgenv()) or _G
+local MATRIXHUB_EXEC_ENV
+if type(getgenv) == "function" then
+    local envOk, envValue = pcall(getgenv)
+    if envOk and type(envValue) == "table" then
+        MATRIXHUB_EXEC_ENV = envValue
+    end
+end
+if type(MATRIXHUB_EXEC_ENV) ~= "table" then
+    MATRIXHUB_EXEC_ENV = type(_G) == "table" and _G or {}
+end
 
 local function GetMatrixHubExecutorFunction(name)
     local candidate = MATRIXHUB_EXEC_ENV and MATRIXHUB_EXEC_ENV[name]
@@ -589,6 +598,12 @@ local function LoadMatrixHubConfig()
 
     if type(saved.ExecutionCount) == "number" then MATRIXHUB_CONFIG.ExecutionCount = math.max(0, math.floor(saved.ExecutionCount)) end
     if type(saved.Theme) == "string" then MATRIXHUB_CONFIG.Theme = saved.Theme end
+    if type(saved.SkyMatrixTextureId) == "string" then
+        local savedSkyId = saved.SkyMatrixTextureId:match("^%s*(%d+)%s*$")
+        if savedSkyId and #savedSkyId >= 5 and #savedSkyId <= 20 then
+            MATRIXHUB_CONFIG.SkyMatrixTextureId = savedSkyId
+        end
+    end
     local savedSlot2CPS = tonumber(saved.GunSlotSpamCPS)
     if savedSlot2CPS then MATRIXHUB_CONFIG.GunSlotSpamCPS = math.clamp(math.floor(savedSlot2CPS), 2, 15) end
     -- Los efectos de rendimiento no se reactivan solos al iniciar.
@@ -1541,8 +1556,12 @@ local function MATRIXHUB_ApplySkyTexture(rawId)
     end
 
     MATRIXHUB_CONFIG.SkyMatrixTextureId = id
-    local saveOk = pcall(SaveMatrixHubConfig)
-    return true, saveOk and nil or "El cielo se aplicó, pero no se pudo guardar la selección"
+    local callOk, saved, saveError = pcall(SaveMatrixHubConfig, true)
+    if not callOk or saved ~= true then
+        return true, "El cielo se aplicó, pero no se pudo guardar la selección: "
+            .. tostring(callOk and saveError or saved)
+    end
+    return true, nil
 end
 
 local function MATRIXHUB_RestoreOriginalSky()
@@ -1562,7 +1581,11 @@ local function MATRIXHUB_RestoreOriginalSky()
     MATRIXHUB_SKY_ORIGINALS = nil
     MATRIXHUB_SKY_CAPTURED = false
     MATRIXHUB_CONFIG.SkyMatrixTextureId = nil
-    pcall(SaveMatrixHubConfig)
+    local callOk, saved, saveError = pcall(SaveMatrixHubConfig, true)
+    if not callOk or saved ~= true then
+        warn("[SKY MATRIX] No se pudo guardar la restauración: "
+            .. tostring(callOk and saveError or saved))
+    end
 end
 
 SkyMatrix:Section({ Title = "SKY MATRIX // TEXTURAS", Icon = "cloud-sun", Opened = true })
@@ -7314,15 +7337,26 @@ end)
 -- AUTO-GUARDADO DE PREFERENCIAS: respalda la configuración aunque un control
 -- no dispare su callback de guardado. No reactiva funciones de juego al iniciar.
 local MATRIXHUB_AUTOSAVE_TOKEN = {}
-MATRIXHUB_EXEC_ENV.__MATRIXHUB_AUTOSAVE_TOKEN = MATRIXHUB_AUTOSAVE_TOKEN
+local MATRIXHUB_AUTOSAVE_ENV_OK = pcall(function()
+    MATRIXHUB_EXEC_ENV.__MATRIXHUB_AUTOSAVE_TOKEN = MATRIXHUB_AUTOSAVE_TOKEN
+end)
+
 task.spawn(function()
-    while MATRIXHUB_EXEC_ENV.__MATRIXHUB_AUTOSAVE_TOKEN == MATRIXHUB_AUTOSAVE_TOKEN do
+    while true do
         task.wait(15)
-        if MATRIXHUB_EXEC_ENV.__MATRIXHUB_AUTOSAVE_TOKEN ~= MATRIXHUB_AUTOSAVE_TOKEN then
-            break
+
+        -- Si el ejecutor permite compartir entorno, una ejecución nueva reemplaza este token.
+        if MATRIXHUB_AUTOSAVE_ENV_OK then
+            local envOk, currentToken = pcall(function()
+                return MATRIXHUB_EXEC_ENV.__MATRIXHUB_AUTOSAVE_TOKEN
+            end)
+            if not envOk or currentToken ~= MATRIXHUB_AUTOSAVE_TOKEN then
+                break
+            end
         end
+
         local okSave, saved, saveError = pcall(WriteMatrixHubConfig)
-        if not okSave or not saved then
+        if not okSave or saved ~= true then
             local reason = okSave and saveError or saved
             RecordMatrixHubError("AUTO SAVE", reason or "No se pudo guardar la configuración")
             warn("[Matrix Hub] AutoSave: " .. tostring(reason or "falló la escritura"))
