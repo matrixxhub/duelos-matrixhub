@@ -197,6 +197,235 @@ end
 local MATRIXHUB_CONFIG -- Se declara antes de crear la ventana.
 local MATRIXHUB_SetNoclipPanelVisible
 
+local function MATRIXHUB_SetupSoundSections(Sonidos, LP, SaveMatrixHubConfig, PlayMatrixUISound, MatrixUISoundObjects)
+local KillSoundEnabled = MATRIXHUB_CONFIG.KillSoundEnabled == true
+local SelectedKillSound = MATRIXHUB_CONFIG.SelectedKillSound or "ES HACKER"
+local KillSoundVolume = math.clamp(tonumber(MATRIXHUB_CONFIG.KillSoundVolume) or 1, 1, 3)
+-- Estas variables se declaran antes de PlayKillSound para que el detector
+-- de kills y los controles de la interfaz compartan el mismo estado.
+local CustomKillSoundId = tostring(MATRIXHUB_CONFIG.CustomKillSoundId or ""):gsub("%D", "")
+local UseCustomKillSoundId = MATRIXHUB_CONFIG.UseCustomKillSound == true and CustomKillSoundId ~= ""
+
+local KillSounds = {
+    { Name = "ES HACKER",       Id = "126835547301650" },
+    { Name = "DOMIDIOS VOLVÍ",         Id = "75227901457581" },
+    { Name = "BOYKA APLICACIÓN",         Id = "74574513441326" },
+    { Name = "AGÁRRATE DOMIDIOS",        Id = "132837271823305" },
+
+{ Name = "SUAVE SUAVE",         Id = "107166596193919" },
+
+    { Name = "ESTRELLA",          Id = "109296938403067" },
+
+   { Name = "HOMERO",          Id = "107160032032558" },
+
+   { Name = "ENRIQUE",          Id = "90587302577727" },
+
+   { Name = "INSTANT KILL",       Id = "123241937853661" },
+   { Name = "FORMITE KILL",       Id = "88904497870262" }, 
+
+}
+
+local savedSoundExists = false
+for _, soundOption in ipairs(KillSounds) do
+    if soundOption.Name == SelectedKillSound then
+        savedSoundExists = true
+        break
+    end
+end
+if not savedSoundExists then
+    SelectedKillSound = "ES HACKER"
+    MATRIXHUB_CONFIG.SelectedKillSound = SelectedKillSound
+    SaveMatrixHubConfig()
+end
+
+local KillSoundPlayer = Instance.new("Sound")
+KillSoundPlayer.Name = "MATRIXHUB_KillSound"
+KillSoundPlayer.Volume = KillSoundVolume
+KillSoundPlayer.Looped = false
+KillSoundPlayer.Parent = game:GetService("SoundService")
+
+local function GetKillSoundIdByName(soundName)
+    for _, s in ipairs(KillSounds) do
+        if s.Name == soundName then return s.Id end
+    end
+    return KillSounds[1].Id
+end
+
+local function PlayKillSound()
+    if not KillSoundEnabled then return end
+
+    local soundId = GetKillSoundIdByName(SelectedKillSound)
+    if UseCustomKillSoundId and CustomKillSoundId ~= "" then
+        soundId = CustomKillSoundId
+    end
+    if not soundId or soundId == "" then return end
+
+    KillSoundPlayer:Stop()
+    KillSoundPlayer.SoundId = "rbxassetid://" .. tostring(soundId)
+    KillSoundPlayer.Volume = KillSoundVolume
+    KillSoundPlayer:Play()
+end
+
+local lastKillSoundTime = 0
+local function TryPlayKillSound()
+    if not KillSoundEnabled then return end
+    local now = tick()
+    if now - lastKillSoundTime < 0.08 then return end
+    lastKillSoundTime = now
+    PlayKillSound()
+end
+
+local function SetupKillSoundDetector()
+    local KILL_STAT_NAMES = { kos = true, kills = true, kill = true, ko = true, killed = true, eliminations = true, kills_count = true }
+    local function HookStatValue(stat)
+        if not stat or not (stat:IsA("IntValue") or stat:IsA("NumberValue")) then return end
+        if not KILL_STAT_NAMES[string.lower(stat.Name)] then return end
+        if stat:GetAttribute("MatrixHubKOHooked") then return end
+        stat:SetAttribute("MatrixHubKOHooked", true)
+        local lastVal = stat.Value
+        stat:GetPropertyChangedSignal("Value"):Connect(function()
+            if stat.Value > lastVal then TryPlayKillSound() end
+            lastVal = stat.Value
+        end)
+    end
+    local function HookLeaderstatsContainer(container)
+        if not container then return end
+        for _, stat in ipairs(container:GetChildren()) do HookStatValue(stat) end
+        container.ChildAdded:Connect(HookStatValue)
+    end
+    for _, attrName in ipairs({"KOs","Kills","kos","kills","KO","killed","Eliminations"}) do
+        local lastVal = tonumber(LP:GetAttribute(attrName))
+        LP:GetAttributeChangedSignal(attrName):Connect(function()
+            local newVal = tonumber(LP:GetAttribute(attrName))
+            if newVal ~= nil and lastVal ~= nil and newVal > lastVal then TryPlayKillSound() end
+            lastVal = newVal
+        end)
+    end
+    if LP:FindFirstChild("leaderstats") then HookLeaderstatsContainer(LP:FindFirstChild("leaderstats")) end
+    LP.ChildAdded:Connect(function(child)
+        if child.Name == "leaderstats" then HookLeaderstatsContainer(child) end
+    end)
+    local function HookKillOnCharacter(targetPlayer, character)
+        local humanoid = character:WaitForChild("Humanoid", 5)
+        if not humanoid then return end
+        humanoid.Died:Connect(function()
+            if not KillSoundEnabled then return end
+            local tag = humanoid:FindFirstChild("creator")
+            if tag and tag.Value == LP then TryPlayKillSound() end
+        end)
+    end
+    local function HookKillPlayer(targetPlayer)
+        if targetPlayer == LP then return end
+        if targetPlayer.Character then task.spawn(HookKillOnCharacter, targetPlayer, targetPlayer.Character) end
+        targetPlayer.CharacterAdded:Connect(function(c) HookKillOnCharacter(targetPlayer, c) end)
+    end
+    for _, p in ipairs(Players:GetPlayers()) do HookKillPlayer(p) end
+    Players.PlayerAdded:Connect(HookKillPlayer)
+end
+SetupKillSoundDetector()
+
+-- SECCION INDEPENDIENTE: SONIDOS
+Sonidos:Section({ Title = "SONIDO DE MUERTE", Icon = "music", Opened = true })
+
+Sonidos:Toggle({
+    Title = "ACTIVAR SONIDO DE MUERTE",
+    Value = KillSoundEnabled,
+    Callback = function(v)
+        KillSoundEnabled = v
+        MATRIXHUB_CONFIG.KillSoundEnabled = v
+        SaveMatrixHubConfig()
+        if not v then KillSoundPlayer:Stop() end
+    end
+})
+
+Sonidos:Input({
+    Title = "ID PERSONALIZADO DEL SONIDO",
+    Value = CustomKillSoundId,
+    Placeholder = "Ejemplo: 1234567890",
+    Callback = function(text)
+        local digits = tostring(text or ""):gsub("%D", "")
+        CustomKillSoundId = digits
+        UseCustomKillSoundId = digits ~= ""
+        MATRIXHUB_CONFIG.CustomKillSoundId = digits
+        MATRIXHUB_CONFIG.UseCustomKillSound = digits ~= ""
+        SaveMatrixHubConfig()
+    end
+})
+
+local KillSoundDropdownValues = {}
+for _, s in ipairs(KillSounds) do table.insert(KillSoundDropdownValues, s.Name) end
+
+Sonidos:Dropdown({
+    Title = "SONIDOS PREDETERMINADOS",
+    Values = KillSoundDropdownValues,
+    Value = SelectedKillSound,
+    Callback = function(selected)
+        SelectedKillSound = selected
+        UseCustomKillSoundId = false
+        MATRIXHUB_CONFIG.SelectedKillSound = selected
+        MATRIXHUB_CONFIG.UseCustomKillSound = false
+        SaveMatrixHubConfig()
+    end
+})
+
+Sonidos:Slider({
+    Title = "VOLUMEN SONIDO",
+    Value = { Min = 1, Max = 3, Default = KillSoundVolume },
+    Callback = function(v)
+        KillSoundVolume = v
+        KillSoundPlayer.Volume = v
+        MATRIXHUB_CONFIG.KillSoundVolume = v
+        SaveMatrixHubConfig()
+    end
+})
+
+Sonidos:Button({
+    Title = "PROBAR SONIDO",
+    Icon = "play",
+    Callback = function()
+        local wasEnabled = KillSoundEnabled
+        KillSoundEnabled = true
+        PlayKillSound()
+        KillSoundEnabled = wasEnabled
+    end
+})
+
+-- MATRIX AUDIO // efectos de interfaz independientes del sonido de muerte.
+Sonidos:Section({ Title = "MATRIX AUDIO // INTERFAZ", Icon = "volume-2", Opened = true })
+Sonidos:Toggle({
+    Title = "EFECTOS DE INTERFAZ",
+    Icon = "audio-lines",
+    Value = MATRIXHUB_CONFIG.UIAudioEnabled == true,
+    Callback = function(enabled)
+        MATRIXHUB_CONFIG.UIAudioEnabled = enabled == true
+        SaveMatrixHubConfig()
+        if enabled then PlayMatrixUISound("Notice") end
+    end
+})
+Sonidos:Slider({
+    Title = "VOLUMEN DE INTERFAZ",
+    Icon = "volume-1",
+    Value = { Min = 0, Max = 1, Default = MATRIXHUB_CONFIG.UIAudioVolume },
+    Callback = function(value)
+        MATRIXHUB_CONFIG.UIAudioVolume = math.clamp(value, 0, 1)
+        for _, sound in pairs(MatrixUISoundObjects) do sound.Volume = MATRIXHUB_CONFIG.UIAudioVolume end
+        SaveMatrixHubConfig()
+    end
+})
+Sonidos:Paragraph({
+    Title = "SONIDO GLOBAL DE INTERFAZ",
+    Desc = "ID fijo: 136580485249742. Se reproduce al pulsar botones y opciones. El sonido de inventario/muerte conserva su configuración independiente."
+})
+Sonidos:Button({
+    Title = "PROBAR SONIDO DE INTERFAZ",
+    Icon = "play",
+    Callback = function()
+        PlayMatrixUISound("Click")
+    end
+})
+end
+
+
 launchMatrixHub = function()
 local _version = "1.6.66"
 local MATRIXHUB_UI = loadstring(game:HttpGet("https://raw.githubusercontent.com/matrixxhub/duelos-matrixhub/test/esp-tracer-optimization-2026-12-04/MatrixHubUILibrary.lua"))()
@@ -6460,231 +6689,7 @@ Otros:Input({
     end
 })
 
-local KillSoundEnabled = MATRIXHUB_CONFIG.KillSoundEnabled == true
-local SelectedKillSound = MATRIXHUB_CONFIG.SelectedKillSound or "ES HACKER"
-local KillSoundVolume = math.clamp(tonumber(MATRIXHUB_CONFIG.KillSoundVolume) or 1, 1, 3)
--- Estas variables se declaran antes de PlayKillSound para que el detector
--- de kills y los controles de la interfaz compartan el mismo estado.
-local CustomKillSoundId = tostring(MATRIXHUB_CONFIG.CustomKillSoundId or ""):gsub("%D", "")
-local UseCustomKillSoundId = MATRIXHUB_CONFIG.UseCustomKillSound == true and CustomKillSoundId ~= ""
-
-local KillSounds = {
-    { Name = "ES HACKER",       Id = "126835547301650" },
-    { Name = "DOMIDIOS VOLVÍ",         Id = "75227901457581" },
-    { Name = "BOYKA APLICACIÓN",         Id = "74574513441326" },
-    { Name = "AGÁRRATE DOMIDIOS",        Id = "132837271823305" },
-
-{ Name = "SUAVE SUAVE",         Id = "107166596193919" },
-
-    { Name = "ESTRELLA",          Id = "109296938403067" },
-
-   { Name = "HOMERO",          Id = "107160032032558" },
-
-   { Name = "ENRIQUE",          Id = "90587302577727" },
-
-   { Name = "INSTANT KILL",       Id = "123241937853661" },
-   { NAME = "FORMITE KILL",       id = "88904497870262" }, 
-
-}
-
-local savedSoundExists = false
-for _, soundOption in ipairs(KillSounds) do
-    if soundOption.Name == SelectedKillSound then
-        savedSoundExists = true
-        break
-    end
-end
-if not savedSoundExists then
-    SelectedKillSound = "ES HACKER"
-    MATRIXHUB_CONFIG.SelectedKillSound = SelectedKillSound
-    SaveMatrixHubConfig()
-end
-
-local KillSoundPlayer = Instance.new("Sound")
-KillSoundPlayer.Name = "MATRIXHUB_KillSound"
-KillSoundPlayer.Volume = KillSoundVolume
-KillSoundPlayer.Looped = false
-KillSoundPlayer.Parent = game:GetService("SoundService")
-
-local function GetKillSoundIdByName(soundName)
-    for _, s in ipairs(KillSounds) do
-        if s.Name == soundName then return s.Id end
-    end
-    return KillSounds[1].Id
-end
-
-local function PlayKillSound()
-    if not KillSoundEnabled then return end
-
-    local soundId = GetKillSoundIdByName(SelectedKillSound)
-    if UseCustomKillSoundId and CustomKillSoundId ~= "" then
-        soundId = CustomKillSoundId
-    end
-    if not soundId or soundId == "" then return end
-
-    KillSoundPlayer:Stop()
-    KillSoundPlayer.SoundId = "rbxassetid://" .. tostring(soundId)
-    KillSoundPlayer.Volume = KillSoundVolume
-    KillSoundPlayer:Play()
-end
-
-local lastKillSoundTime = 0
-local function TryPlayKillSound()
-    if not KillSoundEnabled then return end
-    local now = tick()
-    if now - lastKillSoundTime < 0.08 then return end
-    lastKillSoundTime = now
-    PlayKillSound()
-end
-
-local function SetupKillSoundDetector()
-    local KILL_STAT_NAMES = { kos = true, kills = true, kill = true, ko = true, killed = true, eliminations = true, kills_count = true }
-    local function HookStatValue(stat)
-        if not stat or not (stat:IsA("IntValue") or stat:IsA("NumberValue")) then return end
-        if not KILL_STAT_NAMES[string.lower(stat.Name)] then return end
-        if stat:GetAttribute("MatrixHubKOHooked") then return end
-        stat:SetAttribute("MatrixHubKOHooked", true)
-        local lastVal = stat.Value
-        stat:GetPropertyChangedSignal("Value"):Connect(function()
-            if stat.Value > lastVal then TryPlayKillSound() end
-            lastVal = stat.Value
-        end)
-    end
-    local function HookLeaderstatsContainer(container)
-        if not container then return end
-        for _, stat in ipairs(container:GetChildren()) do HookStatValue(stat) end
-        container.ChildAdded:Connect(HookStatValue)
-    end
-    for _, attrName in ipairs({"KOs","Kills","kos","kills","KO","killed","Eliminations"}) do
-        local lastVal = tonumber(LP:GetAttribute(attrName))
-        LP:GetAttributeChangedSignal(attrName):Connect(function()
-            local newVal = tonumber(LP:GetAttribute(attrName))
-            if newVal ~= nil and lastVal ~= nil and newVal > lastVal then TryPlayKillSound() end
-            lastVal = newVal
-        end)
-    end
-    if LP:FindFirstChild("leaderstats") then HookLeaderstatsContainer(LP:FindFirstChild("leaderstats")) end
-    LP.ChildAdded:Connect(function(child)
-        if child.Name == "leaderstats" then HookLeaderstatsContainer(child) end
-    end)
-    local function HookKillOnCharacter(targetPlayer, character)
-        local humanoid = character:WaitForChild("Humanoid", 5)
-        if not humanoid then return end
-        humanoid.Died:Connect(function()
-            if not KillSoundEnabled then return end
-            local tag = humanoid:FindFirstChild("creator")
-            if tag and tag.Value == LP then TryPlayKillSound() end
-        end)
-    end
-    local function HookKillPlayer(targetPlayer)
-        if targetPlayer == LP then return end
-        if targetPlayer.Character then task.spawn(HookKillOnCharacter, targetPlayer, targetPlayer.Character) end
-        targetPlayer.CharacterAdded:Connect(function(c) HookKillOnCharacter(targetPlayer, c) end)
-    end
-    for _, p in ipairs(Players:GetPlayers()) do HookKillPlayer(p) end
-    Players.PlayerAdded:Connect(HookKillPlayer)
-end
-SetupKillSoundDetector()
-
--- SECCION INDEPENDIENTE: SONIDOS
-Sonidos:Section({ Title = "SONIDO DE MUERTE", Icon = "music", Opened = true })
-
-Sonidos:Toggle({
-    Title = "ACTIVAR SONIDO DE MUERTE",
-    Value = KillSoundEnabled,
-    Callback = function(v)
-        KillSoundEnabled = v
-        MATRIXHUB_CONFIG.KillSoundEnabled = v
-        SaveMatrixHubConfig()
-        if not v then KillSoundPlayer:Stop() end
-    end
-})
-
-Sonidos:Input({
-    Title = "ID PERSONALIZADO DEL SONIDO",
-    Value = CustomKillSoundId,
-    Placeholder = "Ejemplo: 1234567890",
-    Callback = function(text)
-        local digits = tostring(text or ""):gsub("%D", "")
-        CustomKillSoundId = digits
-        UseCustomKillSoundId = digits ~= ""
-        MATRIXHUB_CONFIG.CustomKillSoundId = digits
-        MATRIXHUB_CONFIG.UseCustomKillSound = digits ~= ""
-        SaveMatrixHubConfig()
-    end
-})
-
-local KillSoundDropdownValues = {}
-for _, s in ipairs(KillSounds) do table.insert(KillSoundDropdownValues, s.Name) end
-
-Sonidos:Dropdown({
-    Title = "SONIDOS PREDETERMINADOS",
-    Values = KillSoundDropdownValues,
-    Value = SelectedKillSound,
-    Callback = function(selected)
-        SelectedKillSound = selected
-        UseCustomKillSoundId = false
-        MATRIXHUB_CONFIG.SelectedKillSound = selected
-        MATRIXHUB_CONFIG.UseCustomKillSound = false
-        SaveMatrixHubConfig()
-    end
-})
-
-Sonidos:Slider({
-    Title = "VOLUMEN SONIDO",
-    Value = { Min = 1, Max = 3, Default = KillSoundVolume },
-    Callback = function(v)
-        KillSoundVolume = v
-        KillSoundPlayer.Volume = v
-        MATRIXHUB_CONFIG.KillSoundVolume = v
-        SaveMatrixHubConfig()
-    end
-})
-
-Sonidos:Button({
-    Title = "PROBAR SONIDO",
-    Icon = "play",
-    Callback = function()
-        local wasEnabled = KillSoundEnabled
-        KillSoundEnabled = true
-        PlayKillSound()
-        KillSoundEnabled = wasEnabled
-    end
-})
-
--- MATRIX AUDIO // efectos de interfaz independientes del sonido de muerte.
-Sonidos:Section({ Title = "MATRIX AUDIO // INTERFAZ", Icon = "volume-2", Opened = true })
-Sonidos:Toggle({
-    Title = "EFECTOS DE INTERFAZ",
-    Icon = "audio-lines",
-    Value = MATRIXHUB_CONFIG.UIAudioEnabled == true,
-    Callback = function(enabled)
-        MATRIXHUB_CONFIG.UIAudioEnabled = enabled == true
-        SaveMatrixHubConfig()
-        if enabled then PlayMatrixUISound("Notice") end
-    end
-})
-Sonidos:Slider({
-    Title = "VOLUMEN DE INTERFAZ",
-    Icon = "volume-1",
-    Value = { Min = 0, Max = 1, Default = MATRIXHUB_CONFIG.UIAudioVolume },
-    Callback = function(value)
-        MATRIXHUB_CONFIG.UIAudioVolume = math.clamp(value, 0, 1)
-        for _, sound in pairs(MatrixUISoundObjects) do sound.Volume = MATRIXHUB_CONFIG.UIAudioVolume end
-        SaveMatrixHubConfig()
-    end
-})
-Sonidos:Paragraph({
-    Title = "SONIDO GLOBAL DE INTERFAZ",
-    Desc = "ID fijo: 136580485249742. Se reproduce al pulsar botones y opciones. El sonido de inventario/muerte conserva su configuración independiente."
-})
-Sonidos:Button({
-    Title = "PROBAR SONIDO DE INTERFAZ",
-    Icon = "play",
-    Callback = function()
-        PlayMatrixUISound("Click")
-    end
-})
+MATRIXHUB_SetupSoundSections(Sonidos, LP, SaveMatrixHubConfig, PlayMatrixUISound, MatrixUISoundObjects)
 
 Movimiento:Section({ Title = "ANTI CHEATS V2", Icon = "shield-check", Opened = true })
 
