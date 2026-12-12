@@ -7308,6 +7308,30 @@ local MATRIXHUB_AUTOSAVE_TOKEN = {}
 local MATRIXHUB_AUTOSAVE_ENV_OK = pcall(function()
     MATRIXHUB_EXEC_ENV.__MATRIXHUB_AUTOSAVE_TOKEN = MATRIXHUB_AUTOSAVE_TOKEN
 end)
+
+task.spawn(function()
+    while true do
+        task.wait(15)
+
+        -- Si el ejecutor permite compartir entorno, una ejecución nueva reemplaza este token.
+        if MATRIXHUB_AUTOSAVE_ENV_OK then
+            local envOk, currentToken = pcall(function()
+                return MATRIXHUB_EXEC_ENV.__MATRIXHUB_AUTOSAVE_TOKEN
+            end)
+            if not envOk or currentToken ~= MATRIXHUB_AUTOSAVE_TOKEN then
+                break
+            end
+        end
+
+        local okSave, saved, saveError = pcall(WriteMatrixHubConfig)
+        if not okSave or saved ~= true then
+            local reason = okSave and saveError or saved
+            RecordMatrixHubError("AUTO SAVE", reason or "No se pudo guardar la configuración")
+            warn("[Matrix Hub] AutoSave: " .. tostring(reason or "falló la escritura"))
+        end
+    end
+end)
+
 end -- FIN DE launchMatrixHub
 
 -- El splash permanece durante la carga real y tiene una duración mínima visible.
@@ -7341,26 +7365,5 @@ task.spawn(function()
     end
 end)
 
-task.spawn(function()
-    while true do
-        task.wait(15)
 
-        -- Si el ejecutor permite compartir entorno, una ejecución nueva reemplaza este token.
-        if MATRIXHUB_AUTOSAVE_ENV_OK then
-            local envOk, currentToken = pcall(function()
-                return MATRIXHUB_EXEC_ENV.__MATRIXHUB_AUTOSAVE_TOKEN
-            end)
-            if not envOk or currentToken ~= MATRIXHUB_AUTOSAVE_TOKEN then
-                break
-            end
-        end
-
-        local okSave, saved, saveError = pcall(WriteMatrixHubConfig)
-        if not okSave or saved ~= true then
-            local reason = okSave and saveError or saved
-            RecordMatrixHubError("AUTO SAVE", reason or "No se pudo guardar la configuración")
-            warn("[Matrix Hub] AutoSave: " .. tostring(reason or "falló la escritura"))
-        end
-    end
-end)
 
