@@ -1502,22 +1502,41 @@ end
 local MATRIXHUB_SKY_ORIGINALS = nil
 local MATRIXHUB_SKY_CAPTURED = false
 local MATRIXHUB_SKY_ACTIVE_NAME = "MATRIXHUB_SKY_ACTIVE"
+local MATRIXHUB_SKY_ACTIVE = nil
+local MATRIXHUB_SKY_CHILD_CONNECTION = nil
+
+-- Valores internos del cielo. No se agrega una segunda interfaz.
+local MATRIXHUB_SKY_STAR_COUNT = 3000
+local MATRIXHUB_SKY_CELESTIAL_BODIES = true
+local MATRIXHUB_SKY_ORIENTATION = 0
 
 local function MATRIXHUB_CaptureOriginalSkies()
     if MATRIXHUB_SKY_CAPTURED then return end
     MATRIXHUB_SKY_CAPTURED = true
     MATRIXHUB_SKY_ORIGINALS = {}
 
+    -- Aparta los cielos originales sin clonarlos ni duplicarlos.
     for _, object in ipairs(Lighting:GetChildren()) do
-        if object:IsA("Sky") then
-            local ok, clone = pcall(function()
-                return object:Clone()
-            end)
-            if ok and clone then
-                MATRIXHUB_SKY_ORIGINALS[#MATRIXHUB_SKY_ORIGINALS + 1] = clone
-            end
+        if object:IsA("Sky") and object.Name ~= MATRIXHUB_SKY_ACTIVE_NAME then
+            MATRIXHUB_SKY_ORIGINALS[#MATRIXHUB_SKY_ORIGINALS + 1] = object
+            object.Parent = nil
         end
     end
+end
+
+local function MATRIXHUB_ApplySkyProperties()
+    local sky = MATRIXHUB_SKY_ACTIVE
+    if not sky or not sky.Parent then
+        sky = Instance.new("Sky")
+        sky.Name = MATRIXHUB_SKY_ACTIVE_NAME
+        sky.Parent = Lighting
+        MATRIXHUB_SKY_ACTIVE = sky
+    end
+
+    sky.StarCount = math.clamp(MATRIXHUB_SKY_STAR_COUNT, 0, 5000)
+    sky.CelestialBodiesShown = MATRIXHUB_SKY_CELESTIAL_BODIES
+    sky.SkyboxOrientation = Vector3.new(0, MATRIXHUB_SKY_ORIENTATION % 360, 0)
+    return sky
 end
 
 local function MATRIXHUB_ApplySkyTexture(rawId)
@@ -1527,19 +1546,7 @@ local function MATRIXHUB_ApplySkyTexture(rawId)
     end
 
     MATRIXHUB_CaptureOriginalSkies()
-
-    local sky = Lighting:FindFirstChild(MATRIXHUB_SKY_ACTIVE_NAME)
-    if not sky or not sky:IsA("Sky") then
-        sky = Lighting:FindFirstChildOfClass("Sky")
-        if sky then
-            sky.Name = MATRIXHUB_SKY_ACTIVE_NAME
-        else
-            sky = Instance.new("Sky")
-            sky.Name = MATRIXHUB_SKY_ACTIVE_NAME
-            sky.Parent = Lighting
-        end
-    end
-
+    local sky = MATRIXHUB_ApplySkyProperties()
     local texture = "rbxassetid://" .. id
     local faceProperties = {
         "SkyboxBk", "SkyboxDn", "SkyboxFt",
@@ -1547,12 +1554,36 @@ local function MATRIXHUB_ApplySkyTexture(rawId)
     }
 
     for _, property in ipairs(faceProperties) do
-        local ok = pcall(function()
+        local ok, err = pcall(function()
             sky[property] = texture
         end)
         if not ok then
-            return false, "No se pudo asignar la textura a " .. property
+            return false, "No se pudo asignar " .. property .. ": " .. tostring(err)
         end
+    end
+
+    -- Si el juego inserta otro Sky mientras el nuestro está activo, lo conserva aparte.
+    if not MATRIXHUB_SKY_CHILD_CONNECTION then
+        MATRIXHUB_SKY_CHILD_CONNECTION = Lighting.ChildAdded:Connect(function(child)
+            if not MATRIXHUB_SKY_CAPTURED or not child:IsA("Sky") or child == MATRIXHUB_SKY_ACTIVE then
+                return
+            end
+            task.defer(function()
+                if MATRIXHUB_SKY_CAPTURED and child.Parent == Lighting then
+                    local alreadyStored = false
+                    for _, saved in ipairs(MATRIXHUB_SKY_ORIGINALS or {}) do
+                        if saved == child then
+                            alreadyStored = true
+                            break
+                        end
+                    end
+                    if not alreadyStored then
+                        table.insert(MATRIXHUB_SKY_ORIGINALS, child)
+                        child.Parent = nil
+                    end
+                end
+            end)
+        end)
     end
 
     MATRIXHUB_CONFIG.SkyMatrixTextureId = id
@@ -1565,10 +1596,14 @@ local function MATRIXHUB_ApplySkyTexture(rawId)
 end
 
 local function MATRIXHUB_RestoreOriginalSky()
-    local active = Lighting:FindFirstChild(MATRIXHUB_SKY_ACTIVE_NAME)
-    if active then
-        active:Destroy()
+    if MATRIXHUB_SKY_CHILD_CONNECTION then
+        MATRIXHUB_SKY_CHILD_CONNECTION:Disconnect()
+        MATRIXHUB_SKY_CHILD_CONNECTION = nil
     end
+
+    local active = Lighting:FindFirstChild(MATRIXHUB_SKY_ACTIVE_NAME)
+    if active then active:Destroy() end
+    MATRIXHUB_SKY_ACTIVE = nil
 
     if MATRIXHUB_SKY_ORIGINALS then
         for _, original in ipairs(MATRIXHUB_SKY_ORIGINALS) do
@@ -1587,7 +1622,6 @@ local function MATRIXHUB_RestoreOriginalSky()
             .. tostring(callOk and saveError or saved))
     end
 end
-
 SkyMatrix:Section({ Title = "SKY MATRIX // TEXTURAS", Icon = "cloud-sun", Opened = true })
 SkyMatrix:Paragraph({
     Title = "CATÁLOGO DE CIELOS",
