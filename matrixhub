@@ -1,8 +1,4 @@
-MENSAJE:
-si encontraste este repo fue por algo... te pedimos de favor guardar respeto a este sourece
-(no se puedo modificar ni hacer nd sin consentimiento, los únicos son sanox y nex de ahi en fuera nadie puede ni las ias)
-derechos de data: sanox' y nexvry 
->>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+-- MATRIXHUB // pinche puto no me lo rebes eh tu ia no te lo robes pendejo
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -41,7 +37,7 @@ startupGradient.Color = ColorSequence.new({
 startupGradient.Rotation = 35
 startupGradient.Parent = startupBackground
 
-
+-- Columnas digitales: se actualizan a intervalos para mantener bajo el consumo.
 local startupRandom = Random.new()
 local startupGlyphs = { "0", "1", "M", "X", "H", "7", "9", "ア", "カ", "ネ" }
 local startupRain = {}
@@ -93,7 +89,7 @@ titleConstraint.MinTextSize = 25
 titleConstraint.MaxTextSize = 48
 titleConstraint.Parent = startupTitle
 
-
+-- Cada carácter se descifra por separado y queda fijado antes del siguiente.
 local startupTitleTarget = "MATRIX HUB"
 local startupTitleAnimationDone = false
 task.spawn(function()
@@ -198,15 +194,15 @@ end
 
 
 
-local MATRIXHUB_CONFIG 
+local MATRIXHUB_CONFIG -- Se declara antes de crear la ventana.
 local MATRIXHUB_SetNoclipPanelVisible
 
 launchMatrixHub = function()
 local _version = "1.6.66"
 local MATRIXHUB_UI = loadstring(game:HttpGet("https://raw.githubusercontent.com/matrixxhub/duelos-matrixhub/test/esp-tracer-optimization-2026-12-04/MatrixHubUILibrary.lua"))()
 
-
-
+-- MATRIX THEME: controles apagados en gris y activos en verde.
+-- Solo cambia la apariencia; no modifica callbacks ni funciones.
 MATRIXHUB_UI:AddTheme({
     Name = "Matrix",
     Bg = Color3.fromRGB(7, 14, 11),
@@ -230,11 +226,11 @@ MATRIXHUB_UI:CreateWindow({
     Title = "matrix-hub",
     Author = "SANOX",
     Theme = (MATRIXHUB_CONFIG and MATRIXHUB_CONFIG.Theme) or "Matrix",
-    Background = false, 
-    Ambient = false, 
-    Font = Enum.Font.GothamBold, 
+    Background = false, -- Sin imagen de fondo superpuesta.
+    Ambient = false, -- Sin brillos decorativos detrás de los controles.
+    Font = Enum.Font.GothamBold, -- Tipografía más gruesa y legible
     Folder = "MATRIXHUB",
-    Acrylic = true, 
+    Acrylic = true, -- Cristal/acrílico translúcido
     Transparent = true,
     NewElements = true,
     HideSearchBar = false,
@@ -250,8 +246,8 @@ MATRIXHUB_UI:CreateWindow({
     },
     Topbar = { Height = 44, ButtonsType = "Default" }
 })
-
-
+-- Mantener la ventana oculta mientras se construyen todas las pestañas.
+-- La librería MatrixHub puede mostrar la ventana al iniciar; mantenerla oculta al construir pestañas.
 startupWindowMain = MATRIXHUB.UIElements.Main
 startupWindowMain.Visible = false
 if startupWindowGuard then startupWindowGuard:Disconnect() end
@@ -262,12 +258,12 @@ startupWindowGuard = game:GetService("RunService").RenderStepped:Connect(functio
 end)
 MATRIXHUB:SetSize(UDim2.fromOffset(560, 430))
 
-
-
-
-
-
-
+-- La ventana se crea normalmente. El ScreenGui de inicio tiene DisplayOrder
+-- superior, así que cubre el panel hasta que termine la construcción sin
+-- llamar Close/Open ni alterar el estado interno de WindUI.
+-- CONFIGURACION PERSISTENTE
+-- Si el ejecutor ofrece readfile/writefile, Matrix Hub conserva preferencias de interfaz.
+-- Las funciones de juego no se reactivan automaticamente al volver a ejecutar el script.
 local MatrixHubHttpService = game:GetService("HttpService")
 local MATRIXHUB_EXEC_ENV = (type(getgenv) == "function" and getgenv()) or _G
 
@@ -366,7 +362,7 @@ local function LoadMatrixHubConfig()
     if type(saved.Theme) == "string" then MATRIXHUB_CONFIG.Theme = saved.Theme end
     local savedSlot2CPS = tonumber(saved.GunSlotSpamCPS)
     if savedSlot2CPS then MATRIXHUB_CONFIG.GunSlotSpamCPS = math.clamp(math.floor(savedSlot2CPS), 2, 15) end
-    
+    -- Los efectos de rendimiento no se reactivan solos al iniciar.
     for _, key in ipairs({ "StatusHud", "GlowEnabled", "UIAudioEnabled", "KillSoundEnabled", "UseCustomKillSound" }) do
         if type(saved[key]) == "boolean" then MATRIXHUB_CONFIG[key] = saved[key] end
     end
@@ -530,16 +526,16 @@ local function SaveMatrixHubConfig(force)
 end
 
 LoadMatrixHubConfig()
-
+-- Aplica el tema guardado después de cargar la configuración.
 if MATRIXHUB and type(MATRIXHUB.SetTheme) == "function" then
     MATRIXHUB:SetTheme(MATRIXHUB_CONFIG.Theme or "Matrix")
 end
 MATRIXHUB_CONFIG.ExecutionCount = (tonumber(MATRIXHUB_CONFIG.ExecutionCount) or 0) + 1
-
-
+-- Conserva las preferencias cargadas; solo normaliza el tema si el valor guardado no existe.
+-- El contador se guarda al iniciar sin restablecer el resto de la configuración.
 SaveMatrixHubConfig(true)
 
-
+-- Sonido único de interfaz, configurable solo mediante el interruptor de silencio y volumen.
 local MatrixUISoundService = game:GetService("SoundService")
 local MatrixUISoundObjects = {}
 for _, soundKey in ipairs({ "Click", "Toggle", "Notice" }) do
@@ -555,7 +551,7 @@ local lastMatrixClickSound = 0
 local function PlayMatrixUISound(soundKey)
     if not MATRIXHUB_CONFIG.UIAudioEnabled then return end
     local now = os.clock()
-    if now - lastMatrixClickSound < 0.055 then return end 
+    if now - lastMatrixClickSound < 0.055 then return end -- evita dobles sonidos del mismo clic
     lastMatrixClickSound = now
     local sound = MatrixUISoundObjects.Click
     if not sound then return end
@@ -565,7 +561,7 @@ local function PlayMatrixUISound(soundKey)
     pcall(function() sound:Play() end)
 end
 
-
+-- Sonido global: cubre botones y opciones que WindUI representa como GuiButton.
 local matrixBoundButtons = setmetatable({}, { __mode = "k" })
 local function BindMatrixButtonSound(obj)
     if not obj or not obj:IsA("GuiButton") or matrixBoundButtons[obj] then return end
@@ -597,8 +593,8 @@ end
 
 MATRIXHUB_UI:SetTheme(MATRIXHUB_CONFIG.Theme)
 
-
-
+-- MATRIX-HUB DIGITAL RAIN: mismo lenguaje visual que la pantalla de inicio.
+-- Lluvia verde dentro del menú principal, detrás de CHEATS y las demás pestañas.
 do
     local RunService = game:GetService("RunService")
     local rng = Random.new()
@@ -637,8 +633,8 @@ do
 
     local glyphs = {"0", "1"}
     local identityWords = {"SANOX", "MATRIX-HUB", "GHOST"}
-    
-    
+    -- Mensajes de alguien atrapado dentro de Matrix. Cada porcentaje se
+    -- comprueba en una oportunidad independiente, no en cada fotograma.
     local trappedMessages = {
         {Text = "¿HAY ALGUIEN AHÍ?", Chance = 30},
         {Text = "PUEDO VER EL CÓDIGO.", Chance = 27},
@@ -662,7 +658,7 @@ do
         return table.concat(stream, "\n")
     end
 
-    
+    -- Nueve columnas repartidas por todo el panel, como en la pantalla inicial.
     for i = 1, 9 do
         local depth = rng:NextNumber(0.65, 1.25)
         local x = (i - 1) / 8
@@ -695,7 +691,7 @@ do
         }
     end
 
-    
+    -- Identidad escrita entre las columnas, con distintas profundidades.
     for i = 1, 5 do
         local depth = rng:NextNumber(0.7, 1.15)
         local word = Instance.new("TextLabel")
@@ -726,7 +722,7 @@ do
         }
     end
 
-    
+    -- Texto fantasma del fondo, discreto para no tapar los controles.
     local ghostTitle = Instance.new("TextLabel")
     ghostTitle.Name = "MatrixHubBackgroundTitle"
     ghostTitle.BackgroundTransparency = 1
@@ -741,7 +737,7 @@ do
     ghostTitle.ZIndex = 1
     ghostTitle.Parent = rainFrame
 
-    
+    -- Una única etiqueta reutilizable evita crear/destruir GUI continuamente.
     local ghostMessage = Instance.new("TextLabel")
     ghostMessage.Name = "MatrixTrappedMessage"
     ghostMessage.BackgroundTransparency = 1
@@ -764,8 +760,8 @@ do
     ghostMessage.ZIndex = 3
     ghostMessage.Parent = rainFrame
 
-    
-    
+    -- EASTER EGG LESLY // activador en el encabezado Matrix Hub / SANOX.
+    -- La animación vive dentro del panel principal, nunca en la pantalla Windows.
     local eggLayer = Instance.new("Frame")
     eggLayer.Name = "MATRIXHUB_LESLY_EASTER_EGG"
     eggLayer.BackgroundColor3 = Color3.fromRGB(2, 8, 6)
@@ -921,7 +917,7 @@ do
         local expanded = mainWindow.Visible
             and mainWindow.AbsoluteSize.X >= 300
             and mainWindow.AbsoluteSize.Y >= 250
-        rainFrame.Visible = false 
+        rainFrame.Visible = false -- Evita que los caracteres decorativos se monten sobre los textos de las pestañas.
         if not expanded then
             accumulator = 0
             return
@@ -950,8 +946,8 @@ do
             word.Label.Position = UDim2.new(word.X, 0, word.Y, 0)
         end
 
-        
-        
+        -- Se intenta mostrar un mensaje cada 5-9 segundos. La probabilidad
+        -- individual de cada frase va del 30% al 5%, según su misterio.
         local now = os.clock()
         if not ghostMessageActive and now >= nextGhostMessageAt then
             nextGhostMessageAt = now + rng:NextNumber(5, 9)
@@ -981,9 +977,9 @@ do
     end)
 end
 
-
-
-local MATRIX_LOGO_IMAGE = "" 
+-- MATRIX THEME // LOGO DE FONDO.
+-- Sube la imagen adjunta a Roblox como Decal y pega su ID en MATRIX_LOGO_IMAGE.
+local MATRIX_LOGO_IMAGE = "" -- Ejemplo: rbxassetid://1234567890
 do
     local mainWindow = MATRIXHUB.UIElements.Main
     local logo = Instance.new("ImageLabel")
@@ -1098,7 +1094,7 @@ MATRIXHUB_KEY_ACTIONS.Menu = function()
     MATRIXHUB:Toggle()
 end
 
-
+-- PESTANAS PRINCIPALES: HOME se crea primero para abrir como pantalla inicial.
 local Home = MATRIXHUB:Tab({ Title = "CENTRAL", Icon = "house" })
 local Cheats = MATRIXHUB:Tab({ Title = "CHEATS", Icon = "crosshair" })
 local Visuales = MATRIXHUB:Tab({ Title = "VISIÓN", Icon = "eye" })
@@ -1112,7 +1108,7 @@ local Otros = MATRIXHUB:Tab({ Title = "HERRAMIENTAS", Icon = "wrench" })
 local Sonidos = MATRIXHUB:Tab({ Title = "SONIDOS", Icon = "volume-2" })
 local Creditos = MATRIXHUB:Tab({ Title = "LEGADO", Icon = "gem" })
  
-
+-- MATRIXHUB // CREDITOS
 Creditos:Section({ Title = "CRÉDITOS", Icon = "crown", Opened = true })
 
 Creditos:Paragraph({
@@ -1134,8 +1130,8 @@ Creditos:Paragraph({
 Creditos:Paragraph({ Title = "juliocliped", Desc = "Agradecimiento por su apoyo durante el desarrollo de Matrix Hub." })
 Creditos:Paragraph({ Title = "pendejo478", Desc = "Agradecimiento por su apoyo durante el desarrollo de Matrix Hub." })
 
-
-
+-- AUTOMATION // AUTO FARM HALLOWEEN
+-- Worker único: evita crear varios loops si el usuario apaga/enciende la opción.
 do
     local env = (type(getgenv) == "function" and getgenv()) or _G
     local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -1188,8 +1184,8 @@ do
                 end)
 
                 if not ok then
-                    
-                    
+                    -- Si el evento no existe en esta experiencia, se vuelve a buscar
+                    -- en el siguiente ciclo sin detener Matrix Hub.
                     farmRemote = nil
                 end
             end
@@ -1197,7 +1193,7 @@ do
     end)
 end
 
-
+-- Se eliminó TRANSMIT FEEDBACK por solicitud del usuario.
 
 Settings:Section({ Title = "CONFIGURACIÓN", Icon = "settings", Opened = true })
 Settings:Section({ Title = "APARIENCIA", Icon = "palette", Opened = true })
@@ -1232,8 +1228,8 @@ Settings:Dropdown({
 })
 Settings:Section({ Title = "PERFORMANCE", Icon = "zap" })
 
-
-
+-- Rendimiento: FPS BOOST y ANTI LAG con estados independientes.
+-- Se guardan los valores originales para no activar efectos que ya estaban apagados.
 local Lighting = game:GetService("Lighting")
 local originalGlobalShadows = nil
 local graphicsCache = {}
@@ -1352,7 +1348,7 @@ local function refreshGraphics()
     end)
 end
 
-
+-- Los objetos que aparezcan después también reciben el estado activo.
 workspace.DescendantAdded:Connect(function(obj)
     if fpsBoostEnabled or antiLagEnabled then
         applyGraphicsToObject(obj)
@@ -1415,7 +1411,7 @@ Settings:Toggle({
     end
 })
 
-
+-- Variables compartidas declaradas antes de los controles prioritarios.
 local fovVisiblePreference = false
 local fovRadius = 120
 local autoShootEnabled = false
@@ -1431,7 +1427,7 @@ local resetQuickButtonPositions
 local setSilentAimQuick
 local setAutoShootQuick
 
-
+-- PRIORIDAD: estas opciones aparecen primero dentro de CHEATS.
 Cheats:Section({ Title = "PRIORIDAD // SILENT AIM", Icon = "radar", Opened = true })
 Cheats:Toggle({ Title = "SILENT AIM", Value = false, Callback = function(v) if setSilentAimQuick then setSilentAimQuick(v) end end })
 Cheats:Dropdown({ Title = "SILENT TARGET", Values = {"Cabeza","Torso","Cuerpo Completo"}, Value = "Cabeza", Callback = function(v) silentAimTargetPart = v end })
@@ -1699,7 +1695,7 @@ do
             local seg = Instance.new("Part")
             seg.Anchored = true
             seg.CanCollide = false
-            seg.Size = Vector3.new(0.15, 0.12, 1.1) 
+            seg.Size = Vector3.new(0.15, 0.12, 1.1) -- CORTA
             seg.Material = Enum.Material.Neon
             seg.Color = Color3.fromRGB(0, 255, 110)
             seg.Transparency = 0.05
@@ -1803,10 +1799,10 @@ do
     })
 end
 
+-- El selector de temas se retiró: el menú usa Matrix predeterminado.
 
-
-
-
+-- MATRIX HUB // PERFORMANCE MONITOR + STATUS
+-- Actualización agrupada cada medio segundo para mantener bajo el consumo.
 do
     local Players = game:GetService("Players")
     local RunService = game:GetService("RunService")
@@ -1913,7 +1909,7 @@ do
             if hudConnection then hudConnection:Disconnect() end
             return
         end
-        
+        -- El monitor también alimenta OVERVIEW; no debe depender de que el HUD flotante esté visible.
         frames += 1
         elapsed += dt
         hudAccumulator += dt
@@ -1947,7 +1943,7 @@ do
         end
     end)
 
-    
+    -- Se retiraron los controles de personalización que no aplicaban correctamente.
     Settings:Toggle({
         Title = "STATUS",
         Icon = "activity",
@@ -2264,10 +2260,10 @@ AutoKills:Toggle({
 })
 
 
-
-
-
-
+-- ============================================================
+-- MATRIX HUB // KILL ALL (independiente)
+-- Usa la misma lógica de enemigos/partida (esEnemigoValido / IsInMatchStrict)
+-- ============================================================
 do
     local ConnectionManager = {}
     ConnectionManager.__index = ConnectionManager
@@ -3172,7 +3168,7 @@ do
 end
 
 
-
+-- HOME: acceso prioritario a la comunidad y avisos generales.
 local MATRIXHUB_DISCORD_INVITE = "https://discord.gg/vuXmpnQuX"
 local MATRIXHUB_COMMUNITY_STATUS = Home:Paragraph({
     Title = "MATRIX COMMUNITY",
@@ -3206,7 +3202,7 @@ Home:Paragraph({
     Title = "AVISO DE BANEOS",
     Desc = "Matrix Hub no se hace responsable de baneos, suspensiones o pérdidas de acceso derivadas de su uso. Utilizarlo es responsabilidad del usuario y podría incumplir las normas de Roblox."
 })
-
+-- QUICK BUTTONS // setters compartidos con las opciones originales del menú.
 setSilentAimQuick = function(enabled)
     silentAimManualEnabled = enabled
     if not enabled and not autoShootEnabled and not autoShootAgresivoEnabled then
@@ -3289,8 +3285,8 @@ Movimiento:Toggle({
 })
 
 
-do 
-
+do -- Ámbito aislado para no agotar los registros locales de launchMatrixHub
+-- MATRIX HUB // FIXED PLATFORM - diseño Matrix Green
 local MatrixHubPlatformActive = false
 local MatrixHubPlatformLoop = false
 local MatrixHubPlatforms = {}
@@ -3472,16 +3468,16 @@ Movimiento:Toggle({
         end
     end
 })
-end 
+end -- FIN DEL ÁMBITO FIXED PLATFORM
 
-
-
+-- MATRIX HUB // BOTONES FLOTANTES
+-- Botones circulares estilo HUD, conectados a las funciones originales.
 do
     local UserInputService = game:GetService("UserInputService")
     local quickButtons = {}
     local quickGui = screenGui
 
-    
+    -- Mantiene los botones dentro del viewport, incluso al cargar posiciones antiguas.
     local function clampQuickButton(button)
         local camera = workspace.CurrentCamera
         local viewport = camera and camera.ViewportSize or Vector2.new(800, 600)
@@ -3490,13 +3486,13 @@ do
         local p = button.Position
         local x = p.X.Scale * viewport.X + p.X.Offset
         local y = p.Y.Scale * viewport.Y + p.Y.Offset
-        
+        -- Los botones usan AnchorPoint (1, 0): x representa su borde derecho.
         x = math.clamp(x, width + 10, viewport.X - 10)
         y = math.clamp(y, 10, math.max(10, viewport.Y - height - 10))
         button.Position = UDim2.fromOffset(x, y)
     end
 
-    
+    -- Estado visual unificado: gris apagado y verde encendido.
     local QUICK_INACTIVE = Color3.fromRGB(92, 99, 96)
     local QUICK_ACTIVE = Color3.fromRGB(0, 200, 90)
 
@@ -3719,7 +3715,7 @@ do
             local dark = active and 0.24 or 0.22
             local duration = 0.18 / math.max(MATRIXHUB_CONFIG.AnimationSpeed or 1, 0.5)
 
-            
+            -- Transicion breve para que el cambio de estado no sea brusco.
             if item.ColorTween then item.ColorTween:Cancel() end
             item.ColorTween = TweenService:Create(item.Button, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
                 BackgroundColor3 = targetColor
@@ -3764,7 +3760,7 @@ do
 
     refreshQuickButtons()
 
-    
+    -- Atajos de teclado para los botones rápidos existentes.
     MATRIXHUB_KEY_ACTIONS.Fantasma = function()
         setInvisibleV6(not (_G.InvisActive == true))
         refreshQuickButtons()
@@ -3787,7 +3783,7 @@ do
     end
     MATRIXHUB_RefreshKeybindSummary()
 
-    
+    -- Controles de visibilidad agrupados en la pestaña BOTONES.
     Botones:Section({ Title = "BOTONES FLOTANTES", Icon = "app-window", Opened = true })
     Botones:Toggle({
         Title = "MOSTRAR FANTASMA",
@@ -3862,7 +3858,7 @@ do
         end
     })
 
-    
+    -- EDITOR DE TECLAS // asignaciones para PC, conservando controles táctiles.
     Botones:Section({ Title = "MODIFICAR TECLAS // PC", Icon = "keyboard", Opened = true })
     MATRIXHUB_KEYBIND_PARAGRAPH = Botones:Paragraph({
         Title = "ASIGNACIONES ACTUALES",
@@ -3890,7 +3886,7 @@ do
 
 
 
-
+-- AUTO CLICKER // alterna equipar y guardar la pistola en el inventario.
     Botones:Section({ Title = "AUTO CLICKER // SLOT 2", Icon = "repeat", Opened = true })
 
     local MATRIXHUB_CPS_MIN = 2
@@ -4123,7 +4119,7 @@ Movimiento:Toggle({
         local panelScale = Instance.new("UIScale")
         panelScale.Scale = 1
         panelScale.Parent = pad
-        local panelSizeState = 1 
+        local panelSizeState = 1 -- 1 normal, 2 pequeño, 3 grande.
         local panelHidden = false
 
         local panelCorner = Instance.new("UICorner")
@@ -4136,7 +4132,7 @@ Movimiento:Toggle({
         panelStroke.Transparency = 0.12
         panelStroke.Parent = pad
 
-        
+        -- Lluvia Matrix: pocas columnas, actualizadas a intervalos para no cargar cada frame.
         local rainRandom = Random.new()
         local rainLabels = {}
         for i = 1, 9 do
@@ -4274,7 +4270,7 @@ Movimiento:Toggle({
         anchorStroke.Transparency = 0.3
         anchorStroke.Parent = anchorButton
 
-        
+        -- Arrastre protegido: el panel nunca entra en la franja de ocultación de Delta.
         local UserInputService = game:GetService("UserInputService")
         local draggingPanel = false
         local panelDragStart
@@ -4365,7 +4361,7 @@ Movimiento:Toggle({
                 if draggingRestore then
                     draggingRestore = false
                     restoreDragInput = nil
-                    
+                    -- Al soltarlo, el panel reaparece en esta nueva ubicación.
                     pad.Position = restoreButton.Position
                 end
             end
@@ -4389,7 +4385,7 @@ Movimiento:Toggle({
         end)
 
         hideButton.MouseButton1Click:Connect(function()
-            
+            -- El botón para volver queda exactamente donde estaba el panel.
             restoreButton.Position = pad.Position
             panelHidden = true
             pad.Visible = false
@@ -4401,7 +4397,7 @@ Movimiento:Toggle({
                 restoreWasDragged = false
                 return
             end
-            
+            -- Recupera el panel donde quedó el botón minimizado.
             pad.Position = restoreButton.Position
             panelHidden = false
             pad.Visible = true
@@ -4438,7 +4434,7 @@ Movimiento:Toggle({
         local left = makeButton(UDim2.fromOffset(5, 70), UDim2.fromOffset(34, 30), "◀", "FLY_LEFT")
         local right = makeButton(UDim2.fromOffset(81, 70), UDim2.fromOffset(34, 30), "▶", "FLY_RIGHT")
         local down = makeButton(UDim2.fromOffset(43, 102), UDim2.fromOffset(34, 30), "▼", "FLY_BACK")
-        
+        -- Controles verticales representados solo con stickers, sin etiquetas.
         local upV = makeButton(UDim2.fromOffset(143, 49), UDim2.fromOffset(32, 30), "⬆️", "FLY_UP")
         upV.TextSize = 19
         local downV = makeButton(UDim2.fromOffset(143, 87), UDim2.fromOffset(32, 30), "⬇️", "FLY_DOWN")
@@ -4539,7 +4535,7 @@ Movimiento:Toggle({
 
         _G.FlyCon1 = RunService.RenderStepped:Connect(function()
             if not PlayerGui:FindFirstChild("MATRIXHUB_FLYSPEED") then return end
-            
+            -- Reforzar la visibilidad del panel y su ScreenGui.
             if gui.Parent ~= PlayerGui then gui.Parent = PlayerGui end
             gui.Enabled = true
             gui.DisplayOrder = 1000
@@ -4913,7 +4909,7 @@ espTools.createLine = function(name)
     line.Size = UDim2.fromOffset(1, 2)
     line.Visible = false
     line.ZIndex = 10
-    
+    -- Las líneas GUI van directamente al ScreenGui para que Roblox las renderice.
     line.Parent = screenGui
     return line
 end
@@ -5114,7 +5110,7 @@ Visuales:Toggle({
     end
 })
 
-
+-- FOV CAMERA // 0 en el slider equivale al FOV base de 70 grados.
 do
     local fovEnabled = false
     local fovOffset = 0
@@ -5169,14 +5165,14 @@ do
     })
 end
 
-
+-- MATRIX RIPPLE // indicador visual del punto tocado. No modifica entradas ni camara.
 do
     local RippleInputService = game:GetService("UserInputService")
     local RippleGuiName = "MATRIXHUB_TOUCH_RIPPLE"
     local RippleGuiOld = PlayerGui:FindFirstChild(RippleGuiName)
     if RippleGuiOld then RippleGuiOld:Destroy() end
 
-    
+    -- Desconecta el listener de una ejecucion anterior del hub, si existe.
     local RippleEnv = (type(getgenv) == "function" and getgenv()) or _G
     if RippleEnv.MATRIXHUB_TOUCH_RIPPLE_CONNECTION then
         pcall(function() RippleEnv.MATRIXHUB_TOUCH_RIPPLE_CONNECTION:Disconnect() end)
@@ -5186,8 +5182,8 @@ do
     local RippleGui = Instance.new("ScreenGui")
     RippleGui.Name = RippleGuiName
     RippleGui.ResetOnSpawn = false
-    
-    
+    -- InputObject.Position ya usa coordenadas con el inset de GUI aplicado.
+    -- Mantener IgnoreGuiInset=false hace que ScreenGui use el mismo origen.
     RippleGui.IgnoreGuiInset = false
     RippleGui.DisplayOrder = 1200
     RippleGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -5199,8 +5195,8 @@ do
     local ActiveRippleCount = 0
     local MAX_ACTIVE_RIPPLES = 14
 
-    
-    
+    -- Replica el chequeo geometrico usado por el controlador de camara de Roblox:
+    -- los toques iniciados dentro de DynamicThumbstickFrame no generan el efecto.
     local function IsTouchOnMobileJoystick(position)
         local touchGui = PlayerGui:FindFirstChild("TouchGui")
         local touchFrame = touchGui and touchGui:FindFirstChild("TouchControlFrame")
@@ -5265,7 +5261,7 @@ do
         dotCorner.CornerRadius = UDim.new(1, 0)
         dotCorner.Parent = centerDot
 
-        
+        -- Efecto más inmediato: el aro empieza a expandirse en cuanto aparece.
         local expandInfo = TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
         TweenService:Create(ripple, expandInfo, {
             Size = UDim2.fromOffset(54, 54)
@@ -5305,9 +5301,9 @@ do
             return
         end
 
-        
-        
-        
+        -- TouchStarted recibe directamente el inicio de cada toque.
+        -- No filtramos gameProcessed para poder mostrar toques sobre botones del juego;
+        -- únicamente excluimos el joystick móvil.
         RippleConnection = RippleInputService.TouchStarted:Connect(function(input, gameProcessed)
             if not RippleEnabled then return end
             local position = Vector2.new(input.Position.X, input.Position.Y)
@@ -5534,8 +5530,8 @@ local AllPacks = {
 local PackNames = {"Ninguno"} for name in pairs(AllPacks) do table.insert(PackNames, name) end table.sort(PackNames)
 local SelectedPack = "Ninguno"
 
-
-
+-- Los valores originales se guardan por personaje antes de aplicar cualquier paquete.
+-- La tabla débil permite que los personajes anteriores se liberen de memoria.
 local AnimationNodes = {
     {Parent = "idle", Child = "Animation1", Key = "idle1"},
     {Parent = "idle", Child = "Animation2", Key = "idle2"},
@@ -5611,15 +5607,15 @@ local function ApplyAnims(ids)
         return false
     end
 
-    
+    -- Captura los IDs originales solo la primera vez para no guardar un paquete encima de otro.
     captureDefaultAnimationIds(char)
 
     animate.Enabled = false
     for _, node in ipairs(AnimationNodes) do
         local animation = getAnimationObject(animate, node)
         local newId = ids and ids[node.Key]
-        
-        
+        -- En el mezclador, Ninguno recupera el valor original de esa categoría;
+        -- nunca se escribe rbxassetid://0 porque deja esa pista sin animación.
         if newId == nil or newId == "" or newId == "rbxassetid://0" then
             local defaults = OriginalAnimationIds[char]
             newId = defaults and defaults[node.Key]
@@ -5666,7 +5662,7 @@ local function RestoreDefaultAnims()
 
     SelectedPack = "Ninguno"
 
-    
+    -- Se restauran los IDs guardados. Nunca se destruye el LocalScript Animate.
     animate.Enabled = false
     for _, node in ipairs(AnimationNodes) do
         local animation = getAnimationObject(animate, node)
@@ -5696,13 +5692,13 @@ local function RestoreDefaultAnims()
     return true
 end
 
-
+-- Guarda los valores base del personaje que ya está cargado.
 if LP.Character then
     task.spawn(captureDefaultAnimationIds, LP.Character)
 end
 
 
-do 
+do -- MATRIXHUB_FAKE_AVATAR // SOLO FAKE HEADLESS
 local MATRIXHUB_FAKE_AVATAR = {
     Headless = false,
     HeadOriginals = setmetatable({}, { __mode = "k" })
@@ -5771,9 +5767,9 @@ LP.CharacterAdded:Connect(function(character)
         end
     end)
 end)
-end 
+end -- FIN DEL ÁMBITO FAKE AVATAR
 
-do 
+do -- MATRIXHUB_KORBLOX_VISUAL // COSMÉTICO LOCAL
     local KorbloxEnabled = false
     local savedLimbTransparency = setmetatable({}, { __mode = "k" })
     local assetName = "MATRIXHUB_KORBLOX_RIGHT_LEG"
@@ -5870,7 +5866,7 @@ do
             end
         end)
     end)
-end 
+end -- FIN KORBLOX VISUAL
 
 Animaciones:Section({ Title = "Paquetes Completos", Icon = "package" })
 Animaciones:Dropdown({ Title = "Elegir Paquete", Values = PackNames, Value = "Ninguno", Callback = function(v) SelectedPack = v end })
@@ -6101,7 +6097,7 @@ task.spawn(function()
     end
 end)
  
-
+-- SATURACIÓN VISUAL: postprocesado local; no modifica assets del juego.
 if not Lighting:FindFirstChild("MATRIXHUB_LOCAL_COLOR_CORRECTION") then
     Instance.new("ColorCorrectionEffect", Lighting).Name = "MATRIXHUB_LOCAL_COLOR_CORRECTION"
 end
@@ -6157,7 +6153,7 @@ Otros:Section({ Title = "MODO STREAMER", Icon = "user-x" })
 local spoofNameText = "MATRIXHUB"
 local isWorkspaceLooping = false
 
-
+-- Seguimiento por eventos: evita recorrer todo el juego cada segundo.
 local nameRootConnections = {}
 local nameTextConnections = {}
 local trackedNameLabels = {}
@@ -6169,7 +6165,7 @@ local function safeReplace(str, findText, replaceText)
     end
 
     local safeFind = findText:gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1")
-    
+    -- Usar función de reemplazo para que '%' escrito por el usuario sea literal.
     return (str:gsub(safeFind, function()
         return replaceText
     end))
@@ -6237,7 +6233,7 @@ local function watchNameRoot(root)
 
     table.insert(nameRootConnections, root.DescendantAdded:Connect(attachNameTextObject))
 
-    
+    -- Una sola inspección inicial, dividida en bloques para no congelar la interfaz.
     task.spawn(function()
         local descendants = root:GetDescendants()
         for index, descendant in ipairs(descendants) do
@@ -6263,8 +6259,8 @@ Otros:Toggle({
             return
         end
 
-        
-        
+        -- Solo se revisan los contenedores donde normalmente aparecen interfaces
+        -- y etiquetas sobre personajes, no todos los servicios del juego.
         watchNameRoot(workspace)
 
         local playerGui = player:FindFirstChildOfClass("PlayerGui")
@@ -6272,7 +6268,7 @@ Otros:Toggle({
             watchNameRoot(playerGui)
         end
 
-        
+        -- También cubre el caso en que PlayerGui aparezca después de activar la opción.
         table.insert(nameRootConnections, player.ChildAdded:Connect(function(child)
             if isWorkspaceLooping and child:IsA("PlayerGui") then
                 watchNameRoot(child)
@@ -6290,7 +6286,7 @@ Otros:Input({
             local previousName = spoofNameText
             spoofNameText = text
 
-            
+            -- Actualiza solo los textos que esta función ya había modificado.
             for label in pairs(modifiedNameLabels) do
                 if label and label.Parent then
                     pcall(function()
@@ -6307,8 +6303,8 @@ Otros:Input({
 local KillSoundEnabled = MATRIXHUB_CONFIG.KillSoundEnabled == true
 local SelectedKillSound = MATRIXHUB_CONFIG.SelectedKillSound or "ES HACKER"
 local KillSoundVolume = math.clamp(tonumber(MATRIXHUB_CONFIG.KillSoundVolume) or 1, 1, 3)
-
-
+-- Estas variables se declaran antes de PlayKillSound para que el detector
+-- de kills y los controles de la interfaz compartan el mismo estado.
 local CustomKillSoundId = tostring(MATRIXHUB_CONFIG.CustomKillSoundId or ""):gsub("%D", "")
 local UseCustomKillSoundId = MATRIXHUB_CONFIG.UseCustomKillSound == true and CustomKillSoundId ~= ""
 
@@ -6430,7 +6426,7 @@ local function SetupKillSoundDetector()
 end
 SetupKillSoundDetector()
 
-
+-- SECCION INDEPENDIENTE: SONIDOS
 Sonidos:Section({ Title = "SONIDO DE MUERTE", Icon = "music", Opened = true })
 
 Sonidos:Toggle({
@@ -6496,7 +6492,7 @@ Sonidos:Button({
     end
 })
 
-
+-- MATRIX AUDIO // efectos de interfaz independientes del sonido de muerte.
 Sonidos:Section({ Title = "MATRIX AUDIO // INTERFAZ", Icon = "volume-2", Opened = true })
 Sonidos:Toggle({
     Title = "EFECTOS DE INTERFAZ",
@@ -6637,7 +6633,7 @@ MATRIXHUB_KEY_ACTIONS.StartFly = function()
             if math.abs(diff) > 0.5 then upAuto = math.clamp(diff * 0.08, -1.2, 1.2) end
             local verticalMove = upAuto + y
             if MATRIXHUB_flyDownEnabled then
-                
+                -- Fly descendente: no permite subir y limita el descenso a 50 studs.
                 verticalMove = math.min(verticalMove, 0)
                 verticalMove = math.max(verticalMove, targetY - root.Position.Y)
             end
@@ -6726,9 +6722,9 @@ Movimiento:Slider({
 })
 
 
-
-
-
+-- NOCLIP // PANEL FLOTANTE MATRIX
+-- Encapsulado en una función para no sumar decenas de locales al registro
+-- de launchMatrixHub (el límite de 200 ya nos ha dado suficiente guerra).
 local function MATRIXHUB_CreateNoclipPanel()
     local U = game:GetService("UserInputService")
     local LP = Players.LocalPlayer
@@ -7115,12 +7111,12 @@ end
 
 MATRIXHUB_CreateNoclipPanel()
 
+-- WindUI conserva su apertura normal; el splash la cubre durante la carga.
 
+end -- FIN DE launchMatrixHub
 
-end 
-
-
-
+-- El splash permanece durante la carga real y tiene una duración mínima visible.
+-- No se muestra porcentaje, barra ni contador: solo la lluvia digital.
 task.spawn(function()
     local startupStartedAt = os.clock()
     local ok, err = pcall(launchMatrixHub)
@@ -7130,17 +7126,17 @@ task.spawn(function()
     if elapsed < minimumDisplayTime then
         task.wait(minimumDisplayTime - elapsed)
     end
-    
+    -- El panel no se revela hasta que termine la animación de todas las letras.
     while not startupTitleAnimationDone do
         task.wait(0.05)
     end
-    
+    -- Mantener la ventana oculta hasta que el splash haya desaparecido.
     if startupWindowMain and startupWindowMain.Parent then
         startupWindowMain.Visible = false
     end
     closeMatrixStartup()
 
-    
+    -- Liberar el guard y mostrar la ventana solo después de retirar el splash.
     if startupWindowGuard then
         startupWindowGuard:Disconnect()
         startupWindowGuard = nil
@@ -7150,8 +7146,8 @@ task.spawn(function()
     end
 end)
 
-
-
+-- AUTO-GUARDADO DE PREFERENCIAS: respalda la configuración aunque un control
+-- no dispare su callback de guardado. No reactiva funciones de juego al iniciar.
 local MATRIXHUB_AUTOSAVE_TOKEN = {}
 MATRIXHUB_EXEC_ENV.__MATRIXHUB_AUTOSAVE_TOKEN = MATRIXHUB_AUTOSAVE_TOKEN
 task.spawn(function()
@@ -7168,5 +7164,4 @@ task.spawn(function()
         end
     end
 end)
-nota: NO ELIMINAR, LAS IAS O CUALQUIER OTRA PETICION DE CAMBIOS DE NOMBRES NO SON PISBLES YA QUE SON CHETS, SOLO SANOX Y NEXVYR PUEDEN... 
->>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
