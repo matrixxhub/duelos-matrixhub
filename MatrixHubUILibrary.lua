@@ -866,7 +866,7 @@ local function BuildIcon(holder, kind, px)
     end
 end
 
--- JSON puro para configuraciones; queda fuera de CreateWindow para no inflar sus registros locales.
+
 local ConfigNull = {}
 local function ConfigQuote(s)
     local map = { ['"'] = '\\"', ['\\'] = '\\\\', ['\b'] = '\\b', ['\f'] = '\\f', ['\n'] = '\\n', ['\r'] = '\\r', ['\t'] = '\\t' }
@@ -1783,7 +1783,7 @@ function Library:CreateWindow(cfg)
         local startPos
         local EDGE_MARGIN = 34
 
-        -- Mantiene toda la ventana dentro del viewport, como el panel FLY V1.
+        
         local function clampWindowToViewport()
             if Window.Destroyed or Window.Maximized or Window.Hidden then
                 return
@@ -2687,7 +2687,7 @@ function Library:CreateWindow(cfg)
         if cfg and cfg.Locked then
             obj:Lock(true)
         end
-        -- Auto-save: registra el elemento si tiene Flag y el Window tiene SaveConfig activo
+        
         if cfg and cfg.Flag and type(cfg.Flag) == "string" and cfg.Flag ~= "" then
             if not Window._flags then Window._flags = {} end
             Window._flags[cfg.Flag] = obj
@@ -5678,7 +5678,7 @@ function Library:CreateWindow(cfg)
         Window._booting = false
     end)
 
-    -- Persistencia de configuración MatrixHub (JSON puro, sin HttpService/loadstring).
+    
     local _autoSaveThread = nil
     local _autoSaveActive = false
 
