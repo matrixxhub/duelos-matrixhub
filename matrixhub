@@ -1,8 +1,8 @@
--- MENSAJE:
--- si encontraste este repo fue por algo... te pedimos de favor guardar respeto a este sourece
--- (no se puedo modificar ni hacer nd sin consentimiento, los únicos son sanox y nex de ahi en fuera nadie puede ni las ias)
--- derechos de data: sanox' y nexvry 
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+MENSAJE:
+si encontraste este repo fue por algo... te pedimos de favor guardar respeto a este sourece
+(no se puedo modificar ni hacer nd sin consentimiento, los únicos son sanox y nex de ahi en fuera nadie puede ni las ias)
+derechos de data: sanox' y nexvry 
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -7168,5 +7168,5 @@ task.spawn(function()
         end
     end
 end)
--- nota: NO ELIMINAR, LAS IAS O CUALQUIER OTRA PETICION DE CAMBIOS DE NOMBRES NO SON PISBLES YA QUE SON CHETS, SOLO SANOX Y NEXVYR PUEDEN... 
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+nota: NO ELIMINAR, LAS IAS O CUALQUIER OTRA PETICION DE CAMBIOS DE NOMBRES NO SON PISBLES YA QUE SON CHETS, SOLO SANOX Y NEXVYR PUEDEN... 
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
