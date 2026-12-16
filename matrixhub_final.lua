@@ -6928,6 +6928,292 @@ Movimiento:Slider({
     end
 })
 
+
+do
+    local DMVSPlayers = game:GetService("Players")
+    local DMVSRunService = game:GetService("RunService")
+    local DMVSInput = game:GetService("UserInputService")
+    local DMVSLocalPlayer = DMVSPlayers.LocalPlayer
+    local DMVSSpeedEnabled = false
+    local DMVSSpeedValue = 24
+    local DMVSJumpEnabled = false
+    local DMVSJumpConnection = nil
+    local DMVSFlingEnabled = false
+    local DMVSFlingConnection = nil
+    local DMVSFlingToken = 0
+    local DMVSAntiFlingEnabled = false
+    local DMVSAntiFlingConnection = nil
+    local DMVSAimbotEnabled = false
+    local DMVSTeamCheck = true
+    local DMVSFOV = 250
+    local DMVSShowFOV = false
+    local DMVSAimbotConnection = nil
+    local DMVSFOVCircle = nil
+    local DMVSSpeedConnection = nil
+
+    local function DMVSCharacter()
+        local char = DMVSLocalPlayer.Character
+        if not char then return nil, nil, nil end
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        local root = char:FindFirstChild("HumanoidRootPart")
+        return char, hum, root
+    end
+
+    local function DMVSIsEnemy(player)
+        if player == DMVSLocalPlayer then return false end
+        if not DMVSTeamCheck then return true end
+        local myTeam = DMVSLocalPlayer.Team
+        local theirTeam = player.Team
+        if myTeam and theirTeam and myTeam == theirTeam then return false end
+        return true
+    end
+
+    local function DMVSSetSpeed(enabled)
+        DMVSSpeedEnabled = enabled == true
+        if DMVSSpeedConnection then
+            DMVSSpeedConnection:Disconnect()
+            DMVSSpeedConnection = nil
+        end
+        if not DMVSSpeedEnabled then
+            local _, hum = DMVSCharacter()
+            if hum then hum.WalkSpeed = 16 end
+            return
+        end
+        DMVSSpeedConnection = DMVSRunService.Heartbeat:Connect(function()
+            local _, hum = DMVSCharacter()
+            if hum and hum.Health > 0 then
+                hum.WalkSpeed = DMVSSpeedValue
+            end
+        end)
+    end
+
+    local function DMVSSetInfiniteJump(enabled)
+        DMVSJumpEnabled = enabled == true
+        if DMVSJumpConnection then
+            DMVSJumpConnection:Disconnect()
+            DMVSJumpConnection = nil
+        end
+        if not DMVSJumpEnabled then return end
+        DMVSJumpConnection = DMVSInput.JumpRequest:Connect(function()
+            local _, hum = DMVSCharacter()
+            if hum and hum.Health > 0 and hum.FloorMaterial == Enum.Material.Air then
+                hum:ChangeState(Enum.HumanoidStateType.Jumping)
+            end
+        end)
+    end
+
+    local function DMVSSetTouchFling(enabled)
+        DMVSFlingEnabled = enabled == true
+        DMVSFlingToken += 1
+        local token = DMVSFlingToken
+        if DMVSFlingConnection then
+            DMVSFlingConnection:Disconnect()
+            DMVSFlingConnection = nil
+        end
+        if not DMVSFlingEnabled then return end
+        DMVSFlingConnection = DMVSRunService.Heartbeat:Connect(function()
+            if not DMVSFlingEnabled or token ~= DMVSFlingToken then return end
+            local _, _, root = DMVSCharacter()
+            if not root or not root.Parent then return end
+            local velocity = root.AssemblyLinearVelocity
+            if velocity.Magnitude < 1 then
+                root.AssemblyLinearVelocity = Vector3.new(0, 85, 0)
+            end
+        end)
+    end
+
+    local function DMVSSetAntiFling(enabled)
+        DMVSAntiFlingEnabled = enabled == true
+        if DMVSAntiFlingConnection then
+            DMVSAntiFlingConnection:Disconnect()
+            DMVSAntiFlingConnection = nil
+        end
+        if not DMVSAntiFlingEnabled then return end
+        DMVSAntiFlingConnection = DMVSRunService.Heartbeat:Connect(function()
+            local _, _, root = DMVSCharacter()
+            if not root then return end
+            for _, inst in ipairs(root:GetChildren()) do
+                if inst:IsA("BodyVelocity") or inst:IsA("BodyAngularVelocity") then
+                    inst:Destroy()
+                elseif inst:IsA("BodyGyro") and inst.Name ~= "UZFlyGyro" then
+                    inst:Destroy()
+                end
+            end
+            if root.AssemblyAngularVelocity.Magnitude > 80 then
+                root.AssemblyAngularVelocity = Vector3.zero
+            end
+            if not DMVSFlingEnabled and root.AssemblyLinearVelocity.Magnitude > 350 then
+                root.AssemblyLinearVelocity = Vector3.zero
+            end
+        end)
+    end
+
+    local function DMVSCreateFOV()
+        if DMVSFOVCircle then
+            pcall(function() DMVSFOVCircle:Remove() end)
+            DMVSFOVCircle = nil
+        end
+        if not Drawing or type(Drawing.new) ~= "function" then return end
+        local ok, circle = pcall(Drawing.new, "Circle")
+        if not ok or not circle then return end
+        circle.Thickness = 2
+        circle.NumSides = 64
+        circle.Radius = DMVSFOV
+        circle.Filled = false
+        circle.Transparency = 0.65
+        circle.Color = Color3.fromRGB(0, 220, 112)
+        circle.Visible = DMVSShowFOV
+        DMVSFOVCircle = circle
+    end
+
+    local function DMVSCloseFOV()
+        if DMVSFOVCircle then
+            pcall(function() DMVSFOVCircle:Remove() end)
+            DMVSFOVCircle = nil
+        end
+    end
+
+    local function DMVSSetAimbot(enabled)
+        DMVSAimbotEnabled = enabled == true
+        if DMVSAimbotConnection then
+            DMVSAimbotConnection:Disconnect()
+            DMVSAimbotConnection = nil
+        end
+        if not DMVSAimbotEnabled then return end
+        DMVSAimbotConnection = DMVSRunService.RenderStepped:Connect(function()
+            local cam = workspace.CurrentCamera
+            if not cam then return end
+            local viewport = cam.ViewportSize
+            local center = Vector2.new(viewport.X / 2, viewport.Y / 2)
+            if DMVSFOVCircle then
+                DMVSFOVCircle.Position = center
+                DMVSFOVCircle.Radius = DMVSFOV
+                DMVSFOVCircle.Visible = DMVSShowFOV
+            end
+            local bestRoot = nil
+            local bestDistance = DMVSFOV
+            for _, player in ipairs(DMVSPlayers:GetPlayers()) do
+                if DMVSIsEnemy(player) then
+                    local char = player.Character
+                    local hum = char and char:FindFirstChildOfClass("Humanoid")
+                    local root = char and char:FindFirstChild("HumanoidRootPart")
+                    if hum and root and hum.Health > 0 then
+                        local point, visible = cam:WorldToViewportPoint(root.Position)
+                        if visible then
+                            local distance = (Vector2.new(point.X, point.Y) - center).Magnitude
+                            if distance < bestDistance then
+                                bestRoot = root
+                                bestDistance = distance
+                            end
+                        end
+                    end
+                end
+            end
+            if bestRoot then
+                cam.CFrame = CFrame.lookAt(cam.CFrame.Position, bestRoot.Position)
+            end
+        end)
+    end
+
+    DMVSLocalPlayer.CharacterAdded:Connect(function()
+        task.wait(0.35)
+        if DMVSSpeedEnabled then DMVSSetSpeed(true) end
+    end)
+
+    Cheats:Section({ Title = "DMVS // MOVIMIENTO", Icon = "activity", Opened = true })
+    Cheats:Toggle({
+        Title = "SPEED",
+        Icon = "gauge",
+        Value = false,
+        Callback = function(value) DMVSSetSpeed(value) end
+    })
+    Cheats:Slider({
+        Title = "VELOCIDAD",
+        Icon = "move",
+        Value = { Min = 16, Max = 50, Default = 24 },
+        Callback = function(value)
+            DMVSSpeedValue = value
+            if DMVSSpeedEnabled then
+                local _, hum = DMVSCharacter()
+                if hum then hum.WalkSpeed = value end
+            end
+        end
+    })
+    Cheats:Toggle({
+        Title = "INFINITE JUMP",
+        Icon = "arrow-up",
+        Value = false,
+        Callback = function(value) DMVSSetInfiniteJump(value) end
+    })
+    Cheats:Toggle({
+        Title = "FLY",
+        Icon = "rocket",
+        Value = false,
+        Callback = function(value)
+            if value then
+                if MATRIXHUB_KEY_ACTIONS and MATRIXHUB_KEY_ACTIONS.StartFly then
+                    MATRIXHUB_KEY_ACTIONS.StartFly()
+                end
+            elseif MATRIXHUB_KEY_ACTIONS and MATRIXHUB_KEY_ACTIONS.StopFly then
+                MATRIXHUB_KEY_ACTIONS.StopFly()
+            end
+        end
+    })
+    Cheats:Slider({
+        Title = "FLY SPEED",
+        Icon = "gauge",
+        Value = { Min = 0.5, Max = 5, Default = 1.2 },
+        Callback = function(value) MATRIXHUB_speed = value end
+    })
+    Cheats:Toggle({
+        Title = "TOUCH FLING",
+        Icon = "zap",
+        Value = false,
+        Callback = function(value) DMVSSetTouchFling(value) end
+    })
+    Cheats:Toggle({
+        Title = "ANTI-FLING",
+        Icon = "shield-check",
+        Value = false,
+        Callback = function(value) DMVSSetAntiFling(value) end
+    })
+
+    Cheats:Section({ Title = "DMVS // AIM", Icon = "crosshair", Opened = true })
+    Cheats:Toggle({
+        Title = "AIMBOT",
+        Icon = "target",
+        Value = false,
+        Callback = function(value)
+            if value then DMVSCreateFOV() else DMVSCloseFOV() end
+            DMVSSetAimbot(value)
+        end
+    })
+    Cheats:Toggle({
+        Title = "TEAM CHECK",
+        Icon = "users",
+        Value = true,
+        Callback = function(value) DMVSTeamCheck = value == true end
+    })
+    Cheats:Toggle({
+        Title = "SHOW FOV",
+        Icon = "circle",
+        Value = false,
+        Callback = function(value)
+            DMVSShowFOV = value == true
+            if DMVSFOVCircle then DMVSFOVCircle.Visible = DMVSShowFOV end
+        end
+    })
+    Cheats:Slider({
+        Title = "FOV RADIUS",
+        Icon = "scan",
+        Value = { Min = 50, Max = 800, Default = 250 },
+        Callback = function(value)
+            DMVSFOV = value
+            if DMVSFOVCircle then DMVSFOVCircle.Radius = value end
+        end
+    })
+end
+
 -- WindUI conserva su apertura normal; el splash la cubre durante la carga.
 
 end -- FIN DE launchMatrixHub
