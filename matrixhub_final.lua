@@ -6950,6 +6950,8 @@ do
     local DMVSAimbotConnection = nil
     local DMVSFOVCircle = nil
     local DMVSSpeedConnection = nil
+    local DMVSSpeedOriginal = setmetatable({}, { __mode = "k" })
+    local DMVSFOVConnection = nil
 
     local function DMVSCharacter()
         local char = DMVSLocalPlayer.Character
@@ -6974,15 +6976,25 @@ do
             DMVSSpeedConnection:Disconnect()
             DMVSSpeedConnection = nil
         end
+        local _, hum = DMVSCharacter()
         if not DMVSSpeedEnabled then
-            local _, hum = DMVSCharacter()
-            if hum then hum.WalkSpeed = 16 end
+            if hum then
+                local original = DMVSSpeedOriginal[hum]
+                if original then hum.WalkSpeed = original end
+                DMVSSpeedOriginal[hum] = nil
+            end
             return
         end
+        if hum and DMVSSpeedOriginal[hum] == nil then
+            DMVSSpeedOriginal[hum] = hum.WalkSpeed
+        end
         DMVSSpeedConnection = DMVSRunService.Heartbeat:Connect(function()
-            local _, hum = DMVSCharacter()
-            if hum and hum.Health > 0 then
-                hum.WalkSpeed = DMVSSpeedValue
+            local _, currentHum = DMVSCharacter()
+            if currentHum and currentHum.Health > 0 then
+                if DMVSSpeedOriginal[currentHum] == nil then
+                    DMVSSpeedOriginal[currentHum] = currentHum.WalkSpeed
+                end
+                currentHum.WalkSpeed = DMVSSpeedValue
             end
         end)
     end
@@ -6998,33 +7010,6 @@ do
             local _, hum = DMVSCharacter()
             if hum and hum.Health > 0 and hum.FloorMaterial == Enum.Material.Air then
                 hum:ChangeState(Enum.HumanoidStateType.Jumping)
-            end
-        end)
-    end
-
-    local function DMVSSetTouchFling(enabled)
-        DMVSFlingEnabled = enabled == true
-        DMVSFlingToken += 1
-        local token = DMVSFlingToken
-        if DMVSFlingConnection then
-            DMVSFlingConnection:Disconnect()
-            DMVSFlingConnection = nil
-        end
-        if not DMVSFlingEnabled then return end
-        task.spawn(function()
-            while DMVSFlingEnabled and token == DMVSFlingToken do
-                local _, _, root = DMVSCharacter()
-                if root and root.Parent then
-                    local velocity = root.AssemblyLinearVelocity
-                    root.AssemblyLinearVelocity = velocity * 10000 + Vector3.new(0, 10000, 0)
-                    DMVSRunService.RenderStepped:Wait()
-                    if root.Parent then root.AssemblyLinearVelocity = velocity end
-                    DMVSRunService.Stepped:Wait()
-                    if root.Parent then root.AssemblyLinearVelocity = velocity + Vector3.new(0, 0.1, 0) end
-                else
-                    task.wait(0.2)
-                end
-                DMVSRunService.Heartbeat:Wait()
             end
         end)
     end
@@ -7080,52 +7065,21 @@ do
         end
     end
 
-    local function DMVSSetAimbot(enabled)
-        DMVSAimbotEnabled = enabled == true
-        if DMVSAimbotConnection then
-            DMVSAimbotConnection:Disconnect()
-            DMVSAimbotConnection = nil
-        end
-        if not DMVSAimbotEnabled then return end
-        DMVSAimbotConnection = DMVSRunService.RenderStepped:Connect(function()
-            local cam = workspace.CurrentCamera
-            if not cam then return end
-            local viewport = cam.ViewportSize
-            local center = Vector2.new(viewport.X / 2, viewport.Y / 2)
-            if DMVSFOVCircle then
-                DMVSFOVCircle.Position = center
-                DMVSFOVCircle.Radius = DMVSFOV
-                DMVSFOVCircle.Visible = DMVSShowFOV
-            end
-            local bestRoot = nil
-            local bestDistance = DMVSFOV
-            for _, player in ipairs(DMVSPlayers:GetPlayers()) do
-                if DMVSIsEnemy(player) then
-                    local char = player.Character
-                    local hum = char and char:FindFirstChildOfClass("Humanoid")
-                    local root = char and char:FindFirstChild("HumanoidRootPart")
-                    if hum and root and hum.Health > 0 then
-                        local point, visible = cam:WorldToViewportPoint(root.Position)
-                        if visible then
-                            local distance = (Vector2.new(point.X, point.Y) - center).Magnitude
-                            if distance < bestDistance then
-                                bestRoot = root
-                                bestDistance = distance
-                            end
-                        end
-                    end
-                end
-            end
-            if bestRoot then
-                cam.CFrame = CFrame.lookAt(cam.CFrame.Position, bestRoot.Position)
-            end
-        end)
+    local function DMVSUpdateFOV()
+        local cam = workspace.CurrentCamera
+        if not cam or not DMVSFOVCircle then return end
+        local viewport = cam.ViewportSize
+        DMVSFOVCircle.Position = Vector2.new(viewport.X / 2, viewport.Y / 2)
+        DMVSFOVCircle.Radius = DMVSFOV
+        DMVSFOVCircle.Visible = DMVSShowFOV
     end
 
     DMVSLocalPlayer.CharacterAdded:Connect(function()
         task.wait(0.35)
         if DMVSSpeedEnabled then DMVSSetSpeed(true) end
     end)
+
+    DMVSFOVConnection = DMVSRunService.RenderStepped:Connect(DMVSUpdateFOV)
 
     Cheats:Section({ Title = "DMVS // MOVIMIENTO", Icon = "activity", Opened = true })
     Cheats:Toggle({
@@ -7173,34 +7127,13 @@ do
         Callback = function(value) MATRIXHUB_speed = value end
     })
     Cheats:Toggle({
-        Title = "TOUCH FLING",
-        Icon = "zap",
-        Value = false,
-        Callback = function(value) DMVSSetTouchFling(value) end
-    })
-    Cheats:Toggle({
         Title = "ANTI-FLING",
         Icon = "shield-check",
         Value = false,
         Callback = function(value) DMVSSetAntiFling(value) end
     })
 
-    Cheats:Section({ Title = "DMVS // AIM", Icon = "crosshair", Opened = true })
-    Cheats:Toggle({
-        Title = "AIMBOT",
-        Icon = "target",
-        Value = false,
-        Callback = function(value)
-            if value then DMVSCreateFOV() else DMVSCloseFOV() end
-            DMVSSetAimbot(value)
-        end
-    })
-    Cheats:Toggle({
-        Title = "TEAM CHECK",
-        Icon = "users",
-        Value = true,
-        Callback = function(value) DMVSTeamCheck = value == true end
-    })
+    Cheats:Section({ Title = "DMVS // VISUAL", Icon = "scan", Opened = true })
     Cheats:Toggle({
         Title = "SHOW FOV",
         Icon = "circle",
