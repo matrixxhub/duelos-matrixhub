@@ -1383,22 +1383,6 @@ do
                         lastRemoteCall = os.clock()
                     end
 
-                    local character = LocalPlayer.Character
-                    local root = character and character:FindFirstChild("HumanoidRootPart")
-                    local spawnables = workspace:FindFirstChild("SpawnablesClient")
-                    if root and spawnables and type(firetouchinterest) == "function" then
-                        for _, object in ipairs(spawnables:GetChildren()) do
-                            if not env.RoxHubAutoEventFarm then break end
-                            local touchPart = object:FindFirstChild("Touch")
-                            if touchPart and touchPart:IsA("BasePart") then
-                                pcall(function()
-                                    firetouchinterest(root, touchPart, 0)
-                                    firetouchinterest(root, touchPart, 1)
-                                end)
-                                task.wait(0.025)
-                            end
-                        end
-                    end
                 end)
 
                 if not ok then
