@@ -7011,13 +7011,20 @@ do
             DMVSFlingConnection = nil
         end
         if not DMVSFlingEnabled then return end
-        DMVSFlingConnection = DMVSRunService.Heartbeat:Connect(function()
-            if not DMVSFlingEnabled or token ~= DMVSFlingToken then return end
-            local _, _, root = DMVSCharacter()
-            if not root or not root.Parent then return end
-            local velocity = root.AssemblyLinearVelocity
-            if velocity.Magnitude < 1 then
-                root.AssemblyLinearVelocity = Vector3.new(0, 85, 0)
+        task.spawn(function()
+            while DMVSFlingEnabled and token == DMVSFlingToken do
+                local _, _, root = DMVSCharacter()
+                if root and root.Parent then
+                    local velocity = root.AssemblyLinearVelocity
+                    root.AssemblyLinearVelocity = velocity * 10000 + Vector3.new(0, 10000, 0)
+                    DMVSRunService.RenderStepped:Wait()
+                    if root.Parent then root.AssemblyLinearVelocity = velocity end
+                    DMVSRunService.Stepped:Wait()
+                    if root.Parent then root.AssemblyLinearVelocity = velocity + Vector3.new(0, 0.1, 0) end
+                else
+                    task.wait(0.2)
+                end
+                DMVSRunService.Heartbeat:Wait()
             end
         end)
     end
