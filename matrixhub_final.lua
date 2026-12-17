@@ -1444,6 +1444,200 @@ Settings:Dropdown({
         end
     end
 })
+
+Settings:Section({ Title = "FONDO", Icon = "layers", Opened = true })
+
+do
+    local RunService = game:GetService("RunService")
+    local rng = Random.new()
+    local mainWindow = MATRIXHUB.UIElements and MATRIXHUB.UIElements.Main
+    local rainGui
+    local renderConnection
+    local resizeConnection
+    local columns = {}
+    local rowCount = 0
+    local pendingResize
+    local config = {
+        Cell = 20,
+        MinSpeed = 8,
+        MaxSpeed = 26,
+        MinTrail = 8,
+        MaxTrail = 24,
+        ChangeRate = 8,
+        Color = Color3.fromRGB(0, 255, 90),
+        HeadColor = Color3.fromRGB(215, 255, 225),
+        Background = Color3.fromRGB(0, 6, 2)
+    }
+
+    local function digit()
+        return rng:NextInteger(0, 1) == 1 and "1" or "0"
+    end
+
+    local function clearColumns()
+        for _, column in ipairs(columns) do
+            for _, label in ipairs(column.labels) do
+                label:Destroy()
+            end
+        end
+        table.clear(columns)
+    end
+
+    local function resetColumn(column, initial)
+        column.speed = rng:NextNumber(config.MinSpeed, config.MaxSpeed)
+        column.head = initial and rng:NextInteger(-rowCount, rowCount) or rng:NextInteger(-rowCount, 0)
+        column.row = nil
+    end
+
+    local function createColumn(x)
+        local length = rng:NextInteger(config.MinTrail, config.MaxTrail)
+        local column = { labels = {} }
+
+        for i = 1, length do
+            local label = Instance.new("TextLabel")
+            label.Name = "BinaryRainDigit"
+            label.Size = UDim2.fromOffset(config.Cell, config.Cell)
+            label.Position = UDim2.fromOffset(x, -config.Cell)
+            label.BackgroundTransparency = 1
+            label.Font = Enum.Font.Code
+            label.TextSize = config.Cell
+            label.Text = digit()
+            label.TextColor3 = i == 1 and config.HeadColor or config.Color
+            label.TextTransparency = ((i - 1) / length) ^ 1.4
+            label.Visible = false
+            label.ZIndex = 2
+            if i == 1 then
+                label.TextStrokeColor3 = config.Color
+                label.TextStrokeTransparency = 0.5
+            end
+            label.Parent = rainGui
+            column.labels[i] = label
+        end
+
+        resetColumn(column, true)
+        return column
+    end
+
+    local function rebuild()
+        if not rainGui or not rainGui.Parent then return end
+        clearColumns()
+        local size = rainGui.AbsoluteSize
+        rowCount = math.ceil(size.Y / config.Cell)
+        for i = 0, math.ceil(size.X / config.Cell) - 1 do
+            columns[#columns + 1] = createColumn(i * config.Cell)
+        end
+    end
+
+    local function update(dt)
+        for _, column in ipairs(columns) do
+            column.head += column.speed * dt
+            local row = math.floor(column.head)
+
+            if row ~= column.row then
+                local advance = column.row and (row - column.row) or 0
+                for i = #column.labels, 1, -1 do
+                    local label = column.labels[i]
+                    local source = column.labels[i - advance]
+                    if advance > 0 then
+                        label.Text = source and source.Text or digit()
+                    end
+                    local y = row - i + 1
+                    label.Visible = y >= 0 and y < rowCount
+                    label.Position = UDim2.fromOffset(label.Position.X.Offset, y * config.Cell)
+                end
+                column.row = row
+            end
+
+            if rng:NextNumber() < config.ChangeRate * dt then
+                column.labels[rng:NextInteger(1, #column.labels)].Text = digit()
+            end
+
+            if column.head - #column.labels > rowCount then
+                resetColumn(column, false)
+            end
+        end
+    end
+
+    local function stopRain()
+        if renderConnection then
+            renderConnection:Disconnect()
+            renderConnection = nil
+        end
+        if resizeConnection then
+            resizeConnection:Disconnect()
+            resizeConnection = nil
+        end
+        if pendingResize then
+            task.cancel(pendingResize)
+            pendingResize = nil
+        end
+        clearColumns()
+        if rainGui then
+            rainGui:Destroy()
+            rainGui = nil
+        end
+        local oldLayer = mainWindow and mainWindow:FindFirstChild("MATRIXHUB_DIGITAL_LAYER")
+        if oldLayer then oldLayer.Visible = true end
+    end
+
+    local function startRain()
+        if not mainWindow or not mainWindow.Parent or rainGui then return end
+        local oldLayer = mainWindow:FindFirstChild("MATRIXHUB_DIGITAL_LAYER")
+        if oldLayer then oldLayer.Visible = false end
+
+        rainGui = Instance.new("Frame")
+        rainGui.Name = "MATRIXHUB_BINARY_RAIN"
+        rainGui.Size = UDim2.fromScale(1, 1)
+        rainGui.Position = UDim2.fromScale(0, 0)
+        rainGui.BackgroundColor3 = config.Background
+        rainGui.BackgroundTransparency = 0.94
+        rainGui.BorderSizePixel = 0
+        rainGui.ClipsDescendants = true
+        rainGui.Active = false
+        rainGui.Selectable = false
+        rainGui.ZIndex = 1
+        rainGui.Parent = mainWindow
+
+        while rainGui and rainGui.AbsoluteSize.X == 0 do
+            task.wait()
+        end
+        if not rainGui then return end
+
+        rebuild()
+        renderConnection = RunService.RenderStepped:Connect(update)
+        resizeConnection = rainGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+            if pendingResize then task.cancel(pendingResize) end
+            pendingResize = task.delay(0.3, function()
+                pendingResize = nil
+                rebuild()
+            end)
+        end)
+    end
+
+    Settings:Toggle({
+        Title = "LLUVIA BINARIA",
+        Desc = "Fondo animado con columnas de 0 y 1",
+        Icon = "binary",
+        Value = MATRIXHUB_CONFIG.BinaryRain == true,
+        Callback = function(enabled)
+            MATRIXHUB_CONFIG.BinaryRain = enabled == true
+            if enabled then
+                startRain()
+            else
+                stopRain()
+            end
+            SaveMatrixHubConfig()
+        end
+    })
+
+    if MATRIXHUB_CONFIG.BinaryRain == true then
+        task.defer(startRain)
+    end
+
+    if MATRIXHUB and MATRIXHUB.OnDestroy then
+        MATRIXHUB:OnDestroy(stopRain)
+    end
+end
+
 Settings:Section({ Title = "PERFORMANCE", Icon = "zap" })
 
 -- Rendimiento: FPS BOOST y ANTI LAG con estados independientes.
