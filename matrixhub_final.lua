@@ -6982,3 +6982,142 @@ task.spawn(function()
     end
 end)
 
+-- MATRIXHUB_RENOWN_SYSTEM_V1
+do
+    local env = (getgenv and getgenv()) or _G
+    if type(env.MATRIXHUB_RenownCleanup) == "function" then
+        pcall(env.MATRIXHUB_RenownCleanup)
+    end
+
+    local connections = {}
+    local playerConnections = {}
+    local activeTags = {}
+    local titles = {
+        espectroggwiwi = {
+            Text = "CREADOR",
+            Color = Color3.fromRGB(75, 220, 145),
+            Stroke = Color3.fromRGB(15, 75, 48),
+        },
+        demonis6999 = {
+            Text = "CREADOR DE CONTENIDO",
+            Color = Color3.fromRGB(190, 135, 255),
+            Stroke = Color3.fromRGB(72, 42, 110),
+        },
+    }
+
+    local function removeTag(player)
+        local tag = activeTags[player]
+        if tag then
+            activeTags[player] = nil
+            pcall(function()
+                tag:Destroy()
+            end)
+        end
+    end
+
+    local function attachTag(player, character)
+        local info = titles[string.lower(player.Name)]
+        if not info or not character then
+            removeTag(player)
+            return
+        end
+
+        task.spawn(function()
+            local head = character:WaitForChild("Head", 10)
+            if not head or player.Character ~= character then
+                return
+            end
+
+            removeTag(player)
+
+            local billboard = Instance.new("BillboardGui")
+            billboard.Name = "MATRIXHUB_RENOWN_TAG"
+            billboard.Adornee = head
+            billboard.Size = UDim2.fromOffset(176, 30)
+            billboard.StudsOffsetWorldSpace = Vector3.new(0, 2.65, 0)
+            billboard.AlwaysOnTop = true
+            billboard.LightInfluence = 0
+            billboard.MaxDistance = 150
+            billboard.Parent = head
+
+            local label = Instance.new("TextLabel")
+            label.Name = "Title"
+            label.BackgroundColor3 = Color3.fromRGB(9, 13, 11)
+            label.BackgroundTransparency = 0.12
+            label.BorderSizePixel = 0
+            label.Size = UDim2.fromScale(1, 1)
+            label.Font = Enum.Font.GothamBold
+            label.Text = info.Text
+            label.TextColor3 = info.Color
+            label.TextSize = 11
+            label.TextScaled = false
+            label.TextWrapped = false
+            label.Parent = billboard
+
+            local corner = Instance.new("UICorner")
+            corner.CornerRadius = UDim.new(0, 7)
+            corner.Parent = label
+
+            local stroke = Instance.new("UIStroke")
+            stroke.Color = info.Stroke
+            stroke.Thickness = 1
+            stroke.Transparency = 0.12
+            stroke.Parent = label
+
+            activeTags[player] = billboard
+        end)
+    end
+
+    local function watchPlayer(player)
+        if not player or player == nil then
+            return
+        end
+
+        local info = titles[string.lower(player.Name)]
+        if not info then
+            return
+        end
+
+        if player.Character then
+            attachTag(player, player.Character)
+        end
+
+        playerConnections[player] = player.CharacterAdded:Connect(function(character)
+            attachTag(player, character)
+        end)
+    end
+
+    local function unwatchPlayer(player)
+        local connection = playerConnections[player]
+        if connection then
+            connection:Disconnect()
+            playerConnections[player] = nil
+        end
+        removeTag(player)
+    end
+
+    for _, player in ipairs(Players:GetPlayers()) do
+        watchPlayer(player)
+    end
+
+    connections[#connections + 1] = Players.PlayerAdded:Connect(watchPlayer)
+    connections[#connections + 1] = Players.PlayerRemoving:Connect(unwatchPlayer)
+
+    env.MATRIXHUB_RenownCleanup = function()
+        for _, connection in ipairs(connections) do
+            pcall(function()
+                connection:Disconnect()
+            end)
+        end
+        for player, connection in pairs(playerConnections) do
+            pcall(function()
+                connection:Disconnect()
+            end)
+            playerConnections[player] = nil
+            removeTag(player)
+        end
+        for player in pairs(activeTags) do
+            removeTag(player)
+        end
+    end
+end
