@@ -7148,12 +7148,13 @@ end)
 
 -- AUTO-GUARDADO DE PREFERENCIAS: respalda la configuración aunque un control
 -- no dispare su callback de guardado. No reactiva funciones de juego al iniciar.
+local MATRIXHUB_AUTOSAVE_ENV = (type(getgenv) == "function" and getgenv()) or _G or {}
 local MATRIXHUB_AUTOSAVE_TOKEN = {}
-MATRIXHUB_EXEC_ENV.__MATRIXHUB_AUTOSAVE_TOKEN = MATRIXHUB_AUTOSAVE_TOKEN
+MATRIXHUB_AUTOSAVE_ENV.__MATRIXHUB_AUTOSAVE_TOKEN = MATRIXHUB_AUTOSAVE_TOKEN
 task.spawn(function()
-    while MATRIXHUB_EXEC_ENV.__MATRIXHUB_AUTOSAVE_TOKEN == MATRIXHUB_AUTOSAVE_TOKEN do
+    while MATRIXHUB_AUTOSAVE_ENV.__MATRIXHUB_AUTOSAVE_TOKEN == MATRIXHUB_AUTOSAVE_TOKEN do
         task.wait(15)
-        if MATRIXHUB_EXEC_ENV.__MATRIXHUB_AUTOSAVE_TOKEN ~= MATRIXHUB_AUTOSAVE_TOKEN then
+        if MATRIXHUB_AUTOSAVE_ENV.__MATRIXHUB_AUTOSAVE_TOKEN ~= MATRIXHUB_AUTOSAVE_TOKEN then
             break
         end
         local okSave, saved, saveError = pcall(WriteMatrixHubConfig)
