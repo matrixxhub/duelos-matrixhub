@@ -1503,8 +1503,13 @@ do
             label.Text = digit()
             label.TextColor3 = i == 1 and config.HeadColor or config.Color
             label.TextTransparency = ((i - 1) / length) ^ 1.4
+            label.TextWrapped = false
+            label.TextScaled = false
+            label.TextXAlignment = Enum.TextXAlignment.Center
+            label.TextYAlignment = Enum.TextYAlignment.Center
+            label.RichText = false
             label.Visible = false
-            label.ZIndex = 2
+            label.ZIndex = 1
             if i == 1 then
                 label.TextStrokeColor3 = config.Color
                 label.TextStrokeTransparency = 0.5
@@ -1589,7 +1594,7 @@ do
         rainGui.Size = UDim2.fromScale(1, 1)
         rainGui.Position = UDim2.fromScale(0, 0)
         rainGui.BackgroundColor3 = config.Background
-        rainGui.BackgroundTransparency = 0.94
+        rainGui.BackgroundTransparency = 1
         rainGui.BorderSizePixel = 0
         rainGui.ClipsDescendants = true
         rainGui.Active = false
