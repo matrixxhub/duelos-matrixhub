@@ -867,7 +867,7 @@ local function BuildIcon(holder, kind, px)
     end
 end
 
-
+-- JSON puro para configuraciones; queda fuera de CreateWindow para no inflar sus registros locales.
 local ConfigNull = {}
 local function ConfigQuote(s)
     local map = { ['"'] = '\\"', ['\\'] = '\\\\', ['\b'] = '\\b', ['\f'] = '\\f', ['\n'] = '\\n', ['\r'] = '\\r', ['\t'] = '\\t' }
@@ -1149,145 +1149,155 @@ function Library:CreateWindow(cfg)
             Safe(cb)
         end
     end
-    local RainConfig = {
-        CellSize = 20,
-        MinSpeed = 8,
-        MaxSpeed = 26,
-        MinTrail = 8,
-        MaxTrail = 24,
-        ChangePerSecond = 8,
-        Color = Color3.fromRGB(0, 255, 90),
-        HeadColor = Color3.fromRGB(215, 255, 225),
-        Background = Color3.fromRGB(0, 6, 2),
-        BackgroundTransparency = 0.08,
+    local BinaryRain = {
+        Config = {
+            CellSize = 20,
+            MinSpeed = 8,
+            MaxSpeed = 26,
+            MinTrail = 8,
+            MaxTrail = 24,
+            ChangePerSecond = 8,
+            Color = Color3.fromRGB(0, 255, 90),
+            HeadColor = Color3.fromRGB(215, 255, 225),
+            Background = Color3.fromRGB(0, 6, 2),
+            BackgroundTransparency = 0.08,
+        },
+        Columns = {},
+        Rows = 0,
+        Random = Random.new(),
+        Enabled = cfg.BinaryRain ~= false,
+        ResizeTask = nil,
     }
-    local RainLayer = New("Frame", {
+    BinaryRain.Layer = New("Frame", {
         Name = "BinaryRainLayer",
         Size = UDim2.fromScale(1, 1),
-        BackgroundColor3 = RainConfig.Background,
-        BackgroundTransparency = RainConfig.BackgroundTransparency,
+        BackgroundColor3 = BinaryRain.Config.Background,
+        BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ClipsDescendants = true,
         Active = false,
         ZIndex = 0,
         Parent = Gui,
     })
-    local RainColumns = {}
-    local RainRows = 0
-    local RainRandom = Random.new()
-    local RainEnabled = cfg.BinaryRain ~= false
-    local RainResizeTask
-    RainLayer.Visible = RainEnabled
+    BinaryRain.Layer.Visible = BinaryRain.Enabled
 
-    local function RainDigit()
-        return RainRandom:NextInteger(0, 1) == 1 and "1" or "0"
+    local RainBackgroundTween = TweenService:Create(
+        BinaryRain.Layer,
+        TweenInfo.new(0.8),
+        { BackgroundTransparency = BinaryRain.Config.BackgroundTransparency }
+    )
+    RainBackgroundTween:Play()
+
+    function BinaryRain:Digit()
+        return self.Random:NextInteger(0, 1) == 1 and "1" or "0"
     end
 
-    local function ClearRain()
-        for _, column in ipairs(RainColumns) do
-            for _, label in ipairs(column.labels) do
+    function BinaryRain:Clear()
+        for _, column in ipairs(self.Columns) do
+            for _, label in ipairs(column.Labels) do
                 label:Destroy()
             end
         end
-        table.clear(RainColumns)
+        table.clear(self.Columns)
     end
 
-    local function ResetRainColumn(column, initial)
-        column.speed = RainRandom:NextNumber(RainConfig.MinSpeed, RainConfig.MaxSpeed)
-        column.head = initial and RainRandom:NextInteger(-RainRows, RainRows)
-            or RainRandom:NextInteger(-RainRows, 0)
-        column.row = nil
+    function BinaryRain:ResetColumn(column, initial)
+        column.Speed = self.Random:NextNumber(self.Config.MinSpeed, self.Config.MaxSpeed)
+        column.Head = initial and self.Random:NextInteger(-self.Rows, self.Rows)
+            or self.Random:NextInteger(-self.Rows, 0)
+        column.Row = nil
     end
 
-    local function CreateRainColumn(x)
-        local trailLength = RainRandom:NextInteger(RainConfig.MinTrail, RainConfig.MaxTrail)
+    function BinaryRain:CreateColumn(x)
+        local trailLength = self.Random:NextInteger(self.Config.MinTrail, self.Config.MaxTrail)
         local column = {
-            x = x,
-            labels = {},
+            X = x,
+            Labels = {},
         }
 
         for index = 1, trailLength do
             local label = New("TextLabel", {
-                Size = UDim2.fromOffset(RainConfig.CellSize, RainConfig.CellSize),
-                Position = UDim2.fromOffset(x, -RainConfig.CellSize),
+                Size = UDim2.fromOffset(self.Config.CellSize, self.Config.CellSize),
+                Position = UDim2.fromOffset(x, -self.Config.CellSize),
                 BackgroundTransparency = 1,
                 Font = Enum.Font.Code,
-                TextSize = RainConfig.CellSize,
-                Text = RainDigit(),
-                TextColor3 = index == 1 and RainConfig.HeadColor or RainConfig.Color,
+                TextSize = self.Config.CellSize,
+                Text = self:Digit(),
+                TextColor3 = index == 1 and self.Config.HeadColor or self.Config.Color,
                 TextTransparency = ((index - 1) / trailLength) ^ 1.4,
                 Visible = false,
                 ZIndex = 1,
-                Parent = RainLayer,
+                Parent = self.Layer,
             })
 
             if index == 1 then
-                label.TextStrokeColor3 = RainConfig.Color
+                label.TextStrokeColor3 = self.Config.Color
                 label.TextStrokeTransparency = 0.5
             end
 
-            column.labels[index] = label
+            column.Labels[index] = label
         end
 
-        ResetRainColumn(column, true)
+        self:ResetColumn(column, true)
         return column
     end
 
-    local function BuildRain()
-        if not RainEnabled or Window.Destroyed or not RainLayer.Parent then
+    function BinaryRain:Build()
+        if not self.Enabled or Window.Destroyed or not self.Layer.Parent then
             return
         end
 
-        local size = RainLayer.AbsoluteSize
+        local size = self.Layer.AbsoluteSize
         if size.X <= 0 or size.Y <= 0 then
             return
         end
 
-        ClearRain()
-        RainRows = math.ceil(size.Y / RainConfig.CellSize)
+        self:Clear()
+        self.Rows = math.ceil(size.Y / self.Config.CellSize)
 
-        local columnCount = math.ceil(size.X / RainConfig.CellSize)
+        local columnCount = math.ceil(size.X / self.Config.CellSize)
         for index = 0, columnCount - 1 do
-            table.insert(RainColumns, CreateRainColumn(index * RainConfig.CellSize))
+            table.insert(self.Columns, self:CreateColumn(index * self.Config.CellSize))
         end
     end
 
-    local function UpdateRain(dt)
-        if not RainEnabled or RainRows <= 0 or Window.Destroyed then
+    function BinaryRain:Update(dt)
+        if not self.Enabled or self.Rows <= 0 or Window.Destroyed then
             return
         end
 
         dt = math.clamp(dt, 0, 0.1)
 
-        for _, column in ipairs(RainColumns) do
-            column.head += column.speed * dt
-            local row = math.floor(column.head)
+        for _, column in ipairs(self.Columns) do
+            column.Head += column.Speed * dt
+            local row = math.floor(column.Head)
 
-            if row ~= column.row then
-                local advance = column.row and (row - column.row) or 0
+            if row ~= column.Row then
+                local advance = column.Row and (row - column.Row) or 0
 
-                for index = #column.labels, 1, -1 do
-                    local label = column.labels[index]
-                    local source = column.labels[index - advance]
+                for index = #column.Labels, 1, -1 do
+                    local label = column.Labels[index]
+                    local previous = column.Labels[index - advance]
 
                     if advance > 0 then
-                        label.Text = source and source.Text or RainDigit()
+                        label.Text = previous and previous.Text or self:Digit()
                     end
 
                     local y = row - index + 1
-                    label.Visible = y >= 0 and y < RainRows
-                    label.Position = UDim2.fromOffset(column.x, y * RainConfig.CellSize)
+                    label.Visible = y >= 0 and y < self.Rows
+                    label.Position = UDim2.fromOffset(column.X, y * self.Config.CellSize)
                 end
 
-                column.row = row
+                column.Row = row
             end
 
-            if RainRandom:NextNumber() < RainConfig.ChangePerSecond * dt then
-                column.labels[RainRandom:NextInteger(1, #column.labels)].Text = RainDigit()
+            if self.Random:NextNumber() < self.Config.ChangePerSecond * dt then
+                local labelIndex = self.Random:NextInteger(1, #column.Labels)
+                column.Labels[labelIndex].Text = self:Digit()
             end
 
-            if column.head - #column.labels > RainRows then
-                ResetRainColumn(column, false)
+            if column.Head - #column.Labels > self.Rows then
+                self:ResetColumn(column, false)
             end
         end
     end
@@ -1297,44 +1307,56 @@ function Library:CreateWindow(cfg)
             return false
         end
 
-        if RainEnabled == enabled then
+        if BinaryRain.Enabled == enabled then
             return true
         end
 
-        RainEnabled = enabled
-        RainLayer.Visible = enabled
+        BinaryRain.Enabled = enabled
+        BinaryRain.Layer.Visible = enabled and not Window.Hidden
 
         if enabled then
-            BuildRain()
+            BinaryRain:Build()
         else
-            if RainResizeTask then
-                pcall(task.cancel, RainResizeTask)
-                RainResizeTask = nil
+            if BinaryRain.ResizeTask then
+                pcall(task.cancel, BinaryRain.ResizeTask)
+                BinaryRain.ResizeTask = nil
             end
-            ClearRain()
+            BinaryRain:Clear()
         end
 
         return true
     end
 
-    Conn(RunService.RenderStepped, UpdateRain)
-    Conn(RainLayer:GetPropertyChangedSignal("AbsoluteSize"), function()
-        if not RainEnabled or Window.Destroyed then
+    table.insert(Window._cb.Close, function()
+        BinaryRain.Layer.Visible = false
+    end)
+    table.insert(Window._cb.Open, function()
+        BinaryRain.Layer.Visible = BinaryRain.Enabled
+    end)
+
+    Conn(RunService.RenderStepped, function(dt)
+        BinaryRain:Update(dt)
+    end)
+
+    Conn(BinaryRain.Layer:GetPropertyChangedSignal("AbsoluteSize"), function()
+        if not BinaryRain.Enabled or Window.Destroyed then
             return
         end
 
-        if RainResizeTask then
-            pcall(task.cancel, RainResizeTask)
+        if BinaryRain.ResizeTask then
+            pcall(task.cancel, BinaryRain.ResizeTask)
         end
 
-        RainResizeTask = task.delay(0.3, function()
-            RainResizeTask = nil
-            BuildRain()
+        BinaryRain.ResizeTask = task.delay(0.3, function()
+            BinaryRain.ResizeTask = nil
+            BinaryRain:Build()
         end)
     end)
 
-    if RainEnabled then
-        task.defer(BuildRain)
+    if BinaryRain.Enabled then
+        task.defer(function()
+            BinaryRain:Build()
+        end)
     end
     local function SetAnims(on)
         for _, tw in ipairs(AnimTweens) do
@@ -1972,7 +1994,7 @@ function Library:CreateWindow(cfg)
         local startPos
         local EDGE_MARGIN = 34
 
-        
+        -- Mantiene toda la ventana dentro del viewport, como el panel FLY V1.
         local function clampWindowToViewport()
             if Window.Destroyed or Window.Maximized or Window.Hidden then
                 return
@@ -2231,11 +2253,11 @@ function Library:CreateWindow(cfg)
             Window:DisableAutoSave()
         end
         Window.Destroyed = true
-        if RainResizeTask then
-            pcall(task.cancel, RainResizeTask)
-            RainResizeTask = nil
+        if BinaryRain.ResizeTask then
+            pcall(task.cancel, BinaryRain.ResizeTask)
+            BinaryRain.ResizeTask = nil
         end
-        ClearRain()
+        BinaryRain:Clear()
         for _, t in ipairs(Window._toggles) do
             pcall(function()
                 if t:Get() then
@@ -2881,7 +2903,7 @@ function Library:CreateWindow(cfg)
         if cfg and cfg.Locked then
             obj:Lock(true)
         end
-        
+        -- Auto-save: registra el elemento si tiene Flag y el Window tiene SaveConfig activo
         if cfg and cfg.Flag and type(cfg.Flag) == "string" and cfg.Flag ~= "" then
             if not Window._flags then Window._flags = {} end
             Window._flags[cfg.Flag] = obj
@@ -5872,7 +5894,7 @@ function Library:CreateWindow(cfg)
         Window._booting = false
     end)
 
-    
+    -- Persistencia de configuración MatrixHub (JSON puro, sin HttpService/loadstring).
     local _autoSaveThread = nil
     local _autoSaveActive = false
 
