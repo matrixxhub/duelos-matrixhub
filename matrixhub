@@ -39,201 +39,747 @@ end
 
 local launchMatrixHub
 task.spawn(function()
-local Players = game:GetService("Players")
-local TweenService = game:GetService("TweenService")
-local RunService = game:GetService("RunService")
-local Debris = game:GetService("Debris")
-local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
-local previousIntro = playerGui:FindFirstChild("MatrixHubIntro")
-if previousIntro then previousIntro:Destroy() end
-local gui = Instance.new("ScreenGui")
-gui.Name = "MatrixHubIntro"
-gui.IgnoreGuiInset = true
-gui.ResetOnSpawn = false
-gui.DisplayOrder = 999
-gui.Parent = playerGui
-local root = Instance.new("Frame")
-root.Size = UDim2.fromScale(1,1)
-root.BackgroundColor3 = Color3.fromRGB(0,0,0)
-root.BorderSizePixel = 0
-root.Parent = gui
-local bg = Instance.new("UIGradient")
-bg.Color = ColorSequence.new(Color3.fromRGB(8,9,10),Color3.fromRGB(34,37,41))
-bg.Rotation = 90
-bg.Parent = root
-local rain = Instance.new("Frame")
-rain.Size = UDim2.fromScale(1,1)
-rain.BackgroundTransparency = 1
-rain.Parent = root
+do
+local Players          = game:GetService("Players")
+local TweenService     = game:GetService("TweenService")
+local RunService       = game:GetService("RunService")
+local Debris           = game:GetService("Debris")
+
+local WORD    = "MATRIX HUB"
+local FONT    = Enum.Font.Michroma
+local FX_LEVEL = 1
+
+local T = {
+	beams   = 0.00,
+	compass = 0.00,
+	divider = 0.20,
+	letters = 0.35,
+	step    = 0.055,
+	outro   = 3.20,
+}
+
+local COL_ACC    = Color3.fromRGB(150, 225, 235)
+local COL_ACC_L  = Color3.fromRGB(230, 250, 252)
+local COL_STEEL  = Color3.fromRGB(190, 198, 206)
+local COL_DIM    = Color3.fromRGB(48, 52, 56)
+local COL_BLACK  = Color3.fromRGB(0, 0, 0)
+
+local function new(class, props, parent)
+	local o = Instance.new(class)
+	for k, v in pairs(props) do o[k] = v end
+	o.Parent = parent
+	return o
+end
+
+local running = setmetatable({}, { __mode = "k" })
+
+local function tw(inst, dur, props, style, dir)
+	local rec = running[inst]
+	if not rec then rec = {}; running[inst] = rec end
+	for k in pairs(props) do
+		local old = rec[k]
+		if old then old:Cancel() end
+	end
+	local t = TweenService:Create(inst, TweenInfo.new(dur, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), props)
+	for k in pairs(props) do rec[k] = t end
+	t:Play()
+	return t
+end
+
+local function setp(inst, props)
+	local rec = running[inst]
+	for k, v in pairs(props) do
+		if rec and rec[k] then rec[k]:Cancel(); rec[k] = nil end
+		inst[k] = v
+	end
+end
+
+local function rnd(a, b) return a + math.random() * (b - a) end
+local function kp(t, v) return NumberSequenceKeypoint.new(t, v) end
+
+local QUINT = Enum.EasingStyle.Quint
+local EXPO  = Enum.EasingStyle.Exponential
+local BACK  = Enum.EasingStyle.Back
+local SINE  = Enum.EasingStyle.Sine
+local INOUT = Enum.EasingDirection.InOut
+local IN    = Enum.EasingDirection.In
+
+local player    = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local prev = playerGui:FindFirstChild("MatrixHubIntro")
+if prev then prev:Destroy() end
+
+local gui = new("ScreenGui", {
+	Name = "MatrixHubIntro", ResetOnSpawn = false, IgnoreGuiInset = true,
+	DisplayOrder = 999, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+}, playerGui)
+
+local bgFrame = new("Frame", {
+	Name = "bg", Size = UDim2.fromScale(1, 1), BackgroundColor3 = COL_BLACK,
+	BorderSizePixel = 0, ZIndex = 0,
+}, gui)
+
+local world = new("CanvasGroup", {
+	Name = "world", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 1,
+}, gui)
+
+local stage = new("Frame", {
+	Name = "stage", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3,
+}, gui)
+new("UIAspectRatioConstraint", {
+	AspectRatio = 2, AspectType = Enum.AspectType.FitWithinMaxSize, DominantAxis = Enum.DominantAxis.Width,
+}, stage)
+local stageScale = new("UIScale", { Scale = 1 }, stage)
+
+local fx = new("Frame", {
+	Name = "fx", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 20,
+}, stage)
+
+local flash = new("Frame", {
+	Name = "flash", Size = UDim2.fromScale(1, 1), BackgroundColor3 = COL_ACC_L,
+	BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 50,
+}, gui)
+
+local bgFill = new("Frame", {
+	Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 1,
+}, world)
+new("UIGradient", {
+	Color = ColorSequence.new(Color3.fromRGB(8, 9, 10), Color3.fromRGB(34, 37, 41)),
+	Rotation = 90,
+}, bgFill)
+
+local beams = {}
+for i = 1, 5 do
+	local b = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5 + (i - 3) * 0.14, -0.1),
+		Size = UDim2.fromScale(0.07, 1.4), BackgroundColor3 = COL_STEEL, BackgroundTransparency = 1,
+		BorderSizePixel = 0, ZIndex = 2,
+	}, world)
+	new("UIGradient", { Transparency = NumberSequence.new({ kp(0, 0.2), kp(0.6, 0.7), kp(1, 1) }), Rotation = 90 }, b)
+	beams[i] = { f = b, ph = i * 1.3, base = (i - 3) * 6 }
+end
+
+local function vignette(ax, ay, sx, sy, rot)
+	local v = new("Frame", {
+		AnchorPoint = Vector2.new(ax, ay), Position = UDim2.fromScale(ax, ay),
+		Size = UDim2.fromScale(sx, sy), BackgroundColor3 = COL_BLACK, BorderSizePixel = 0, ZIndex = 5,
+	}, world)
+	new("UIGradient", { Transparency = NumberSequence.new(0.05, 1), Rotation = rot }, v)
+end
+vignette(0, 0, 0.22, 1, 0)
+vignette(1, 0, 0.22, 1, 180)
+vignette(0, 0, 1, 0.2, 90)
+vignette(0, 1, 1, 0.2, 270)
+
+local dustData = {}
+for i = 1, 18 do
+	local sz = math.random(2, 4)
+	local f = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Rotation = 45, Size = UDim2.fromOffset(sz, sz),
+		BackgroundColor3 = (i % 3 == 0) and COL_ACC_L or COL_STEEL, BackgroundTransparency = 0.6,
+		BorderSizePixel = 0, ZIndex = 3,
+	}, world)
+	dustData[i] = { f = f, x = math.random(), y = math.random(), sp = rnd(0.02, 0.07), ph = rnd(0, 6.28) }
+end
+
+local rainCfg = {
+	count = 45, len = 9,
+	minSpd = 180, maxSpd = 480,
+	minSz = 14, maxSz = 26,
+	tilt = 0.28,
+}
+
+local rainBox = new("Frame", {
+	Name = "rain", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 2,
+}, world)
+
 local drops = {}
-for i=1,45 do
-    local col = Instance.new("Frame")
-    col.BackgroundTransparency = 1
-    col.Size = UDim2.fromOffset(24,180)
-    col.Position = UDim2.fromScale(math.random(),math.random())
-    col.Parent = rain
-    local labels = {}
-    for j=1,9 do
-        local label = Instance.new("TextLabel")
-        label.BackgroundTransparency = 1
-        label.Size = UDim2.fromOffset(22,22)
-        label.Position = UDim2.fromOffset(0,(j-1)*20)
-        label.Font = Enum.Font.Code
-        label.Text = tostring(math.random(0,1))
-        label.TextSize = 18
-        label.TextColor3 = j==1 and Color3.fromRGB(230,250,252) or Color3.fromRGB(150,225,235)
-        label.TextTransparency = j==1 and 0.1 or (0.35+j/14)
-        label.Parent = col
-        labels[j] = label
-    end
-    drops[i] = {frame=col,labels=labels,speed=math.random(180,480)}
+
+local function randBit()
+	return math.random(0, 1) == 0 and "0" or "1"
 end
-local compass = Instance.new("Frame")
-compass.AnchorPoint = Vector2.new(0.5,0.5)
-compass.Position = UDim2.fromScale(0.5,0.5)
-compass.Size = UDim2.fromScale(0.38,0.38)
-compass.BackgroundTransparency = 1
-compass.Parent = root
-local arms = {}
-for i=0,5 do
-    local arm = Instance.new("Frame")
-    arm.AnchorPoint = Vector2.new(0.5,0)
-    arm.Position = UDim2.fromScale(0.5,0.5)
-    arm.Size = UDim2.new(0,2,0.48,0)
-    arm.Rotation = i*60
-    arm.BackgroundColor3 = Color3.fromRGB(190,198,206)
-    arm.BorderSizePixel = 0
-    arm.Parent = compass
-    local tip = Instance.new("Frame")
-    tip.AnchorPoint = Vector2.new(0.5,0.5)
-    tip.Position = UDim2.fromScale(0.5,0)
-    tip.Size = UDim2.fromOffset(8,8)
-    tip.Rotation = 45
-    tip.BackgroundColor3 = Color3.fromRGB(230,250,252)
-    tip.BorderSizePixel = 0
-    tip.Parent = arm
-    arms[i+1] = arm
+
+local function resetDrop(d, first)
+	local sz = gui.AbsoluteSize
+	d.spd = math.random(rainCfg.minSpd, rainCfg.maxSpd)
+	d.sz = math.random(rainCfg.minSz, rainCfg.maxSz)
+	d.x = math.random(-math.floor(sz.Y * rainCfg.tilt), math.floor(sz.X))
+	d.y = first and math.random(-math.floor(sz.Y), math.floor(sz.Y)) or -d.sz * rainCfg.len
+	for _, l in ipairs(d.chars) do
+		l.TextSize = d.sz
+		l.Size = UDim2.fromOffset(d.sz, d.sz)
+	end
 end
-local center = Instance.new("Frame")
-center.AnchorPoint = Vector2.new(0.5,0.5)
-center.Position = UDim2.fromScale(0.5,0.5)
-center.Size = UDim2.fromOffset(9,9)
-center.Rotation = 45
-center.BackgroundColor3 = Color3.fromRGB(230,250,252)
-center.BorderSizePixel = 0
-center.Parent = compass
-local inner = Instance.new("Frame")
-inner.AnchorPoint = Vector2.new(0.5,0.5)
-inner.Position = UDim2.fromScale(0.5,0.5)
-inner.Size = UDim2.fromScale(0.78,0.78)
-inner.BackgroundTransparency = 1
-inner.Parent = compass
-local title = Instance.new("TextLabel")
-title.AnchorPoint = Vector2.new(0.5,0.5)
-title.Position = UDim2.fromScale(0.5,0.5)
-title.Size = UDim2.fromScale(0.7,0.15)
-title.BackgroundTransparency = 1
-title.Font = Enum.Font.Michroma
-title.Text = "MATRIX HUB"
-title.TextColor3 = Color3.fromRGB(230,245,250)
-title.TextScaled = true
-title.TextTransparency = 1
-title.ZIndex = 5
-title.Parent = root
-local titleStroke = Instance.new("UIStroke")
-titleStroke.Color = Color3.fromRGB(205,245,250)
-titleStroke.Transparency = 0.72
-titleStroke.Thickness = 0.45
-titleStroke.Parent = title
-local subtitle = Instance.new("TextLabel")
-subtitle.AnchorPoint = Vector2.new(0.5,0.5)
-subtitle.Position = UDim2.fromScale(0.5,0.585)
-subtitle.Size = UDim2.fromScale(0.52,0.035)
-subtitle.BackgroundTransparency = 1
-subtitle.Font = Enum.Font.GothamMedium
-subtitle.Text = "MATRIXHUB COMMUNITY"
-subtitle.TextColor3 = Color3.fromRGB(150,225,235)
-subtitle.TextTransparency = 1
-subtitle.TextScaled = true
-subtitle.Parent = root
-local topLine = Instance.new("Frame")
-topLine.AnchorPoint = Vector2.new(0.5,0.5)
-topLine.Position = UDim2.fromScale(0.5,0.36)
-topLine.Size = UDim2.new(0,0,0,1)
-topLine.BackgroundColor3 = Color3.fromRGB(150,225,235)
-topLine.BorderSizePixel = 0
-topLine.Parent = root
-local bottomLine = topLine:Clone()
-bottomLine.Position = UDim2.fromScale(0.5,0.64)
-bottomLine.Parent = root
-local track = Instance.new("Frame")
-track.AnchorPoint = Vector2.new(0.5,0.5)
-track.Position = UDim2.fromScale(0.5,0.9)
-track.Size = UDim2.new(0.16,0,0,1)
-track.BackgroundColor3 = Color3.fromRGB(48,52,56)
-track.BorderSizePixel = 0
-track.Parent = root
-local fill = Instance.new("Frame")
-fill.Size = UDim2.fromScale(0,1)
-fill.BackgroundColor3 = Color3.fromRGB(230,250,252)
-fill.BorderSizePixel = 0
-fill.Parent = track
-local function tween(obj,duration,props,style,direction)
-    local t = TweenService:Create(obj,TweenInfo.new(duration,style or Enum.EasingStyle.Quint,direction or Enum.EasingDirection.Out),props)
-    t:Play()
-    return t
+
+for _ = 1, rainCfg.count do
+	local d = { chars = {}, tick = 0, ready = false }
+	for i = 1, rainCfg.len do
+		d.chars[i] = new("TextLabel", {
+			BackgroundTransparency = 1, Font = Enum.Font.Code, Text = randBit(),
+			TextColor3 = (i == 1) and COL_ACC_L or COL_ACC,
+			TextTransparency = (i == 1) and 0.1 or (0.35 + ((i - 1) / rainCfg.len) * 0.65),
+			TextStrokeTransparency = 1, ZIndex = 2,
+		}, rainBox)
+	end
+	drops[#drops + 1] = d
 end
-local alive = true
-local conn = RunService.RenderStepped:Connect(function(dt)
-    local size = root.AbsoluteSize
-    for _,drop in ipairs(drops) do
-        local p = drop.frame.Position
-        local x = p.X.Offset + drop.speed*0.28*dt
-        local y = p.Y.Offset + drop.speed*dt
-        if y > size.Y+200 or x > size.X+40 then
-            x = math.random(0,math.max(size.X,1))
-            y = -200
-        end
-        drop.frame.Position = UDim2.fromOffset(x,y)
-        for _,label in ipairs(drop.labels) do
-            if math.random()<dt*1.4 then label.Text = tostring(math.random(0,1)) end
-        end
-    end
-    compass.Rotation = (os.clock()*4)%360
-    inner.Rotation = (-os.clock()*7)%360
-end)
-tween(compass,1.6,{Size=UDim2.fromScale(0.96,0.96)},Enum.EasingStyle.Exponential)
-for _,arm in ipairs(arms) do tween(arm,0.9,{BackgroundTransparency=0.08}) end
-tween(topLine,0.8,{Size=UDim2.new(0.5,0,0,1)},Enum.EasingStyle.Exponential)
-tween(bottomLine,0.8,{Size=UDim2.new(0.5,0,0,1)},Enum.EasingStyle.Exponential)
-task.wait(0.35)
-tween(title,1.1,{TextTransparency=0})
-tween(subtitle,0.9,{TextTransparency=0.12},Enum.EasingStyle.Sine)
-tween(fill,3.2,{Size=UDim2.fromScale(1,1)},Enum.EasingStyle.Linear)
-task.wait(2.65)
-local flash = Instance.new("Frame")
-flash.Size = UDim2.fromScale(1,1)
-flash.BackgroundColor3 = Color3.fromRGB(230,250,252)
-flash.BackgroundTransparency = 1
-flash.BorderSizePixel = 0
-flash.ZIndex = 20
-flash.Parent = root
-tween(flash,0.15,{BackgroundTransparency=0.72})
-task.wait(0.12)
-tween(flash,0.45,{BackgroundTransparency=1})
-tween(root,0.6,{BackgroundTransparency=1})
-for _,obj in ipairs(root:GetDescendants()) do
-    if obj:IsA("TextLabel") then tween(obj,0.6,{TextTransparency=1}) end
+
+local function stepRain(dt)
+	local sz = gui.AbsoluteSize
+	if sz.X <= 0 then return end
+	for _, d in ipairs(drops) do
+		if not d.ready then
+			resetDrop(d, true)
+			d.ready = true
+		end
+
+		d.y += d.spd * dt
+		d.x += d.spd * rainCfg.tilt * dt
+
+		for i, l in ipairs(d.chars) do
+			local off = (i - 1) * d.sz
+			l.Position = UDim2.fromOffset(d.x - off * rainCfg.tilt, d.y - off)
+		end
+
+		d.tick += dt
+		if d.tick >= 0.08 then
+			d.tick = 0
+			d.chars[math.random(1, #d.chars)].Text = randBit()
+		end
+
+		if d.y - rainCfg.len * d.sz > sz.Y or d.x > sz.X + d.sz then
+			resetDrop(d, false)
+		end
+	end
 end
-task.wait(0.7)
-alive = false
-conn:Disconnect()
-gui:Destroy()
-while type(launchMatrixHub) ~= "function" do task.wait() end
-local ok, err = pcall(launchMatrixHub)
-if not ok then warn("[MATRIXHUB] Error al iniciar: " .. tostring(err)) end
+
+local function doFlash(power, dur, color)
+	setp(flash, { BackgroundColor3 = color or COL_ACC_L, BackgroundTransparency = power })
+	tw(flash, dur or 0.3, { BackgroundTransparency = 1 })
+end
+
+local function dustBurst(sx, sy, count, color, dist)
+	for _ = 1, count do
+		local ang = rnd(-math.pi * 0.95, -math.pi * 0.05)
+		local d = dist * rnd(0.4, 1.2)
+		local sz = math.random(2, 4)
+		local dur = rnd(0.5, 0.9)
+		local f = new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(sx, 0, sy, 0),
+			Size = UDim2.fromOffset(sz, sz), Rotation = 45, BackgroundColor3 = color,
+			BorderSizePixel = 0, ZIndex = 8,
+		}, fx)
+		tw(f, dur, { Position = UDim2.new(sx, math.cos(ang) * d, sy, math.sin(ang) * d), BackgroundTransparency = 1 }, QUINT)
+		Debris:AddItem(f, dur + 0.05)
+	end
+end
+
+local function ringPulse(sx, sy, toScale, dur, color)
+	local r = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(sx, sy),
+		Size = UDim2.fromScale(0.05, 0.05), SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 7,
+	}, fx)
+	new("UICorner", { CornerRadius = UDim.new(1, 0) }, r)
+	local st = new("UIStroke", { Thickness = 1.5, Color = color or COL_ACC_L }, r)
+	tw(r, dur, { Size = UDim2.fromScale(toScale, toScale) }, EXPO)
+	tw(st, dur, { Transparency = 1 })
+	Debris:AddItem(r, dur + 0.05)
+end
+
+local function flare(sy, dur)
+	local f = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, sy),
+		Size = UDim2.new(0, 0, 0, 2), BackgroundColor3 = COL_ACC_L, BorderSizePixel = 0, ZIndex = 9,
+	}, fx)
+	new("UIGradient", { Transparency = NumberSequence.new({ kp(0, 1), kp(0.5, 0), kp(1, 1) }) }, f)
+	tw(f, dur, { Size = UDim2.new(1.1, 0, 0, 2) }, EXPO)
+	task.delay(dur * 0.35, function() tw(f, dur * 0.65, { BackgroundTransparency = 1 }) end)
+	Debris:AddItem(f, dur + 0.1)
+end
+
+local function pillar(sx)
+	local p = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(sx, 0.5),
+		Size = UDim2.new(0, 2, 0, 0), BackgroundColor3 = COL_ACC_L, BorderSizePixel = 0, ZIndex = 8,
+	}, fx)
+	new("UIGradient", { Transparency = NumberSequence.new({ kp(0, 1), kp(0.5, 0.1), kp(1, 1) }), Rotation = 90 }, p)
+	tw(p, 0.25, { Size = UDim2.new(0, 2, 0.34, 0) }, QUINT)
+	task.delay(0.2, function() tw(p, 0.45, { BackgroundTransparency = 1, Size = UDim2.new(0, 1, 0.34, 0) }) end)
+	Debris:AddItem(p, 0.8)
+end
+
+local function rays(sx, sy, count, len, color)
+	for k = 1, count do
+		local ang = (k / count) * 360 + rnd(-6, 6)
+		local pivot = new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(sx, sy),
+			Size = UDim2.fromOffset(0, 0), BackgroundTransparency = 1, Rotation = ang, ZIndex = 8,
+		}, fx)
+		local r = new("Frame", {
+			AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromOffset(0, 0),
+			Size = UDim2.fromOffset(0, 2), BackgroundColor3 = color or COL_ACC_L, BorderSizePixel = 0,
+		}, pivot)
+		new("UIGradient", { Transparency = NumberSequence.new({ kp(0, 0.2), kp(1, 1) }) }, r)
+		local dur = rnd(0.45, 0.7)
+		tw(r, dur, { Size = UDim2.fromOffset(len * rnd(0.7, 1.1), 2), BackgroundTransparency = 1 }, QUINT)
+		Debris:AddItem(pivot, dur + 0.05)
+	end
+end
+
+local function sparkle(sx, sy, size, color)
+	local rot = rnd(0, 45)
+	local s = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(sx, sy),
+		Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, Rotation = rot, ZIndex = 9,
+	}, fx)
+	local sc = new("UIScale", { Scale = 0 }, s)
+	new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = color, BorderSizePixel = 0,
+	}, s)
+	new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = color, BorderSizePixel = 0,
+	}, s)
+	tw(sc, 0.35, { Scale = 1 }, BACK)
+	tw(s, 1.0, { Rotation = rot + 70 }, SINE)
+	task.delay(0.4, function() tw(sc, 0.5, { Scale = 0 }, QUINT, IN) end)
+	Debris:AddItem(s, 1.1)
+end
+
+local function streak()
+	local x, y = rnd(0.05, 0.6), rnd(0.05, 0.55)
+	local f = new("Frame", {
+		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(x, y), Size = UDim2.fromOffset(90, 1),
+		Rotation = 25, BackgroundColor3 = COL_ACC_L, BorderSizePixel = 0, ZIndex = 4,
+	}, world)
+	new("UIGradient", { Transparency = NumberSequence.new({ kp(0, 1), kp(1, 0) }) }, f)
+	local dur = rnd(0.7, 1.1)
+	tw(f, dur, { Position = UDim2.fromScale(x + 0.25, y + 0.12), BackgroundTransparency = 1 }, QUINT)
+	Debris:AddItem(f, dur + 0.05)
+end
+
+local function shake(power, dur)
+	task.spawn(function()
+		local t = os.clock()
+		while os.clock() - t < dur do
+			local k = 1 - (os.clock() - t) / dur
+			stage.Position = UDim2.new(0.5, rnd(-power, power) * k, 0.5, rnd(-power, power) * k)
+			task.wait()
+		end
+		stage.Position = UDim2.fromScale(0.5, 0.5)
+	end)
+end
+
+local function makeDivider(parent, pos, width, z)
+	local d = {}
+	d.root = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = pos, Size = UDim2.new(width, 0, 0, 14),
+		BackgroundTransparency = 1, ZIndex = z,
+	}, parent)
+	d.line = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(0, 0, 0, 1), BackgroundColor3 = COL_ACC, BorderSizePixel = 0, ZIndex = z,
+	}, d.root)
+	new("UIGradient", {
+		Transparency = NumberSequence.new({ kp(0, 1), kp(0.15, 0.25), kp(0.5, 0), kp(0.85, 0.25), kp(1, 1) }),
+	}, d.line)
+	local dia = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(8, 8), Rotation = 45, BackgroundColor3 = COL_ACC_L,
+		BorderSizePixel = 0, ZIndex = z + 1,
+	}, d.root)
+	d.scales = { new("UIScale", { Scale = 0 }, dia) }
+	for _, ox in ipairs({ -18, 18 }) do
+		local s = new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, ox, 0.5, 0),
+			Size = UDim2.fromOffset(4, 4), Rotation = 45, BackgroundColor3 = COL_ACC,
+			BorderSizePixel = 0, ZIndex = z + 1,
+		}, d.root)
+		d.scales[#d.scales + 1] = new("UIScale", { Scale = 0 }, s)
+	end
+	function d.open(dur)
+		tw(d.line, dur or 0.6, { Size = UDim2.new(1, 0, 0, 1) }, EXPO)
+		for k, s in ipairs(d.scales) do
+			task.delay(0.1 + k * 0.06, function() tw(s, 0.4, { Scale = 1 }, BACK) end)
+		end
+	end
+	function d.close(dur)
+		tw(d.line, dur or 0.3, { Size = UDim2.new(0, 0, 0, 1) }, QUINT, IN)
+		for _, s in ipairs(d.scales) do tw(s, 0.25, { Scale = 0 }) end
+	end
+	return d
+end
+
+local holder = new("Frame", {
+	Name = "compass", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromScale(1.6, 1.6), SizeConstraint = Enum.SizeConstraint.RelativeYY,
+	BackgroundTransparency = 1, ZIndex = 2,
+}, stage)
+
+local glowA = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromScale(1.25, 1.25), BackgroundColor3 = Color3.fromRGB(44, 62, 70),
+	BackgroundTransparency = 1, BorderSizePixel = 0,
+}, holder)
+new("UICorner", { CornerRadius = UDim.new(1, 0) }, glowA)
+
+local compassCG = new("CanvasGroup", {
+	Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, GroupTransparency = 1,
+}, holder)
+
+local function bar(parent, x, y, len, ang, thick, transp, color)
+	return new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(x + math.cos(ang) * len / 2, y + math.sin(ang) * len / 2),
+		Size = UDim2.new(0, thick, len, 0),
+		Rotation = math.deg(ang) + 90,
+		BackgroundColor3 = color, BackgroundTransparency = transp, BorderSizePixel = 0,
+	}, parent)
+end
+
+local function gem(parent, x, y, size, transp, color)
+	return new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, y),
+		Size = UDim2.fromOffset(size, size), Rotation = 45,
+		BackgroundColor3 = color, BackgroundTransparency = transp, BorderSizePixel = 0,
+	}, parent)
+end
+
+local function flake(parent, reach, twist, thick, tip, fade, branches)
+	for k = 0, 5 do
+		local a = twist + k / 6 * math.pi * 2
+		bar(parent, 0.5, 0.5, reach, a, thick, math.min(0.1 + fade, 1), COL_STEEL)
+		gem(parent, 0.5 + math.cos(a) * reach, 0.5 + math.sin(a) * reach, tip, fade, COL_ACC_L)
+		for _, br in ipairs(branches) do
+			local bx = 0.5 + math.cos(a) * br.at
+			local by = 0.5 + math.sin(a) * br.at
+			for _, side in ipairs({ -1, 1 }) do
+				local ba = a + side * math.rad(60)
+				bar(parent, bx, by, br.len, ba, math.max(thick - 1, 1), math.min(0.25 + fade, 1), COL_ACC)
+				gem(parent, bx + math.cos(ba) * br.len, by + math.sin(ba) * br.len, tip - 3, math.min(0.2 + fade, 1), COL_ACC)
+			end
+		end
+	end
+end
+
+local TOP = -math.pi / 2
+
+flake(compassCG, 0.48, TOP, 2, 7, 0, {
+	{ at = 0.17, len = 0.10 },
+	{ at = 0.29, len = 0.11 },
+	{ at = 0.40, len = 0.06 },
+})
+
+for k = 0, 5 do
+	local a = TOP + k / 6 * math.pi * 2
+	bar(compassCG, 0.5 + math.cos(a) * 0.48, 0.5 + math.sin(a) * 0.48, 0.48, a + math.rad(120), 1, 0.6, COL_ACC)
+end
+
+gem(compassCG, 0.5, 0.5, 9, 0, COL_ACC_L)
+
+local inner = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromScale(0.78, 0.78), BackgroundTransparency = 1,
+}, compassCG)
+
+flake(inner, 0.5, TOP + math.rad(30), 1, 5, 0.35, {
+	{ at = 0.30, len = 0.14 },
+})
+
+local divTop = makeDivider(stage, UDim2.fromScale(0.5, 0.36), 0.5, 5)
+local divBot = makeDivider(stage, UDim2.fromScale(0.5, 0.64), 0.5, 5)
+
+local subTitle = new("TextLabel", {
+	Name = "SubTitle",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.585),
+	Size = UDim2.fromScale(0.52, 0.035),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.GothamMedium,
+	Text = "MATRIXHUB COMMUNITY",
+	TextColor3 = COL_ACC,
+	TextTransparency = 1,
+	TextScaled = true,
+	TextXAlignment = Enum.TextXAlignment.Center,
+	TextYAlignment = Enum.TextYAlignment.Center,
+	ZIndex = 6,
+}, stage)
+new("UITextSizeConstraint", { MinTextSize = 8, MaxTextSize = 16 }, subTitle)
+new("UIStroke", {
+	Color = COL_ACC,
+	Thickness = 0.6,
+	Transparency = 0.55,
+}, subTitle)
+
+local progTrack = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.9),
+	Size = UDim2.new(0.16, 0, 0, 1), BackgroundColor3 = COL_DIM, BackgroundTransparency = 1,
+	BorderSizePixel = 0, ZIndex = 5,
+}, stage)
+local progFill = new("Frame", {
+	Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = COL_ACC_L, BackgroundTransparency = 0, BorderSizePixel = 0,
+}, progTrack)
+new("UIGradient", { Transparency = NumberSequence.new({ kp(0, 0.6), kp(1, 0) }) }, progFill)
+
+local TITLE_W_START = 0.40
+local TITLE_W_END   = 0.70
+
+local container = new("Frame", {
+	Name = "Title", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromScale(TITLE_W_START, 0.15), BackgroundTransparency = 1, ZIndex = 6,
+}, stage)
+new("UIListLayout", {
+	FillDirection = Enum.FillDirection.Horizontal,
+	HorizontalAlignment = Enum.HorizontalAlignment.Center,
+	VerticalAlignment = Enum.VerticalAlignment.Center,
+	SortOrder = Enum.SortOrder.LayoutOrder,
+	Padding = UDim.new(0, 2),
+}, container)
+
+local letters = {}
+local n = #WORD
+
+for i = 1, n do
+	local ch = WORD:sub(i, i)
+
+	local slot = new("Frame", {
+		LayoutOrder = i, Size = UDim2.new(1 / n, 0, 1, 0), BackgroundTransparency = 1, ZIndex = 6,
+	}, container)
+
+	if ch ~= " " then
+		local box = new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0.62, 0.9), BackgroundTransparency = 1,
+			Rotation = (i % 2 == 0) and 12 or -12,
+		}, slot)
+		local sc = new("UIScale", { Scale = 1.8 }, box)
+
+		local shadow = new("TextLabel", {
+			Position = UDim2.fromScale(0.03, 0.045), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
+			Font = FONT, Text = ch, TextScaled = true, TextColor3 = COL_BLACK, TextTransparency = 1, ZIndex = 1,
+		}, box)
+
+		local main = new("TextLabel", {
+			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Font = FONT, Text = ch,
+			TextScaled = true, TextColor3 = Color3.new(1, 1, 1), TextTransparency = 1, ZIndex = 2,
+		}, box)
+		new("UIStroke", {
+			Color = Color3.fromRGB(205, 245, 250),
+			Thickness = 0.45,
+			Transparency = 0.72,
+		}, main)
+		new("UIGradient", {
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0,   Color3.fromRGB(245, 253, 255)),
+				ColorSequenceKeypoint.new(0.48, Color3.fromRGB(180, 224, 232)),
+				ColorSequenceKeypoint.new(1,   Color3.fromRGB(105, 145, 158)),
+			}),
+			Rotation = 90,
+		}, main)
+
+		local shine = new("TextLabel", {
+			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Font = FONT, Text = ch,
+			TextScaled = true, TextColor3 = Color3.new(1, 1, 1), TextTransparency = 0, ZIndex = 3,
+		}, box)
+		local shineGrad = new("UIGradient", {
+			Transparency = NumberSequence.new({ kp(0, 1), kp(0.4, 1), kp(0.5, 0.05), kp(0.6, 1), kp(1, 1) }),
+			Rotation = 25, Offset = Vector2.new(-1, 0),
+		}, shine)
+
+		letters[i] = { box = box, scale = sc, main = main, shadow = shadow, shine = shine, shineGrad = shineGrad }
+	end
+end
+
+local function letterX(k) return 0.5 + (((k - 0.5) / n) - 0.5) * TITLE_W_END end
+
+local function shineSweep()
+	local k = 0
+	for i = 1, n do
+		local L = letters[i]
+		if L then
+			k += 1
+			task.delay((k - 1) * 0.05, function()
+				setp(L.shineGrad, { Offset = Vector2.new(-1, 0) })
+				tw(L.shineGrad, 0.55, { Offset = Vector2.new(1, 0) }, SINE, INOUT)
+			end)
+		end
+	end
+end
+
+local alive   = true
+local floatOn = false
+local kick    = 0
+
+local bgConn = RunService.RenderStepped:Connect(function(dt)
+	local t = os.clock()
+	stepRain(dt)
+	kick = kick * math.exp(-2.5 * dt)
+	compassCG.Rotation = (t * 4 + kick) % 360
+	inner.Rotation = (-t * 7 - kick * 0.6) % 360
+
+	for _, d in ipairs(dustData) do
+		d.y = d.y - d.sp * dt
+		if d.y < -0.05 then d.y = 1.05; d.x = math.random() end
+		d.f.Position = UDim2.fromScale(d.x + math.sin(t * 0.6 + d.ph) * 0.01, d.y)
+		d.f.BackgroundTransparency = 0.5 + 0.4 * math.sin(t * 1.6 + d.ph)
+	end
+
+	for _, b in ipairs(beams) do
+		b.f.Rotation = b.base + math.sin(t * 0.35 + b.ph) * 4
+	end
+
+	if floatOn then
+		for i = 1, n do
+			local L = letters[i]
+			if L then
+				L.box.Position = UDim2.fromScale(0.5, 0.5 + math.sin(t * 1.7 + i * 0.55) * 0.035)
+			end
+		end
+		glowA.BackgroundTransparency = 0.94 + math.sin(t * 1.4) * 0.02
+	end
 end)
 
+task.spawn(function()
+	while alive do
+		task.wait(rnd(0.25, 0.5))
+		if FX_LEVEL > 0 and floatOn and alive then
+			sparkle(rnd(0.17, 0.83), rnd(0.42, 0.58), math.random(7, 11), COL_ACC_L)
+		end
+	end
+end)
+task.spawn(function()
+	while alive do
+		task.wait(rnd(2.5, 5))
+		if FX_LEVEL > 0 and floatOn and alive then streak() end
+	end
+end)
+task.spawn(function()
+	while alive do
+		task.wait(3.6)
+		if floatOn and alive then shineSweep() end
+	end
+end)
+
+local events = {}
+local function at(t, fn) events[#events + 1] = { t = t, fn = fn } end
+
+local t0 = os.clock()
+local function now() return os.clock() - t0 end
+
+at(T.beams, function()
+	for _, b in ipairs(beams) do tw(b.f, 1.6, { BackgroundTransparency = 0.93 }) end
+end)
+
+at(T.compass, function()
+	tw(compassCG, 0.9, { GroupTransparency = 0 })
+	tw(holder, 1.6, { Size = UDim2.fromScale(0.96, 0.96) }, EXPO)
+	tw(glowA, 1.2, { BackgroundTransparency = 0.95 })
+	ringPulse(0.5, 0.5, 1.0, 1.0, COL_ACC)
+end)
+
+at(T.divider, function()
+	divTop.open(0.8)
+	divBot.open(0.8)
+	flare(0.5, 0.9)
+end)
+
+at(T.letters, function()
+	tw(container, 1.5, { Size = UDim2.fromScale(TITLE_W_END, 0.15) }, EXPO)
+	tw(subTitle, 0.9, { TextTransparency = 0.12 }, SINE)
+end)
+
+local k = 0
+for i = 1, n do
+	local L = letters[i]
+	if L then
+		k += 1
+		local idx = i
+		at(T.letters + (k - 1) * T.step, function()
+			tw(L.scale, 0.7, { Scale = 1 }, EXPO)
+			tw(L.box, 0.7, { Rotation = 0 }, EXPO)
+			tw(L.main, 0.3, { TextTransparency = 0 })
+			tw(L.shadow, 0.4, { TextTransparency = 0.6 })
+			dustBurst(letterX(idx), 0.52, 3, COL_ACC_L, 45)
+			pillar(letterX(idx))
+		end)
+	end
+end
+
+at(T.letters + k * T.step + 0.3, function()
+	doFlash(0.9, 0.6, COL_ACC)
+	ringPulse(0.5, 0.5, 1.5, 0.9, COL_ACC_L)
+	task.delay(0.12, function() ringPulse(0.5, 0.5, 1.1, 0.8, COL_ACC) end)
+	flare(0.5, 0.7)
+	rays(0.5, 0.5, 10, 120, COL_ACC_L)
+	kick = kick + 30
+	shake(5, 0.3)
+	setp(stageScale, { Scale = 1.035 })
+	tw(stageScale, 0.7, { Scale = 1 }, EXPO)
+	shineSweep()
+	floatOn = true
+end)
+
+at(0.3, function()
+	tw(progTrack, 0.5, { BackgroundTransparency = 0.6 })
+	tw(progFill, T.outro - 0.3, { Size = UDim2.new(1, 0, 1, 0) }, Enum.EasingStyle.Linear)
+end)
+
+table.sort(events, function(a, b) return a.t < b.t end)
+
+local function waitUntil(tt)
+	while now() < tt do
+		task.wait()
+	end
+end
+
+local function outro()
+	alive = false
+	floatOn = false
+	local d = 0.6
+
+	tw(compassCG, d, { GroupTransparency = 1 })
+	tw(holder, d + 0.2, { Size = UDim2.fromScale(1.4, 1.4) }, QUINT)
+	tw(glowA, d, { BackgroundTransparency = 1 })
+	for _, L in pairs(letters) do
+		tw(L.main, d, { TextTransparency = 1 })
+		tw(L.shadow, d, { TextTransparency = 1 })
+		tw(L.shine, d, { TextTransparency = 1 })
+	end
+	divTop.close(d)
+	divBot.close(d)
+	tw(progTrack, d, { BackgroundTransparency = 1 })
+	tw(progFill, d, { BackgroundTransparency = 1 })
+	tw(subTitle, d, { TextTransparency = 1 })
+	tw(world, d, { GroupTransparency = 1 })
+	tw(bgFrame, d, { BackgroundTransparency = 1 })
+	tw(flash, d, { BackgroundTransparency = 1 })
+
+	task.wait(d + 0.1)
+
+	bgConn:Disconnect()
+	gui:Destroy()
+end
+
+for _, e in ipairs(events) do
+	waitUntil(e.t)
+	local ok, err = pcall(e.fn)
+	if not ok then warn("[MatrixHubIntro] " .. tostring(err)) end
+end
+waitUntil(T.outro)
+outro()
+end
+while type(launchMatrixHub) ~= "function" do
+	task.wait()
+end
+local launchOk, launchErr = pcall(launchMatrixHub)
+if not launchOk then
+	warn("[MATRIXHUB] Error al iniciar: " .. tostring(launchErr))
+end
+end)
 
 
 local MATRIXHUB_CONFIG -- Se declara antes de crear la ventana.
