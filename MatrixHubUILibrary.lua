@@ -1181,12 +1181,11 @@ function Library:CreateWindow(cfg)
     })
     BinaryRain.Layer.Visible = BinaryRain.Enabled
 
-    local RainBackgroundTween = TweenService:Create(
+    TweenService:Create(
         BinaryRain.Layer,
         TweenInfo.new(0.8),
         { BackgroundTransparency = BinaryRain.Config.BackgroundTransparency }
-    )
-    RainBackgroundTween:Play()
+    ):Play()
 
     function BinaryRain:Digit()
         return self.Random:NextInteger(0, 1) == 1 and "1" or "0"
@@ -1262,7 +1261,7 @@ function Library:CreateWindow(cfg)
     end
 
     function BinaryRain:Update(dt)
-        if not self.Enabled or self.Rows <= 0 or Window.Destroyed then
+        if not self.Enabled or not self.Layer.Visible or self.Rows <= 0 or Window.Destroyed then
             return
         end
 
