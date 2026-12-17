@@ -1,5 +1,6 @@
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local TextService = game:GetService("TextService")
 local ContextActionService = game:GetService("ContextActionService")
@@ -1148,6 +1149,193 @@ function Library:CreateWindow(cfg)
             Safe(cb)
         end
     end
+    local RainConfig = {
+        CellSize = 20,
+        MinSpeed = 8,
+        MaxSpeed = 26,
+        MinTrail = 8,
+        MaxTrail = 24,
+        ChangePerSecond = 8,
+        Color = Color3.fromRGB(0, 255, 90),
+        HeadColor = Color3.fromRGB(215, 255, 225),
+        Background = Color3.fromRGB(0, 6, 2),
+        BackgroundTransparency = 0.08,
+    }
+    local RainLayer = New("Frame", {
+        Name = "BinaryRainLayer",
+        Size = UDim2.fromScale(1, 1),
+        BackgroundColor3 = RainConfig.Background,
+        BackgroundTransparency = RainConfig.BackgroundTransparency,
+        BorderSizePixel = 0,
+        ClipsDescendants = true,
+        Active = false,
+        ZIndex = 0,
+        Parent = Gui,
+    })
+    local RainColumns = {}
+    local RainRows = 0
+    local RainRandom = Random.new()
+    local RainEnabled = cfg.BinaryRain ~= false
+    local RainResizeTask
+    RainLayer.Visible = RainEnabled
+
+    local function RainDigit()
+        return RainRandom:NextInteger(0, 1) == 1 and "1" or "0"
+    end
+
+    local function ClearRain()
+        for _, column in ipairs(RainColumns) do
+            for _, label in ipairs(column.labels) do
+                label:Destroy()
+            end
+        end
+        table.clear(RainColumns)
+    end
+
+    local function ResetRainColumn(column, initial)
+        column.speed = RainRandom:NextNumber(RainConfig.MinSpeed, RainConfig.MaxSpeed)
+        column.head = initial and RainRandom:NextInteger(-RainRows, RainRows)
+            or RainRandom:NextInteger(-RainRows, 0)
+        column.row = nil
+    end
+
+    local function CreateRainColumn(x)
+        local trailLength = RainRandom:NextInteger(RainConfig.MinTrail, RainConfig.MaxTrail)
+        local column = {
+            x = x,
+            labels = {},
+        }
+
+        for index = 1, trailLength do
+            local label = New("TextLabel", {
+                Size = UDim2.fromOffset(RainConfig.CellSize, RainConfig.CellSize),
+                Position = UDim2.fromOffset(x, -RainConfig.CellSize),
+                BackgroundTransparency = 1,
+                Font = Enum.Font.Code,
+                TextSize = RainConfig.CellSize,
+                Text = RainDigit(),
+                TextColor3 = index == 1 and RainConfig.HeadColor or RainConfig.Color,
+                TextTransparency = ((index - 1) / trailLength) ^ 1.4,
+                Visible = false,
+                ZIndex = 1,
+                Parent = RainLayer,
+            })
+
+            if index == 1 then
+                label.TextStrokeColor3 = RainConfig.Color
+                label.TextStrokeTransparency = 0.5
+            end
+
+            column.labels[index] = label
+        end
+
+        ResetRainColumn(column, true)
+        return column
+    end
+
+    local function BuildRain()
+        if not RainEnabled or Window.Destroyed or not RainLayer.Parent then
+            return
+        end
+
+        local size = RainLayer.AbsoluteSize
+        if size.X <= 0 or size.Y <= 0 then
+            return
+        end
+
+        ClearRain()
+        RainRows = math.ceil(size.Y / RainConfig.CellSize)
+
+        local columnCount = math.ceil(size.X / RainConfig.CellSize)
+        for index = 0, columnCount - 1 do
+            table.insert(RainColumns, CreateRainColumn(index * RainConfig.CellSize))
+        end
+    end
+
+    local function UpdateRain(dt)
+        if not RainEnabled or RainRows <= 0 or Window.Destroyed then
+            return
+        end
+
+        dt = math.clamp(dt, 0, 0.1)
+
+        for _, column in ipairs(RainColumns) do
+            column.head += column.speed * dt
+            local row = math.floor(column.head)
+
+            if row ~= column.row then
+                local advance = column.row and (row - column.row) or 0
+
+                for index = #column.labels, 1, -1 do
+                    local label = column.labels[index]
+                    local source = column.labels[index - advance]
+
+                    if advance > 0 then
+                        label.Text = source and source.Text or RainDigit()
+                    end
+
+                    local y = row - index + 1
+                    label.Visible = y >= 0 and y < RainRows
+                    label.Position = UDim2.fromOffset(column.x, y * RainConfig.CellSize)
+                end
+
+                column.row = row
+            end
+
+            if RainRandom:NextNumber() < RainConfig.ChangePerSecond * dt then
+                column.labels[RainRandom:NextInteger(1, #column.labels)].Text = RainDigit()
+            end
+
+            if column.head - #column.labels > RainRows then
+                ResetRainColumn(column, false)
+            end
+        end
+    end
+
+    function Window:SetBinaryRain(enabled)
+        if Window.Destroyed or type(enabled) ~= "boolean" then
+            return false
+        end
+
+        if RainEnabled == enabled then
+            return true
+        end
+
+        RainEnabled = enabled
+        RainLayer.Visible = enabled
+
+        if enabled then
+            BuildRain()
+        else
+            if RainResizeTask then
+                pcall(task.cancel, RainResizeTask)
+                RainResizeTask = nil
+            end
+            ClearRain()
+        end
+
+        return true
+    end
+
+    Conn(RunService.RenderStepped, UpdateRain)
+    Conn(RainLayer:GetPropertyChangedSignal("AbsoluteSize"), function()
+        if not RainEnabled or Window.Destroyed then
+            return
+        end
+
+        if RainResizeTask then
+            pcall(task.cancel, RainResizeTask)
+        end
+
+        RainResizeTask = task.delay(0.3, function()
+            RainResizeTask = nil
+            BuildRain()
+        end)
+    end)
+
+    if RainEnabled then
+        task.defer(BuildRain)
+    end
     local function SetAnims(on)
         for _, tw in ipairs(AnimTweens) do
             if on then
@@ -1205,6 +1393,7 @@ function Library:CreateWindow(cfg)
         Position = UDim2.fromScale(0.5, 0.5),
         Size = DefaultSize,
         BackgroundTransparency = 1,
+        ZIndex = 1,
         Parent = Gui,
     })
     local UIS = New("UIScale", { Scale = 1, Parent = Root })
@@ -2042,6 +2231,11 @@ function Library:CreateWindow(cfg)
             Window:DisableAutoSave()
         end
         Window.Destroyed = true
+        if RainResizeTask then
+            pcall(task.cancel, RainResizeTask)
+            RainResizeTask = nil
+        end
+        ClearRain()
         for _, t in ipairs(Window._toggles) do
             pcall(function()
                 if t:Get() then
