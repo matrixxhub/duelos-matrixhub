@@ -227,7 +227,7 @@ local MATRIXHUB_SetNoclipPanelVisible
 
 launchMatrixHub = function()
 local _version = "1.6.66"
-local MATRIXHUB_UI = loadstring(game:HttpGet("https://raw.githubusercontent.com/matrixxhub/duelos-matrixhub/test/esp-tracer-optimization-2026-12-04/MatrixHubUILibrary.lua"))()
+local MATRIXHUB_UI = loadstring(game:HttpGet("https://raw.githubusercontent.com/matrixxhub/duelos-matrixhub/test/matrixhub-2026-12-17/MatrixHubUILibrary.lua"))()
 
 -- MATRIX THEME: controles apagados en gris y activos en verde.
 -- Solo cambia la apariencia; no modifica callbacks ni funciones.
