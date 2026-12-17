@@ -36,657 +36,199 @@ for _, root in ipairs(matrixGuiRoots) do
     end
 end
 
--- MATRIX-HUB // CINEMATIC STARTUP REPLACEMENT
--- Reemplaza el bloque de pantalla de inicio original (desde STARTUP SCREEN
--- hasta FIN DE LA PANTALLA DE INICIO) por este bloque.
--- Mantiene launchMatrixHub como punto de entrada al menu existente.
 
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
-local SoundService = game:GetService("SoundService")
-
-
---==============================================================
--- AJUSTES RAPIDOS
---==============================================================
-local CONFIG = {
-    Accent = Color3.fromRGB(0, 255, 135),
-    AccentSoft = Color3.fromRGB(80, 220, 165),
-    Background = Color3.fromRGB(3, 8, 13),
-    Panel = Color3.fromRGB(7, 18, 19),
-
-    IntroDuration = 1.15,
-    OutroDuration = 0.65,
-    LoadStepDuration = 0.028,
-    RainUpdateRate = 1 / 24,
-    RainColumns = 13,
-    FloatingWords = 8,
-
-    SoundEnabled = true,
-    SoundVolume = 0.28,
-    -- Pega IDs de audio permitidos por Roblox. Déjalos vacíos para no reproducir audio.
-    Sounds = {
-        Intro = "",       -- sonido breve de entrada
-        Click = "",       -- clic de botones
-        Progress = "",    -- sonido sutil al completar carga
-        Success = "",     -- confirmación final
-    },
-}
-
-local function makeSound(name, assetId, volume, looped)
-    if type(assetId) ~= "string" or assetId == "" then
-        return nil
+local RunService = game:GetService("RunService")
+local Debris = game:GetService("Debris")
+local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+local previousIntro = playerGui:FindFirstChild("MatrixHubIntro")
+if previousIntro then previousIntro:Destroy() end
+local gui = Instance.new("ScreenGui")
+gui.Name = "MatrixHubIntro"
+gui.IgnoreGuiInset = true
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 999
+gui.Parent = playerGui
+local root = Instance.new("Frame")
+root.Size = UDim2.fromScale(1,1)
+root.BackgroundColor3 = Color3.fromRGB(0,0,0)
+root.BorderSizePixel = 0
+root.Parent = gui
+local bg = Instance.new("UIGradient")
+bg.Color = ColorSequence.new(Color3.fromRGB(8,9,10),Color3.fromRGB(34,37,41))
+bg.Rotation = 90
+bg.Parent = root
+local rain = Instance.new("Frame")
+rain.Size = UDim2.fromScale(1,1)
+rain.BackgroundTransparency = 1
+rain.Parent = root
+local drops = {}
+for i=1,45 do
+    local col = Instance.new("Frame")
+    col.BackgroundTransparency = 1
+    col.Size = UDim2.fromOffset(24,180)
+    col.Position = UDim2.fromScale(math.random(),math.random())
+    col.Parent = rain
+    local labels = {}
+    for j=1,9 do
+        local label = Instance.new("TextLabel")
+        label.BackgroundTransparency = 1
+        label.Size = UDim2.fromOffset(22,22)
+        label.Position = UDim2.fromOffset(0,(j-1)*20)
+        label.Font = Enum.Font.Code
+        label.Text = tostring(math.random(0,1))
+        label.TextSize = 18
+        label.TextColor3 = j==1 and Color3.fromRGB(230,250,252) or Color3.fromRGB(150,225,235)
+        label.TextTransparency = j==1 and 0.1 or (0.35+j/14)
+        label.Parent = col
+        labels[j] = label
     end
-
-    local sound = Instance.new("Sound")
-    sound.Name = name
-    sound.SoundId = assetId
-    sound.Volume = math.clamp(volume or CONFIG.SoundVolume, 0, 1)
-    sound.Looped = looped == true
-    sound.Parent = SoundService
-    return sound
+    drops[i] = {frame=col,labels=labels,speed=math.random(180,480)}
 end
-
-local sounds = {
-    Intro = makeSound("MatrixIntro", CONFIG.Sounds.Intro, CONFIG.SoundVolume),
-    Click = makeSound("MatrixClick", CONFIG.Sounds.Click, CONFIG.SoundVolume * 0.7),
-    Progress = makeSound("MatrixProgress", CONFIG.Sounds.Progress, CONFIG.SoundVolume * 0.55),
-    Success = makeSound("MatrixSuccess", CONFIG.Sounds.Success, CONFIG.SoundVolume),
-}
-
-local soundEnabled = CONFIG.SoundEnabled
-local function playSound(key)
-    local sound = sounds[key]
-    if soundEnabled and sound then
-        sound:Stop()
-        sound.TimePosition = 0
-        sound:Play()
-    end
+local compass = Instance.new("Frame")
+compass.AnchorPoint = Vector2.new(0.5,0.5)
+compass.Position = UDim2.fromScale(0.5,0.5)
+compass.Size = UDim2.fromScale(0.38,0.38)
+compass.BackgroundTransparency = 1
+compass.Parent = root
+local arms = {}
+for i=0,5 do
+    local arm = Instance.new("Frame")
+    arm.AnchorPoint = Vector2.new(0.5,0)
+    arm.Position = UDim2.fromScale(0.5,0.5)
+    arm.Size = UDim2.new(0,2,0.48,0)
+    arm.Rotation = i*60
+    arm.BackgroundColor3 = Color3.fromRGB(190,198,206)
+    arm.BorderSizePixel = 0
+    arm.Parent = compass
+    local tip = Instance.new("Frame")
+    tip.AnchorPoint = Vector2.new(0.5,0.5)
+    tip.Position = UDim2.fromScale(0.5,0)
+    tip.Size = UDim2.fromOffset(8,8)
+    tip.Rotation = 45
+    tip.BackgroundColor3 = Color3.fromRGB(230,250,252)
+    tip.BorderSizePixel = 0
+    tip.Parent = arm
+    arms[i+1] = arm
 end
-
-local function tween(object, duration, style, direction, properties)
-    local info = TweenInfo.new(
-        duration,
-        style or Enum.EasingStyle.Quint,
-        direction or Enum.EasingDirection.Out
-    )
-    local animation = TweenService:Create(object, info, properties)
-    animation:Play()
-    return animation
-end
-
-local oldStartup = PlayerGui:FindFirstChild("MATRIXHUB_STARTUP")
-if oldStartup then
-    oldStartup:Destroy()
-end
-
-local startupGui = Instance.new("ScreenGui")
-startupGui.Name = "MATRIXHUB_STARTUP"
-startupGui.ResetOnSpawn = false
-startupGui.IgnoreGuiInset = true
-startupGui.DisplayOrder = 10000
-startupGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-startupGui.Parent = PlayerGui
-
-local background = Instance.new("Frame")
-background.Name = "Background"
-background.Size = UDim2.fromScale(1, 1)
-background.BackgroundColor3 = CONFIG.Background
-background.BorderSizePixel = 0
-background.ClipsDescendants = true
-background.Parent = startupGui
-
-local bgGradient = Instance.new("UIGradient")
-bgGradient.Color = ColorSequence.new({
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(2, 12, 14)),
-    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(5, 22, 22)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(2, 7, 13)),
-})
-bgGradient.Rotation = 35
-bgGradient.Parent = background
-
--- Halo ambiental discreto.
-local halo = Instance.new("Frame")
-halo.Name = "AmbientHalo"
-halo.AnchorPoint = Vector2.new(0.5, 0.5)
-halo.Position = UDim2.fromScale(0.5, 0.48)
-halo.Size = UDim2.fromScale(0.72, 0.72)
-halo.BackgroundColor3 = CONFIG.Accent
-halo.BackgroundTransparency = 0.94
-halo.BorderSizePixel = 0
-halo.ZIndex = 1
-halo.Parent = background
-Instance.new("UICorner", halo).CornerRadius = UDim.new(1, 0)
-
-local haloGradient = Instance.new("UIGradient")
-haloGradient.Transparency = NumberSequence.new({
-    NumberSequenceKeypoint.new(0, 1),
-    NumberSequenceKeypoint.new(0.5, 0.12),
-    NumberSequenceKeypoint.new(1, 1),
-})
-haloGradient.Parent = halo
-
---==============================================================
--- LLUVIA DIGITAL: palabras Matrix + binario
---==============================================================
-local rng = Random.new()
-local glyphs = {"0", "1", "SANOX", "MATRIX-HUB", "GHOST", "X", "M", "7"}
-local rainColumns = {}
-local rainAccumulator = 0
-local rainStep = CONFIG.RainUpdateRate
-
-local function randomRainText()
-    local result = {}
-    for i = 1, 9 do
-        if rng:NextNumber() < 0.13 then
-            result[i] = glyphs[rng:NextInteger(3, #glyphs)]
-        else
-            result[i] = glyphs[rng:NextInteger(1, 2)]
-        end
-    end
-    return table.concat(result, "\n")
-end
-
-for i = 1, CONFIG.RainColumns do
-    local depth = rng:NextNumber(0.35, 1)
-    local label = Instance.new("TextLabel")
-    label.Name = "MatrixRain_" .. i
-    label.BackgroundTransparency = 1
-    label.BorderSizePixel = 0
-    label.Size = UDim2.new(0, 76, 0, 210)
-    label.Position = UDim2.new((i - 1) / (CONFIG.RainColumns - 1), 0, rng:NextNumber(-1.2, 0), 0)
-    label.Font = Enum.Font.Code
-    label.TextSize = math.floor(10 + depth * 7)
-    label.TextColor3 = CONFIG.Accent
-    label.TextTransparency = 0.42 + (1 - depth) * 0.42
-    label.TextYAlignment = Enum.TextYAlignment.Top
-    label.TextXAlignment = Enum.TextXAlignment.Center
-    label.TextWrapped = true
-    label.Text = randomRainText()
-    label.ZIndex = 2
-    label.Parent = background
-
-    rainColumns[#rainColumns + 1] = {
-        Label = label,
-        X = (i - 1) / (CONFIG.RainColumns - 1),
-        Y = label.Position.Y.Scale,
-        Speed = rng:NextNumber(0.11, 0.25) * (0.55 + depth),
-        Depth = depth,
-    }
-end
-
--- Palabras grandes que caen en planos distintos.
-local fallingWords = {}
-local wordPool = {"SANOX", "MATRIX-HUB", "GHOST", "0", "1"}
-
-for i = 1, CONFIG.FloatingWords do
-    local depth = rng:NextNumber(0.4, 1)
-    local word = Instance.new("TextLabel")
-    word.Name = "FallingIdentity_" .. i
-    word.BackgroundTransparency = 1
-    word.BorderSizePixel = 0
-    word.AnchorPoint = Vector2.new(0.5, 0.5)
-    word.Position = UDim2.fromScale(rng:NextNumber(0.06, 0.94), rng:NextNumber(-0.8, 0.8))
-    word.Size = UDim2.fromOffset(190, 30)
-    word.Font = Enum.Font.Code
-    word.Text = wordPool[rng:NextInteger(1, #wordPool)]
-    word.TextSize = math.floor(12 + depth * 13)
-    word.TextColor3 = CONFIG.AccentSoft
-    word.TextTransparency = 0.45 + (1 - depth) * 0.43
-    word.Rotation = rng:NextNumber(-5, 5)
-    word.ZIndex = 3
-    word.Parent = background
-
-    fallingWords[#fallingWords + 1] = {
-        Label = word,
-        X = word.Position.X.Scale,
-        Y = word.Position.Y.Scale,
-        Speed = rng:NextNumber(0.08, 0.19) * (0.6 + depth),
-        Depth = depth,
-    }
-end
-
---==============================================================
--- PANEL CON PROFUNDIDAD
---==============================================================
-local panelShadow = Instance.new("Frame")
-panelShadow.Name = "PanelDepthShadow"
-panelShadow.AnchorPoint = Vector2.new(0.5, 0.5)
-panelShadow.Position = UDim2.fromScale(0.5, 0.53)
-panelShadow.Size = UDim2.new(0.88, 12, 0, 292)
-panelShadow.BackgroundColor3 = Color3.new(0, 0, 0)
-panelShadow.BackgroundTransparency = 0.18
-panelShadow.BorderSizePixel = 0
-panelShadow.ZIndex = 4
-panelShadow.Parent = background
-Instance.new("UICorner", panelShadow).CornerRadius = UDim.new(0, 18)
-
-local panel = Instance.new("Frame")
-panel.Name = "StartupPanel"
-panel.AnchorPoint = Vector2.new(0.5, 0.5)
-panel.Position = UDim2.fromScale(0.5, 0.53)
-panel.Size = UDim2.new(0.88, 0, 0, 282)
-panel.BackgroundColor3 = CONFIG.Panel
-panel.BackgroundTransparency = 0.08
-panel.BorderSizePixel = 0
-panel.ZIndex = 5
-panel.Parent = background
-
-local panelConstraint = Instance.new("UISizeConstraint")
-panelConstraint.MaxSize = Vector2.new(410, 282)
-panelConstraint.Parent = panel
-
-Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 16)
-
-local panelStroke = Instance.new("UIStroke")
-panelStroke.Color = CONFIG.Accent
-panelStroke.Thickness = 1.35
-panelStroke.Transparency = 0.22
-panelStroke.Parent = panel
-
-local panelGradient = Instance.new("UIGradient")
-panelGradient.Color = ColorSequence.new({
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(10, 30, 28)),
-    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(5, 16, 20)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(8, 25, 24)),
-})
-panelGradient.Rotation = 25
-panelGradient.Parent = panel
-
-local panelScale = Instance.new("UIScale")
-panelScale.Scale = 0.88
-panelScale.Parent = panel
-
--- Sombra tipográfica: una segunda capa desplazada crea profundidad.
-local titleShadow = Instance.new("TextLabel")
-titleShadow.Name = "TitleDepth"
-titleShadow.BackgroundTransparency = 1
-titleShadow.Position = UDim2.fromOffset(13, 27)
-titleShadow.Size = UDim2.new(1, -26, 0, 48)
-titleShadow.Font = Enum.Font.Code
-titleShadow.Text = "MATRIX-HUB"
-titleShadow.TextColor3 = Color3.fromRGB(0, 80, 55)
-titleShadow.TextTransparency = 0.18
-titleShadow.TextSize = 30
-titleShadow.ZIndex = 6
-titleShadow.Parent = panel
-
+local center = Instance.new("Frame")
+center.AnchorPoint = Vector2.new(0.5,0.5)
+center.Position = UDim2.fromScale(0.5,0.5)
+center.Size = UDim2.fromOffset(9,9)
+center.Rotation = 45
+center.BackgroundColor3 = Color3.fromRGB(230,250,252)
+center.BorderSizePixel = 0
+center.Parent = compass
+local inner = Instance.new("Frame")
+inner.AnchorPoint = Vector2.new(0.5,0.5)
+inner.Position = UDim2.fromScale(0.5,0.5)
+inner.Size = UDim2.fromScale(0.78,0.78)
+inner.BackgroundTransparency = 1
+inner.Parent = compass
 local title = Instance.new("TextLabel")
-title.Name = "Title"
+title.AnchorPoint = Vector2.new(0.5,0.5)
+title.Position = UDim2.fromScale(0.5,0.5)
+title.Size = UDim2.fromScale(0.7,0.15)
 title.BackgroundTransparency = 1
-title.Position = UDim2.fromOffset(10, 23)
-title.Size = UDim2.new(1, -20, 0, 48)
-title.Font = Enum.Font.Code
-title.Text = "MATRIX-HUB"
-title.TextColor3 = Color3.fromRGB(190, 255, 224)
+title.Font = Enum.Font.Michroma
+title.Text = "MATRIX HUB"
+title.TextColor3 = Color3.fromRGB(230,245,250)
+title.TextScaled = true
 title.TextTransparency = 1
-title.TextSize = 30
-title.ZIndex = 7
-title.Parent = panel
-
+title.ZIndex = 5
+title.Parent = root
 local titleStroke = Instance.new("UIStroke")
-titleStroke.Color = CONFIG.Accent
-titleStroke.Thickness = 0.65
-titleStroke.Transparency = 0.48
+titleStroke.Color = Color3.fromRGB(205,245,250)
+titleStroke.Transparency = 0.72
+titleStroke.Thickness = 0.45
 titleStroke.Parent = title
-
 local subtitle = Instance.new("TextLabel")
-subtitle.Name = "Subtitle"
+subtitle.AnchorPoint = Vector2.new(0.5,0.5)
+subtitle.Position = UDim2.fromScale(0.5,0.585)
+subtitle.Size = UDim2.fromScale(0.52,0.035)
 subtitle.BackgroundTransparency = 1
-subtitle.Position = UDim2.fromOffset(15, 70)
-subtitle.Size = UDim2.new(1, -30, 0, 22)
-subtitle.Font = Enum.Font.Code
-subtitle.Text = "// SANOX  •  GHOST SYSTEM"
-subtitle.TextColor3 = CONFIG.AccentSoft
+subtitle.Font = Enum.Font.GothamMedium
+subtitle.Text = "MATRIXHUB COMMUNITY"
+subtitle.TextColor3 = Color3.fromRGB(150,225,235)
 subtitle.TextTransparency = 1
-subtitle.TextSize = 11
-subtitle.ZIndex = 7
-subtitle.Parent = panel
-
-local divider = Instance.new("Frame")
-divider.Name = "AccentLine"
-divider.Position = UDim2.new(0, 28, 0, 101)
-divider.Size = UDim2.new(1, -56, 0, 1)
-divider.BackgroundColor3 = CONFIG.Accent
-divider.BackgroundTransparency = 1
-divider.BorderSizePixel = 0
-divider.ZIndex = 7
-divider.Parent = panel
-
--- Botones
-local function createButton(name, text, y, height, colorA, colorB)
-    local button = Instance.new("TextButton")
-    button.Name = name
-    button.Position = UDim2.new(0, 22, 0, y)
-    button.Size = UDim2.new(1, -44, 0, height)
-    button.BackgroundColor3 = colorA
-    button.BackgroundTransparency = 0.04
-    button.BorderSizePixel = 0
-    button.Font = Enum.Font.Code
-    button.Text = text
-    button.TextColor3 = Color3.fromRGB(240, 255, 248)
-    button.TextSize = 14
-    button.AutoButtonColor = false
-    button.ZIndex = 7
-    button.Parent = panel
-
-    Instance.new("UICorner", button).CornerRadius = UDim.new(0, 10)
-
-    local gradient = Instance.new("UIGradient")
-    gradient.Color = ColorSequence.new(colorA, colorB)
-    gradient.Parent = button
-
-    local stroke = Instance.new("UIStroke")
-    stroke.Color = CONFIG.AccentSoft
-    stroke.Thickness = 1
-    stroke.Transparency = 0.55
-    stroke.Parent = button
-
-    local scale = Instance.new("UIScale")
-    scale.Scale = 1
-    scale.Parent = button
-
-    button.MouseEnter:Connect(function()
-        if button.Active and button.Visible then
-            tween(scale, 0.17, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {Scale = 1.025})
-            tween(stroke, 0.17, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, {Transparency = 0.15})
-        end
-    end)
-
-    button.MouseLeave:Connect(function()
-        tween(scale, 0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, {Scale = 1})
-        tween(stroke, 0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, {Transparency = 0.55})
-    end)
-
-    button.Activated:Connect(function()
-        playSound("Click")
-        tween(scale, 0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, {Scale = 0.975})
-        task.delay(0.08, function()
-            if scale.Parent then
-                tween(scale, 0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {Scale = 1})
-            end
-        end)
-    end)
-
-    return button
+subtitle.TextScaled = true
+subtitle.Parent = root
+local topLine = Instance.new("Frame")
+topLine.AnchorPoint = Vector2.new(0.5,0.5)
+topLine.Position = UDim2.fromScale(0.5,0.36)
+topLine.Size = UDim2.new(0,0,0,1)
+topLine.BackgroundColor3 = Color3.fromRGB(150,225,235)
+topLine.BorderSizePixel = 0
+topLine.Parent = root
+local bottomLine = topLine:Clone()
+bottomLine.Position = UDim2.fromScale(0.5,0.64)
+bottomLine.Parent = root
+local track = Instance.new("Frame")
+track.AnchorPoint = Vector2.new(0.5,0.5)
+track.Position = UDim2.fromScale(0.5,0.9)
+track.Size = UDim2.new(0.16,0,0,1)
+track.BackgroundColor3 = Color3.fromRGB(48,52,56)
+track.BorderSizePixel = 0
+track.Parent = root
+local fill = Instance.new("Frame")
+fill.Size = UDim2.fromScale(0,1)
+fill.BackgroundColor3 = Color3.fromRGB(230,250,252)
+fill.BorderSizePixel = 0
+fill.Parent = track
+local function tween(obj,duration,props,style,direction)
+    local t = TweenService:Create(obj,TweenInfo.new(duration,style or Enum.EasingStyle.Quint,direction or Enum.EasingDirection.Out),props)
+    t:Play()
+    return t
 end
-
-local startButton = createButton(
-    "StartMatrix",
-    "INICIAR MATRIX",
-    121,
-    42,
-    Color3.fromRGB(0, 118, 75),
-    Color3.fromRGB(0, 55, 49)
-)
-
-local discordButton = createButton(
-    "JoinDiscord",
-    "DISCORD COMMUNITY",
-    174,
-    37,
-    Color3.fromRGB(35, 85, 81),
-    Color3.fromRGB(12, 40, 43)
-)
-discordButton.TextSize = 12
-
-local status = Instance.new("TextLabel")
-status.Name = "Status"
-status.BackgroundTransparency = 1
-status.Position = UDim2.new(0, 12, 1, -30)
-status.Size = UDim2.new(1, -24, 0, 18)
-status.Font = Enum.Font.Code
-status.Text = "SANOX  //  MATRIX-HUB  //  GHOST"
-status.TextColor3 = CONFIG.AccentSoft
-status.TextTransparency = 1
-status.TextSize = 9
-status.ZIndex = 7
-status.Parent = panel
-
--- Botón de audio pequeño, sin robar protagonismo.
-local muteButton = Instance.new("TextButton")
-muteButton.Name = "SoundToggle"
-muteButton.AnchorPoint = Vector2.new(1, 0)
-muteButton.Position = UDim2.new(1, -10, 0, 9)
-muteButton.Size = UDim2.fromOffset(62, 22)
-muteButton.BackgroundColor3 = Color3.fromRGB(8, 35, 30)
-muteButton.BackgroundTransparency = 0.15
-muteButton.BorderSizePixel = 0
-muteButton.Font = Enum.Font.Code
-muteButton.TextSize = 9
-muteButton.TextColor3 = CONFIG.AccentSoft
-muteButton.Text = soundEnabled and "SOUND ON" or "SOUND OFF"
-muteButton.ZIndex = 8
-muteButton.Parent = panel
-Instance.new("UICorner", muteButton).CornerRadius = UDim.new(0, 6)
-
-muteButton.Activated:Connect(function()
-    soundEnabled = not soundEnabled
-    muteButton.Text = soundEnabled and "SOUND ON" or "SOUND OFF"
-    if not soundEnabled then
-        for _, sound in pairs(sounds) do
-            if sound then sound:Stop() end
+local alive = true
+local conn = RunService.RenderStepped:Connect(function(dt)
+    local size = root.AbsoluteSize
+    for _,drop in ipairs(drops) do
+        local p = drop.frame.Position
+        local x = p.X.Offset + drop.speed*0.28*dt
+        local y = p.Y.Offset + drop.speed*dt
+        if y > size.Y+200 or x > size.X+40 then
+            x = math.random(0,math.max(size.X,1))
+            y = -200
         end
-    else
-        playSound("Click")
-    end
-end)
-
-local discordInvite = "https://discord.gg/Uq6m3RNDX"
-discordButton.Activated:Connect(function()
-    local opened = pcall(function()
-        game:GetService("GuiService"):OpenBrowserWindow(discordInvite)
-    end)
-
-    if not opened then
-        local copied = pcall(function()
-            setclipboard(discordInvite)
-        end)
-        status.Text = copied and "INVITACION COPIADA" or "discord.gg/Uq6m3RNDX"
-    else
-        status.Text = "ABRIENDO DISCORD..."
-    end
-end)
-
--- Animación inicial escalonada: panel, título, subtítulo y línea.
-panel.Position = UDim2.fromScale(0.5, 0.59)
-panel.BackgroundTransparency = 1
-panelStroke.Transparency = 1
-panelShadow.BackgroundTransparency = 1
-startButton.BackgroundTransparency = 1
-startButton.TextTransparency = 1
-discordButton.BackgroundTransparency = 1
-discordButton.TextTransparency = 1
-muteButton.BackgroundTransparency = 1
-muteButton.TextTransparency = 1
-
-playSound("Intro")
-tween(panel, CONFIG.IntroDuration, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {
-    Position = UDim2.fromScale(0.5, 0.53),
-    BackgroundTransparency = 0.08,
-})
-tween(panelScale, CONFIG.IntroDuration, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {
-    Scale = 1,
-})
-tween(panelShadow, CONFIG.IntroDuration, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, {
-    Position = UDim2.fromScale(0.5, 0.55),
-    BackgroundTransparency = 0.18,
-})
-tween(panelStroke, 0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, {Transparency = 0.22})
-tween(title, 0.8, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, {TextTransparency = 0})
-tween(titleShadow, 0.8, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, {TextTransparency = 0.18})
-task.delay(0.18, function()
-    if subtitle.Parent then
-        tween(subtitle, 0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, {TextTransparency = 0})
-    end
-end)
-task.delay(0.32, function()
-    if divider.Parent then
-        tween(divider, 0.5, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, {BackgroundTransparency = 0.12})
-    end
-end)
-task.delay(0.38, function()
-    if startButton.Parent then
-        tween(startButton, 0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, {BackgroundTransparency = 0.04, TextTransparency = 0})
-        tween(discordButton, 0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, {BackgroundTransparency = 0.04, TextTransparency = 0})
-        tween(muteButton, 0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, {BackgroundTransparency = 0.15, TextTransparency = 0})
-        tween(status, 0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, {TextTransparency = 0})
-    end
-end)
-
--- Animación ambiental: frecuencia limitada para no mantener trabajo por frame.
-local rainConnection
-rainConnection = RunService.Heartbeat:Connect(function(dt)
-    if not startupGui.Parent then
-        if rainConnection then rainConnection:Disconnect() end
-        return
-    end
-
-    rainAccumulator += dt
-    if rainAccumulator < rainStep then return end
-    local step = math.min(rainAccumulator, 0.1)
-    rainAccumulator = 0
-
-    for _, column in ipairs(rainColumns) do
-        column.Y += step * column.Speed
-        if column.Y > 1.08 then
-            column.Y = -0.45
-            column.Label.Text = randomRainText()
+        drop.frame.Position = UDim2.fromOffset(x,y)
+        for _,label in ipairs(drop.labels) do
+            if math.random()<dt*1.4 then label.Text = tostring(math.random(0,1)) end
         end
-        column.Label.Position = UDim2.new(column.X, 0, column.Y, 0)
     end
-
-    for _, item in ipairs(fallingWords) do
-        item.Y += step * item.Speed
-        if item.Y > 1.12 then
-            item.Y = -0.12
-            item.Label.Text = wordPool[rng:NextInteger(1, #wordPool)]
-        end
-        item.Label.Position = UDim2.new(item.X, 0, item.Y, 0)
-    end
+    compass.Rotation = (os.clock()*4)%360
+    inner.Rotation = (-os.clock()*7)%360
 end)
+tween(compass,1.6,{Size=UDim2.fromScale(0.96,0.96)},Enum.EasingStyle.Exponential)
+for _,arm in ipairs(arms) do tween(arm,0.9,{BackgroundTransparency=0.08}) end
+tween(topLine,0.8,{Size=UDim2.new(0.5,0,0,1)},Enum.EasingStyle.Exponential)
+tween(bottomLine,0.8,{Size=UDim2.new(0.5,0,0,1)},Enum.EasingStyle.Exponential)
+task.wait(0.35)
+tween(title,1.1,{TextTransparency=0})
+tween(subtitle,0.9,{TextTransparency=0.12},Enum.EasingStyle.Sine)
+tween(fill,3.2,{Size=UDim2.fromScale(1,1)},Enum.EasingStyle.Linear)
+task.wait(2.65)
+local flash = Instance.new("Frame")
+flash.Size = UDim2.fromScale(1,1)
+flash.BackgroundColor3 = Color3.fromRGB(230,250,252)
+flash.BackgroundTransparency = 1
+flash.BorderSizePixel = 0
+flash.ZIndex = 20
+flash.Parent = root
+tween(flash,0.15,{BackgroundTransparency=0.72})
+task.wait(0.12)
+tween(flash,0.45,{BackgroundTransparency=1})
+tween(root,0.6,{BackgroundTransparency=1})
+for _,obj in ipairs(root:GetDescendants()) do
+    if obj:IsA("TextLabel") then tween(obj,0.6,{TextTransparency=1}) end
+end
+task.wait(0.7)
+alive = false
+conn:Disconnect()
+gui:Destroy()
 
-local loading = false
-local launchMatrixHub
 
-startButton.Activated:Connect(function()
-    if loading then return end
-    loading = true
-    startButton.Active = false
-    discordButton.Active = false
-    startButton.Visible = false
-    discordButton.Visible = false
-
-    subtitle.Text = "// INITIALIZING MATRIX-HUB"
-
-    local progress = Instance.new("TextLabel")
-    progress.Name = "LoadingPercent"
-    progress.BackgroundTransparency = 1
-    progress.Position = UDim2.new(0, 15, 0, 121)
-    progress.Size = UDim2.new(1, -30, 0, 35)
-    progress.Font = Enum.Font.Code
-    progress.Text = "0%"
-    progress.TextColor3 = Color3.fromRGB(190, 255, 224)
-    progress.TextTransparency = 1
-    progress.TextSize = 24
-    progress.ZIndex = 8
-    progress.Parent = panel
-
-    local barBack = Instance.new("Frame")
-    barBack.Name = "ProgressBackground"
-    barBack.Position = UDim2.new(0, 22, 0, 164)
-    barBack.Size = UDim2.new(1, -44, 0, 7)
-    barBack.BackgroundColor3 = Color3.fromRGB(15, 38, 34)
-    barBack.BackgroundTransparency = 1
-    barBack.BorderSizePixel = 0
-    barBack.ZIndex = 8
-    barBack.Parent = panel
-    Instance.new("UICorner", barBack).CornerRadius = UDim.new(1, 0)
-
-    local bar = Instance.new("Frame")
-    bar.Name = "ProgressBar"
-    bar.Size = UDim2.new(0, 0, 1, 0)
-    bar.BackgroundColor3 = CONFIG.Accent
-    bar.BorderSizePixel = 0
-    bar.ZIndex = 9
-    bar.Parent = barBack
-    Instance.new("UICorner", bar).CornerRadius = UDim.new(1, 0)
-
-    local barGradient = Instance.new("UIGradient")
-    barGradient.Color = ColorSequence.new(
-        Color3.fromRGB(180, 255, 220),
-        Color3.fromRGB(0, 190, 105)
-    )
-    barGradient.Parent = bar
-
-    tween(progress, 0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, {TextTransparency = 0})
-    tween(barBack, 0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, {BackgroundTransparency = 0})
-
-    status.Text = "INITIALIZING COMPONENTS..."
-
-    for value = 1, 100 do
-        progress.Text = tostring(value) .. "%"
-        tween(bar, CONFIG.LoadStepDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, {
-            Size = UDim2.new(value / 100, 0, 1, 0),
-        })
-
-        if value == 30 then
-            status.Text = "LOADING INTERFACE..."
-        elseif value == 65 then
-            status.Text = "PREPARING MODULES..."
-        elseif value == 90 then
-            status.Text = "FINALIZING..."
-        end
-
-        task.wait(CONFIG.LoadStepDuration)
-    end
-
-    playSound("Progress")
-    status.Text = "SANOX // GHOST // ONLINE"
-    task.wait(0.22)
-    playSound("Success")
-
-    if rainConnection then
-        rainConnection:Disconnect()
-        rainConnection = nil
-    end
-
-    tween(panel, CONFIG.OutroDuration, Enum.EasingStyle.Quint, Enum.EasingDirection.In, {
-        Position = UDim2.fromScale(0.5, 0.46),
-        BackgroundTransparency = 1,
-    })
-    tween(panelScale, CONFIG.OutroDuration, Enum.EasingStyle.Quint, Enum.EasingDirection.In, {
-        Scale = 0.94,
-    })
-    tween(panelStroke, CONFIG.OutroDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, {
-        Transparency = 1,
-    })
-    tween(background, CONFIG.OutroDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, {
-        BackgroundTransparency = 1,
-    })
-
-    task.wait(CONFIG.OutroDuration + 0.05)
-    startupGui:Destroy()
-
-    if launchMatrixHub then
-        task.spawn(function()
-            local ok, err = pcall(launchMatrixHub)
-            if not ok then
-                warn("[MATRIXHUB] Error al iniciar: " .. tostring(err))
-            end
-            if startupWindowGuard then
-                startupWindowGuard:Disconnect()
-                startupWindowGuard = nil
-            end
-            if startupWindowMain and startupWindowMain.Parent then
-                startupWindowMain.Visible = true
-            end
-        end)
-    end
-end)
-
--- FIN DE LA PANTALLA DE INICIO
 
 local MATRIXHUB_CONFIG -- Se declara antes de crear la ventana.
 local MATRIXHUB_SetNoclipPanelVisible
