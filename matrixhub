@@ -37,6 +37,8 @@ for _, root in ipairs(matrixGuiRoots) do
 end
 
 
+local launchMatrixHub
+task.spawn(function()
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
@@ -227,6 +229,10 @@ task.wait(0.7)
 alive = false
 conn:Disconnect()
 gui:Destroy()
+while type(launchMatrixHub) ~= "function" do task.wait() end
+local ok, err = pcall(launchMatrixHub)
+if not ok then warn("[MATRIXHUB] Error al iniciar: " .. tostring(err)) end
+end)
 
 
 
