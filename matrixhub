@@ -9,6 +9,34 @@ local startupWindowMain
 local startupWindowGuard
 local MATRIXHUB
 
+local matrixGuiRoots = { PlayerGui }
+local coreGuiOk, coreGuiRoot = pcall(function()
+    return game:GetService("CoreGui")
+end)
+if coreGuiOk and coreGuiRoot then
+    table.insert(matrixGuiRoots, coreGuiRoot)
+end
+if type(gethui) == "function" then
+    local huiOk, huiRoot = pcall(gethui)
+    if huiOk and huiRoot then
+        table.insert(matrixGuiRoots, huiRoot)
+    end
+end
+local cleanedRoots = {}
+for _, root in ipairs(matrixGuiRoots) do
+    if root and not cleanedRoots[root] then
+        cleanedRoots[root] = true
+        local previousWindow = root:FindFirstChild("MATRIXHUB_UI")
+        if previousWindow then
+            previousWindow:Destroy()
+        end
+        local previousStartup = root:FindFirstChild("MATRIXHUB_STARTUP")
+        if previousStartup then
+            previousStartup:Destroy()
+        end
+    end
+end
+
 local oldStartup = PlayerGui:FindFirstChild("MATRIXHUB_STARTUP")
 if oldStartup then oldStartup:Destroy() end
 
