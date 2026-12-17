@@ -7166,36 +7166,63 @@ task.spawn(function()
     end
 end)
 
--- MATRIXHUB_RENOWN_SYSTEM_V1
 local MATRIXHUB_RENOWN_ENV = (type(getgenv) == "function" and getgenv()) or _G or {}
 local MATRIXHUB_RENOWN_TAGS = {
     espectroggwiwi = "CREADOR",
     demonis6999 = "CREADOR DE CONTENIDO"
 }
 local MATRIXHUB_RENOWN_CONNECTIONS = {}
-local MATRIXHUB_RENOWN_ORIGINAL_NAMES = setmetatable({}, { __mode = "k" })
+local MATRIXHUB_RENOWN_LABELS = setmetatable({}, { __mode = "k" })
 
-local function MATRIXHUB_RENOWN_RESTORE(player)
-    local character = player and player.Character
-    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    if not humanoid then return end
-    local originalName = MATRIXHUB_RENOWN_ORIGINAL_NAMES[humanoid]
-    if originalName and humanoid.DisplayName == MATRIXHUB_RENOWN_TAGS[string.lower(player.Name)] then
-        humanoid.DisplayName = originalName
+local function MATRIXHUB_RENOWN_REPLACE(text, playerName, displayName, role)
+    if type(text) ~= "string" or text == "" then return text end
+    local result = text
+    for _, name in ipairs({ playerName, displayName }) do
+        if type(name) == "string" and name ~= "" then
+            local escaped = name:gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1")
+            result = result:gsub(escaped, function()
+                return role
+            end)
+        end
     end
-    MATRIXHUB_RENOWN_ORIGINAL_NAMES[humanoid] = nil
+    return result
 end
 
-local function MATRIXHUB_RENOWN_APPLY(player, character)
-    if not player or not character then return end
-    local replacement = MATRIXHUB_RENOWN_TAGS[string.lower(player.Name)]
-    if not replacement then return end
-    local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 8)
-    if not humanoid or not humanoid:IsA("Humanoid") then return end
-    if MATRIXHUB_RENOWN_ORIGINAL_NAMES[humanoid] == nil then
-        MATRIXHUB_RENOWN_ORIGINAL_NAMES[humanoid] = humanoid.DisplayName
+local function MATRIXHUB_RENOWN_IS_TARGET_LABEL(label, character)
+    if not label or not label:IsA("TextLabel") then return false end
+    local billboard = label:FindFirstAncestorWhichIsA("BillboardGui")
+    if not billboard then return false end
+    if billboard:IsDescendantOf(character) then return true end
+    local adornee = billboard.Adornee
+    return adornee ~= nil and (adornee == character or adornee:IsDescendantOf(character))
+end
+
+local function MATRIXHUB_RENOWN_APPLY_LABEL(player, character, label)
+    if not player or not character or not label or not label.Parent then return end
+    local role = MATRIXHUB_RENOWN_TAGS[string.lower(player.Name)]
+    if not role or not MATRIXHUB_RENOWN_IS_TARGET_LABEL(label, character) then return end
+    local currentText = label.Text
+    local newText = MATRIXHUB_RENOWN_REPLACE(currentText, player.Name, player.DisplayName, role)
+    if newText ~= currentText then
+        if MATRIXHUB_RENOWN_LABELS[label] == nil then
+            MATRIXHUB_RENOWN_LABELS[label] = currentText
+        end
+        label.Text = newText
     end
-    humanoid.DisplayName = replacement
+end
+
+local function MATRIXHUB_RENOWN_RESTORE_PLAYER(player)
+    local character = player and player.Character
+    if not character then return end
+    for label, originalText in pairs(MATRIXHUB_RENOWN_LABELS) do
+        if label and label.Parent and MATRIXHUB_RENOWN_IS_TARGET_LABEL(label, character) then
+            local role = MATRIXHUB_RENOWN_TAGS[string.lower(player.Name)]
+            if role and string.find(label.Text, role, 1, true) then
+                label.Text = originalText
+            end
+            MATRIXHUB_RENOWN_LABELS[label] = nil
+        end
+    end
 end
 
 local function MATRIXHUB_RENOWN_DISCONNECT(player)
@@ -7215,21 +7242,41 @@ local function MATRIXHUB_RENOWN_TRACK(player)
     if not MATRIXHUB_RENOWN_TAGS[string.lower(player.Name)] then return end
     local connections = {}
     MATRIXHUB_RENOWN_CONNECTIONS[player] = connections
-    if player.Character then
-        task.spawn(MATRIXHUB_RENOWN_APPLY, player, player.Character)
-    end
-    table.insert(connections, player.CharacterAdded:Connect(function(character)
-        task.wait(0.2)
-        MATRIXHUB_RENOWN_APPLY(player, character)
-    end))
-    table.insert(connections, player.CharacterRemoving:Connect(function(character)
-        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-        if humanoid then
-            local originalName = MATRIXHUB_RENOWN_ORIGINAL_NAMES[humanoid]
-            if originalName and humanoid.DisplayName == MATRIXHUB_RENOWN_TAGS[string.lower(player.Name)] then
-                humanoid.DisplayName = originalName
+
+    local function attachCharacter(character)
+        if not character then return end
+        local function inspect(instance)
+            if instance:IsA("TextLabel") then
+                MATRIXHUB_RENOWN_APPLY_LABEL(player, character, instance)
+                table.insert(connections, instance:GetPropertyChangedSignal("Text"):Connect(function()
+                    MATRIXHUB_RENOWN_APPLY_LABEL(player, character, instance)
+                end))
             end
-            MATRIXHUB_RENOWN_ORIGINAL_NAMES[humanoid] = nil
+        end
+        for _, descendant in ipairs(character:GetDescendants()) do
+            inspect(descendant)
+        end
+        table.insert(connections, character.DescendantAdded:Connect(inspect))
+    end
+
+    if player.Character then
+        attachCharacter(player.Character)
+    end
+
+    table.insert(connections, player.CharacterAdded:Connect(function(character)
+        task.wait(0.25)
+        attachCharacter(character)
+    end))
+
+    table.insert(connections, player.CharacterRemoving:Connect(function(character)
+        for label, originalText in pairs(MATRIXHUB_RENOWN_LABELS) do
+            if label and label.Parent and MATRIXHUB_RENOWN_IS_TARGET_LABEL(label, character) then
+                local role = MATRIXHUB_RENOWN_TAGS[string.lower(player.Name)]
+                if role and string.find(label.Text, role, 1, true) then
+                    label.Text = originalText
+                end
+                MATRIXHUB_RENOWN_LABELS[label] = nil
+            end
         end
     end))
 end
@@ -7237,23 +7284,24 @@ end
 local function MATRIXHUB_RENOWN_CLEANUP()
     for player in pairs(MATRIXHUB_RENOWN_CONNECTIONS) do
         MATRIXHUB_RENOWN_DISCONNECT(player)
-        MATRIXHUB_RENOWN_RESTORE(player)
+        MATRIXHUB_RENOWN_RESTORE_PLAYER(player)
     end
 end
 
 if type(MATRIXHUB_RENOWN_ENV.MATRIXHUB_RenownCleanup) == "function" then
     pcall(MATRIXHUB_RENOWN_ENV.MATRIXHUB_RenownCleanup)
 end
+
 MATRIXHUB_RENOWN_ENV.MATRIXHUB_RenownCleanup = MATRIXHUB_RENOWN_CLEANUP
 
-for _, player in ipairs(Players:GetPlayers()) do
-    MATRIXHUB_RENOWN_TRACK(player)
+for _, targetPlayer in ipairs(Players:GetPlayers()) do
+    MATRIXHUB_RENOWN_TRACK(targetPlayer)
 end
 
 local MATRIXHUB_RENOWN_PLAYER_ADDED = Players.PlayerAdded:Connect(MATRIXHUB_RENOWN_TRACK)
-local MATRIXHUB_RENOWN_PLAYER_REMOVING = Players.PlayerRemoving:Connect(function(player)
-    MATRIXHUB_RENOWN_DISCONNECT(player)
-    MATRIXHUB_RENOWN_RESTORE(player)
+local MATRIXHUB_RENOWN_PLAYER_REMOVING = Players.PlayerRemoving:Connect(function(targetPlayer)
+    MATRIXHUB_RENOWN_DISCONNECT(targetPlayer)
+    MATRIXHUB_RENOWN_RESTORE_PLAYER(targetPlayer)
 end)
 
 MATRIXHUB_RENOWN_ENV.MATRIXHUB_RenownCleanup = function()
