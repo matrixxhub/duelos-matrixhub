@@ -4658,7 +4658,7 @@ task.spawn(function()
     end
 end)
 getgenv().MatrixHubTargetPart = nil
-local oldNamecall
+oldNamecall
 if hookmetamethod and getnamecallmethod and checkcaller then
     oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
         local method = getnamecallmethod()
@@ -4682,9 +4682,9 @@ if hookmetamethod and getnamecallmethod and checkcaller then
         return oldNamecall(self, ...)
     end)
 end
-local matrixCombatInput = game:GetService("UserInputService")
+matrixCombatInput = game:GetService("UserInputService")
  
-local function matrixFindGun(character)
+function matrixFindGun(character)
     local backpack = LP:FindFirstChildOfClass("Backpack")
     if character then
         for _, tool in ipairs(character:GetChildren()) do
@@ -4699,7 +4699,7 @@ local function matrixFindGun(character)
     return nil
 end
 
-local function matrixRunMacro()
+function matrixRunMacro()
     if matrixCombatState.MacroBusy or not matrixCombatState.Macro or estaEnLobby() then return end
     local character = LP.Character
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -5039,7 +5039,7 @@ espTools.updateSquare = function(data, targetPlayer, character, humanoid, curren
     data.HealthBar.Visible = true
 end
 
-local function cleanESP(targetPlayer)
+function cleanESP(targetPlayer)
     local data = activeESPs[targetPlayer]
     if not data then return end
     if data.Highlight then data.Highlight:Destroy() end
@@ -5154,7 +5154,7 @@ espTools.clearSkeleton = function(data)
     end
     data.SkeletonLines = nil
 end
-local function WatchServerDeath(char)
+function WatchServerDeath(char)
     if not char then return end
     task.spawn(function()
         local hum = char:WaitForChild("Humanoid", 10)
@@ -5606,7 +5606,7 @@ RunService.RenderStepped:Connect(function()
         end
     end
 end)
-local FOVCircle = nil
+FOVCircle = nil
 if Drawing then
     FOVCircle = Drawing.new("Circle")
     FOVCircle.Position = Vector2.new(camera.ViewportSize.X/2, camera.ViewportSize.Y/2)
@@ -5627,7 +5627,7 @@ RunService.RenderStepped:Connect(function()
     end
 end)
 Players.PlayerRemoving:Connect(function(p) cleanESP(p) end)
-local AllPacks = {
+AllPacks = {
     Tieso = {
         walk = "rbxassetid://98277462212808",
         run = "rbxassetid://98277462212808"
@@ -5680,12 +5680,12 @@ local AllPacks = {
         climb="rbxassetid://5319931619"
     },
 }
-local PackNames = {"Ninguno"} for name in pairs(AllPacks) do table.insert(PackNames, name) end table.sort(PackNames)
-local SelectedPack = "Ninguno"
+PackNames = {"Ninguno"} for name in pairs(AllPacks) do table.insert(PackNames, name) end table.sort(PackNames)
+SelectedPack = "Ninguno"
 
 -- Los valores originales se guardan por personaje antes de aplicar cualquier paquete.
 -- La tabla débil permite que los personajes anteriores se liberen de memoria.
-local AnimationNodes = {
+AnimationNodes = {
     {Parent = "idle", Child = "Animation1", Key = "idle1"},
     {Parent = "idle", Child = "Animation2", Key = "idle2"},
     {Parent = "walk", Child = "WalkAnim", Key = "walk"},
@@ -5696,9 +5696,9 @@ local AnimationNodes = {
     {Parent = "swimidle", Child = "SwimIdle", Key = "swimIdle"},
     {Parent = "climb", Child = "ClimbAnim", Key = "climb"},
 }
-local OriginalAnimationIds = setmetatable({}, {__mode = "k"})
+OriginalAnimationIds = setmetatable({}, {__mode = "k"})
 
-local function getAnimationObject(animate, node)
+function getAnimationObject(animate, node)
     local folder = animate and animate:FindFirstChild(node.Parent)
     local animation = folder and folder:FindFirstChild(node.Child)
     if animation and animation:IsA("Animation") then
@@ -5707,7 +5707,7 @@ local function getAnimationObject(animate, node)
     return nil
 end
 
-local function captureDefaultAnimationIds(char)
+function captureDefaultAnimationIds(char)
     if not char then return false end
     if OriginalAnimationIds[char] then return true end
 
@@ -5729,7 +5729,7 @@ local function captureDefaultAnimationIds(char)
     return false
 end
 
-local function stopCharacterAnimationTracks(hum)
+function stopCharacterAnimationTracks(hum)
     local animator = hum and hum:FindFirstChildOfClass("Animator")
     if not animator and hum then
         animator = Instance.new("Animator")
@@ -5749,7 +5749,7 @@ local function stopCharacterAnimationTracks(hum)
     end
 end
 
-local function ApplyAnims(ids)
+function ApplyAnims(ids)
     local char = LP.Character
     if not char then return false end
 
@@ -5793,7 +5793,7 @@ local function ApplyAnims(ids)
     return true
 end
 
-local function RestoreDefaultAnims()
+function RestoreDefaultAnims()
     local char = LP.Character
     if not char then return false end
 
@@ -5852,12 +5852,12 @@ end
 
 
 do -- MATRIXHUB_FAKE_AVATAR // SOLO FAKE HEADLESS
-local MATRIXHUB_FAKE_AVATAR = {
+MATRIXHUB_FAKE_AVATAR = {
     Headless = false,
     HeadOriginals = setmetatable({}, { __mode = "k" })
 }
 
-local function MATRIXHUB_SaveAndHidePart(part)
+function MATRIXHUB_SaveAndHidePart(part)
     if not part or not part:IsA("BasePart") then return end
     if MATRIXHUB_FAKE_AVATAR.HeadOriginals[part] == nil then
         MATRIXHUB_FAKE_AVATAR.HeadOriginals[part] = part.LocalTransparencyModifier
@@ -5865,7 +5865,7 @@ local function MATRIXHUB_SaveAndHidePart(part)
     part.LocalTransparencyModifier = 1
 end
 
-local function MATRIXHUB_ApplyFakeHeadless(character)
+function MATRIXHUB_ApplyFakeHeadless(character)
     if not character then return end
     local head = character:FindFirstChild("Head")
     if not head then return end
@@ -5880,7 +5880,7 @@ local function MATRIXHUB_ApplyFakeHeadless(character)
     end
 end
 
-local function MATRIXHUB_RestoreFakeHeadless()
+function MATRIXHUB_RestoreFakeHeadless()
     for object, original in pairs(MATRIXHUB_FAKE_AVATAR.HeadOriginals) do
         if object and object.Parent then
             pcall(function()
@@ -5895,7 +5895,7 @@ local function MATRIXHUB_RestoreFakeHeadless()
     end
 end
 
-local function MATRIXHUB_SetFakeHeadless(enabled)
+function MATRIXHUB_SetFakeHeadless(enabled)
     MATRIXHUB_FAKE_AVATAR.Headless = enabled == true
     if MATRIXHUB_FAKE_AVATAR.Headless then
         MATRIXHUB_ApplyFakeHeadless(LP.Character)
@@ -6032,7 +6032,7 @@ Animaciones:Button({ Title = "Restaurar Default", Icon = "rotate-ccw", Callback 
     task.spawn(RestoreDefaultAnims)
 end })
 Animaciones:Section({ Title = "Mezclador de Animaciones", Icon = "layers" })
-local Mix = { Reposo="Ninguno", Caminar="Ninguno", Correr="Ninguno", Saltar="Ninguno", Caer="Ninguno", Nadar="Ninguno", Escalar="Ninguno" }
+Mix = { Reposo="Ninguno", Caminar="Ninguno", Correr="Ninguno", Saltar="Ninguno", Caer="Ninguno", Nadar="Ninguno", Escalar="Ninguno" }
 Animaciones:Dropdown({ Title = "Reposo", Values = PackNames, Value = "Ninguno", Callback = function(v) Mix.Reposo = v end })
 Animaciones:Dropdown({ Title = "Caminar", Values = PackNames, Value = "Ninguno", Callback = function(v) Mix.Caminar = v end })
 Animaciones:Dropdown({ Title = "Correr", Values = PackNames, Value = "Ninguno", Callback = function(v) Mix.Correr = v end })
@@ -6068,52 +6068,52 @@ LP.CharacterAdded:Connect(function(char)
     end)
 end)
 
-local Players01 = game:GetService("Players")
-local ContentProvider01 = game:GetService("ContentProvider")
-local RunService01 = game:GetService("RunService")
-local LocalPlayer01 = Players01.LocalPlayer
-local SHELL_NAME_MATRIXHUB = "MATRIXHUB_Shell"
-local env01 = (getgenv and getgenv()) or _G
+Players01 = game:GetService("Players")
+ContentProvider01 = game:GetService("ContentProvider")
+RunService01 = game:GetService("RunService")
+LocalPlayer01 = Players01.LocalPlayer
+SHELL_NAME_MATRIXHUB = "MATRIXHUB_Shell"
+env01 = (getgenv and getgenv()) or _G
 if env01.MatrixHubAvatarCleanup then pcall(env01.MatrixHubAvatarCleanup) end
-local function withTimeout01(secs, fn)
+function withTimeout01(secs, fn)
     local res,done=nil,false
     task.spawn(function() local ok,r=pcall(fn) if ok then res=r end done=true end)
     local t0=os.clock() while not done and os.clock()-t0<secs do task.wait(0.05) end
     return res
 end
-local function preload01(model)
+function preload01(model)
     local list={} for _,d in ipairs(model:GetDescendants()) do if d:IsA("MeshPart") or d:IsA("SpecialMesh") or d:IsA("Decal") or d:IsA("Texture") or d:IsA("SurfaceAppearance") or d:IsA("Shirt") or d:IsA("Pants") or d:IsA("ShirtGraphic") then list[#list+1]=d end end if #list==0 then return end withTimeout01(15,function() ContentProvider01:PreloadAsync(list) end)
 end
-local LEG_NAMES_MATRIXHUB={LeftFoot=true,RightFoot=true,LeftLowerLeg=true,RightLowerLeg=true,["Left Leg"]=true,["Right Leg"]=true}
-local State01={template=nil,desc=nil,shell=nil,sRoot=nil,shellParts={},char=nil,conns={},hidden={},pairList={},offset=CFrame.new(),fp=false,lastScan=0,sAnimator=nil,mirror={},animActive=false,c0Dirty=false}
-local Build01={} local BuildOrder01={} local MAX_BUILDS_01=4
-local function loadAsset01(id) local obj local ok=pcall(function() obj=game:GetObjects("rbxassetid://"..id)[1] end) if ok and obj then return obj end ok=pcall(function() obj=game:GetService("InsertService"):LoadAsset(id) end) if ok and obj then return obj end end
-local function findClass01(obj,class) if not obj then return nil end if obj:IsA(class) then return obj end return obj:FindFirstChildWhichIsA(class,true) end
-local function buildFromAssets01(desc) local model=Instance.new("Model") model.Name="AvatarSourceMATRIXHUB" local pending=0 local function async(fn) pending=pending+1 task.spawn(function() pcall(fn) pending=pending-1 end) end local bc=Instance.new("BodyColors") bc.HeadColor3=desc.HeadColor bc.TorsoColor3=desc.TorsoColor bc.LeftArmColor3=desc.LeftArmColor bc.RightArmColor3=desc.RightArmColor bc.LeftLegColor3=desc.LeftLegColor bc.RightLegColor3=desc.RightLegColor bc.Parent=model local function loadInto(id,class,rename) if id and id>0 then async(function() local o=findClass01(loadAsset01(id),class) if o then if rename then o.Name=rename end o.Parent=model end end) end end loadInto(desc.Shirt,"Shirt") loadInto(desc.Pants,"Pants") loadInto(desc.GraphicTShirt,"ShirtGraphic") loadInto(desc.Face,"Decal","face") local okA,accs=pcall(function() return desc:GetAccessories(true) end) if okA and type(accs)=="table" then for _,a in ipairs(accs) do if a.AssetId and a.AssetId>0 then async(function() local acc=findClass01(loadAsset01(a.AssetId),"Accessory") if acc then local wl=acc:FindFirstChildWhichIsA("WrapLayer",true) if wl then if a.Order then wl.Order=a.Order end if a.Puffiness then wl.Puffiness=a.Puffiness end end acc.Parent=model end end) end end end local t0=os.clock() while pending>0 and os.clock()-t0<25 do task.wait(0.05) end return model end
-local function attachByAttachments01(model,acc) local handle=acc:FindFirstChild("Handle") if not handle or not handle:IsA("BasePart") then acc.Parent=model return false end for _,d in ipairs(handle:GetChildren()) do if d:IsA("Weld") or d:IsA("Motor6D") or d:IsA("WeldConstraint") then d:Destroy() end end for _,a in ipairs(handle:GetChildren()) do if a:IsA("Attachment") then local target for _,p in ipairs(model:GetChildren()) do if p:IsA("BasePart") then local t=p:FindFirstChild(a.Name) if t and t:IsA("Attachment") then target=t break end end end if target then local w=Instance.new("Weld") w.Name="AccessoryWeldMATRIXHUB" w.Part0=handle w.Part1=target.Parent w.C0=a.CFrame w.C1=target.CFrame w.Parent=handle acc.Parent=model return true end end end acc.Parent=model return false end
-local function prepShell01(model) for _,d in ipairs(model:GetDescendants()) do if d:IsA("LuaSourceContainer") or d:IsA("Tool") or d:IsA("ForceField") or d:IsA("Sound") or d:IsA("BillboardGui") or d:IsA("SurfaceGui") then pcall(function() d:Destroy() end) end end for _,d in ipairs(model:GetDescendants()) do if d:IsA("BasePart") then pcall(function() d.Anchored=false d.CanCollide=false d.CanTouch=false d.CanQuery=false d.Massless=true end) end end local root=model:FindFirstChild("HumanoidRootPart") if root then root.Anchored=true end local h=model:FindFirstChildOfClass("Humanoid") if h then pcall(function() h.DisplayDistanceType=Enum.HumanoidDisplayDistanceType.None end) pcall(function() h.HealthDisplayType=Enum.HumanoidHealthDisplayType.AlwaysOff end) pcall(function() h.BreakJointsOnDeath=false end) pcall(function() h.RequiresNeck=false end) pcall(function() h.EvaluateStateMachine=false end) pcall(function() h.AutoRotate=false end) pcall(function() h.WalkSpeed=0 end) pcall(function() h.PlatformStand=true end) end end
-local function templateFromDescription01(desc,rig) for attempt=1,3 do local m=withTimeout01(30,function() return Players01:CreateHumanoidModelFromDescription(desc,rig) end) if typeof(m)=="Instance" then local h=m:FindFirstChildOfClass("Humanoid") if m:FindFirstChild("HumanoidRootPart") and h and h.RigType==rig then return m end pcall(function() m:Destroy() end) end task.wait(0.3) end return nil end
-local function templateFromAssets01(desc,char) local base local okc=pcall(function() char.Archivable=true for _,d in ipairs(char:GetDescendants()) do pcall(function() d.Archivable=true end) end for inst,t in pairs(State01.hidden) do if inst.Parent then inst.Transparency=t end end base=char:Clone() for inst in pairs(State01.hidden) do if inst.Parent then inst.Transparency=1 end end end) if not okc or not base then return nil end for _,d in ipairs(base:GetDescendants()) do if d:IsA("LuaSourceContainer") or d:IsA("Tool") or d:IsA("Accoutrement") or d:IsA("CharacterAppearance") or d:IsA("BillboardGui") or d:IsA("SurfaceGui") or d:IsA("Highlight") or d:IsA("ForceField") then pcall(function() d:Destroy() end) end end local src=buildFromAssets01(desc) for _,c in ipairs(src:GetChildren()) do if c:IsA("CharacterAppearance") then c.Parent=base end end local head=base:FindFirstChild("Head") local face=src:FindFirstChild("face") if head and face then for _,d in ipairs(head:GetChildren()) do if d:IsA("Decal") then d:Destroy() end end face.Parent=head end for _,a in ipairs(src:GetChildren()) do if a:IsA("Accoutrement") then attachByAttachments01(base,a) end end pcall(function() src:Destroy() end) return base end
-local function lowestLeg01(model) local root=model:FindFirstChild("HumanoidRootPart") if not root then return nil end local cf={[root]=CFrame.identity} local joints={} for _,d in ipairs(model:GetDescendants()) do if d:IsA("Motor6D") and d.Part0 and d.Part1 then joints[#joints+1]=d end end local changed,guard=true,0 while changed and guard<30 do changed=false guard=guard+1 for _,j in ipairs(joints) do local a,b=j.Part0,j.Part1 if cf[a] and not cf[b] then cf[b]=cf[a]*j.C0*j.C1:Inverse() changed=true elseif cf[b] and not cf[a] then cf[a]=cf[b]*j.C1*j.C0:Inverse() changed=true end end end local low for p,c in pairs(cf) do if LEG_NAMES_MATRIXHUB[p.Name] and p.Parent==model then local s=p.Size local ext=0.5*(math.abs(c.RightVector.Y)*s.X+math.abs(c.UpVector.Y)*s.Y+math.abs(c.LookVector.Y)*s.Z) local y=c.Position.Y-ext if not low or y<low then low=y end end end return low end
-local function hideReal01(char) local function hide(p) if State01.hidden[p]==nil then State01.hidden[p]=p.Transparency end if p.Transparency~=1 then p.Transparency=1 end end for _,c in ipairs(char:GetChildren()) do if c:IsA("BasePart") and c.Name~="HumanoidRootPart" then hide(c) elseif c:IsA("Accoutrement") then for _,d in ipairs(c:GetDescendants()) do if d:IsA("BasePart") then hide(d) end end end end end
-local function setShellLTM01(v) for _,p in ipairs(State01.shellParts) do pcall(function() p.LocalTransparencyModifier=v end) end end
-local function unmount01() for _,c in ipairs(State01.conns) do pcall(function() c:Disconnect() end) end State01.conns={} if State01.shell then pcall(function() State01.shell:Destroy() end) end for inst,t in pairs(State01.hidden) do if inst.Parent then pcall(function() inst.Transparency=t end) end end State01.shell,State01.sRoot,State01.char=nil,nil,nil State01.shellParts,State01.hidden,State01.pairList={},{},{} State01.mirror,State01.sAnimator,State01.animActive,State01.c0Dirty={},nil,false,false State01.fp=false end
-local function noCollide01() for _,p in ipairs(State01.shellParts) do if p.CanCollide then p.CanCollide=false end if p.CanTouch then p.CanTouch=false end if p.CanQuery then p.CanQuery=false end end end
-local function poseTransform01(rm) local p0,p1=rm.Part0,rm.Part1 if p0 and p1 then return (p0.CFrame*rm.C0):Inverse()*(p1.CFrame*rm.C1) end return rm.Transform end
-local function resetC001() for _,pr in ipairs(State01.pairList) do local sm=pr[2] if sm.Parent then sm.C0=pr[3] end end State01.c0Dirty=false end
-local function syncPose01() local shell,char=State01.shell,State01.char if not shell or not char or not char.Parent then return end if State01.animActive then if State01.c0Dirty then resetC001() end return end for _,pr in ipairs(State01.pairList) do local rm,sm,baseC0=pr[1],pr[2],pr[3] if rm.Parent and sm.Parent then local ok,tr=pcall(poseTransform01,rm) if ok and tr then sm.C0=baseC0*tr end end end State01.c0Dirty=true end
-local function mirrorAnimations01() local char,shell,sAnim=State01.char,State01.shell,State01.sAnimator if not char or not shell or not sAnim or not sAnim.Parent then State01.animActive=false return end local rHum=char:FindFirstChildOfClass("Humanoid") local rAnim=rHum and rHum:FindFirstChildOfClass("Animator") if not rAnim then State01.animActive=false return end local okT,tracks=pcall(function() return rAnim:GetPlayingAnimationTracks() end) if not okT or type(tracks)~="table" then State01.animActive=false return end local seen,count={},0 for _,rt in ipairs(tracks) do local anim=rt.Animation if anim and anim.AnimationId~="" then seen[rt]=true local m=State01.mirror[rt] if not m then local ok,st=pcall(function() return sAnim:LoadAnimation(anim) end) if ok and st then m=st State01.mirror[rt]=st pcall(function() st.Priority=rt.Priority st.Looped=rt.Looped st:Play(0.1,math.max(rt.WeightCurrent,0.01),rt.Speed) end) end end if m then pcall(function() if not m.IsPlaying then m:Play(0.1,math.max(rt.WeightCurrent,0.01),rt.Speed) end m.Priority=rt.Priority m.Looped=rt.Looped m:AdjustWeight(math.max(rt.WeightCurrent,0.01),0) m:AdjustSpeed(rt.Speed) local len=rt.Length if len and len>0 then local d=math.abs(m.TimePosition-rt.TimePosition) if rt.Looped then d=math.min(d,len-d) end if d>0.25 then m.TimePosition=rt.TimePosition end end end) count=count+1 end end end for rt,st in pairs(State01.mirror) do if not seen[rt] then pcall(function() st:Stop(0.1) end) State01.mirror[rt]=nil end end State01.animActive=count>0 end
-local function onStep01() local shell,char,sRoot=State01.shell,State01.char,State01.sRoot if not shell or not char or not sRoot or not char.Parent then return end local hrp=char:FindFirstChild("HumanoidRootPart") if not hrp then return end local want=workspace.CurrentCamera or workspace if shell.Parent~=want then shell.Parent=want end for inst in pairs(State01.hidden) do if inst.Parent and inst.Transparency~=1 then inst.Transparency=1 end end noCollide01() sRoot.CFrame=hrp.CFrame*State01.offset mirrorAnimations01() syncPose01() local now=os.clock() if now-State01.lastScan>0.3 then State01.lastScan=now hideReal01(char) end local cam=workspace.CurrentCamera local head=char:FindFirstChild("Head") if cam and head then local fp=(cam.CFrame.Position-head.Position).Magnitude<1.6 if fp~=State01.fp then State01.fp=fp setShellLTM01(fp and 1 or 0) end end end
-local function mount01(char,hum,template) unmount01() local hrp=char:FindFirstChild("HumanoidRootPart") if not hrp then return false end local shell=template:Clone() shell.Name=SHELL_NAME_MATRIXHUB local sRoot=shell:FindFirstChild("HumanoidRootPart") if not sRoot then shell:Destroy() return false end local sh=shell:FindFirstChildOfClass("Humanoid") local sAnimator if sh then pcall(function() sh.WalkSpeed=0 end) pcall(function() sh.JumpPower=0 end) pcall(function() sh.AutoRotate=false end) pcall(function() sh.PlatformStand=true end) sAnimator=sh:FindFirstChildOfClass("Animator") if not sAnimator then sAnimator=Instance.new("Animator") sAnimator.Parent=sh end end local list={} for _,rm in ipairs(char:GetDescendants()) do if rm:IsA("Motor6D") and rm.Parent and rm.Parent.Parent==char then local sp=shell:FindFirstChild(rm.Parent.Name) local sm=sp and sp:FindFirstChild(rm.Name) if sm and sm:IsA("Motor6D") then list[#list+1]={rm,sm,sm.C0} end end end local dy=0 local lowR,lowS=lowestLeg01(char),lowestLeg01(shell) if lowR and lowS then dy=math.clamp(lowR-lowS,-8,8) end State01.offset=CFrame.new(0,dy,0) sRoot.Anchored=true shell.PrimaryPart=sRoot shell:PivotTo(hrp.CFrame*State01.offset) local parts={} for _,d in ipairs(shell:GetDescendants()) do if d:IsA("BasePart") then pcall(function() d.CanCollide=false d.CanTouch=false d.CanQuery=false d.Massless=true end) parts[#parts+1]=d end end State01.shell,State01.sRoot,State01.char=shell,sRoot,char State01.sAnimator,State01.mirror,State01.animActive,State01.c0Dirty=sAnimator,{},false,false State01.shellParts,State01.pairList=parts,list State01.fp=false shell.Parent=workspace.CurrentCamera or workspace hideReal01(char) State01.lastScan=os.clock() State01.conns[#State01.conns+1]=RunService01.RenderStepped:Connect(onStep01) return true end
-local function buildTemplate01(desc,rig,char) local template,mode=templateFromDescription01(desc,rig),"model" if not template then template,mode=templateFromAssets01(desc,char),"assets" end if not template then return nil end prepShell01(template) preload01(template) return template,mode end
-local function evictBuilds01() while #BuildOrder01>MAX_BUILDS_01 do local victim for i,id in ipairs(BuildOrder01) do local b=Build01[id] if b and b.state~="building" and b.template~=State01.template then victim=i break end end if not victim then return end local id=table.remove(BuildOrder01,victim) local b=Build01[id] Build01[id]=nil if b and b.template then pcall(function() b.template:Destroy() end) end end end
-local function ensureBuild01(entry) local char=LocalPlayer01.Character local hum=char and char:FindFirstChildOfClass("Humanoid") if not hum then return nil end local rig=hum.RigType local b=Build01[entry.id] if b and b.rig==rig and b.state~="failed" then return b end if b then local i=table.find(BuildOrder01,entry.id) if i then table.remove(BuildOrder01,i) end if b.template and b.template~=State01.template then pcall(function() b.template:Destroy() end) end end b={state="building",rig=rig} Build01[entry.id]=b BuildOrder01[#BuildOrder01+1]=entry.id task.spawn(function() local ok,t,mode=pcall(buildTemplate01,entry.desc,rig,char) if ok and t then b.template,b.mode,b.state=t,mode,"ready" else b.state="failed" end evictBuilds01() end) return b end
-local current01=nil local busy01=false local applying01=false
-local function resolveUser01(text) text=string.match(text or "","^%s*(.-)%s*$") if text=="" then return nil end local id,name if text:match("^%d+$") then id=tonumber(text) local ok,n=pcall(Players01.GetNameFromUserIdAsync,Players01,id) if ok then name=n else local ok2,id2=pcall(Players01.GetUserIdFromNameAsync,Players01,text) if ok2 then id=id2 else return nil end end else local ok,uid=pcall(Players01.GetUserIdFromNameAsync,Players01,text) if not ok then return nil end id=uid end if not name then local ok,n=pcall(Players01.GetNameFromUserIdAsync,Players01,id) name=ok and n or text end return id,name end
-local function search01(text) if busy01 then return false end busy01=true local id,name=resolveUser01(text) if not id then busy01=false return false end local desc for _=1,3 do local ok,d=pcall(Players01.GetHumanoidDescriptionFromUserId,Players01,id) if ok and d then desc=d break end task.wait(0.3) end if not desc then busy01=false return false end current01={id=id,name=name,desc=desc} ensureBuild01(current01) busy01=false return true end
-local function applyAvatar01(entry) local char=LocalPlayer01.Character local hum=char and char:FindFirstChildOfClass("Humanoid") local hrp=char and char:FindFirstChild("HumanoidRootPart") if not hum or not hrp then return false end local b=ensureBuild01(entry) if not b then return false end if b.state=="building" then while b.state=="building" do task.wait(0.1) end end if b.state~="ready" or not b.template then Build01[entry.id]=nil return false end local template=b.template char=LocalPlayer01.Character hum=char and char:FindFirstChildOfClass("Humanoid") if not hum then return false end State01.template=template State01.desc=entry.desc return mount01(char,hum,template) end
-local function copyCurrent01() if applying01 then return end if not current01 then return end applying01=true local cur=current01 local ok,success=pcall(applyAvatar01,cur) applying01=false return success end
-local function restoreAvatar01() unmount01() State01.template,State01.desc=nil,nil end
+LEG_NAMES_MATRIXHUB={LeftFoot=true,RightFoot=true,LeftLowerLeg=true,RightLowerLeg=true,["Left Leg"]=true,["Right Leg"]=true}
+State01={template=nil,desc=nil,shell=nil,sRoot=nil,shellParts={},char=nil,conns={},hidden={},pairList={},offset=CFrame.new(),fp=false,lastScan=0,sAnimator=nil,mirror={},animActive=false,c0Dirty=false}
+Build01={} local BuildOrder01={} local MAX_BUILDS_01=4
+function loadAsset01(id) local obj local ok=pcall(function() obj=game:GetObjects("rbxassetid://"..id)[1] end) if ok and obj then return obj end ok=pcall(function() obj=game:GetService("InsertService"):LoadAsset(id) end) if ok and obj then return obj end end
+function findClass01(obj,class) if not obj then return nil end if obj:IsA(class) then return obj end return obj:FindFirstChildWhichIsA(class,true) end
+function buildFromAssets01(desc) local model=Instance.new("Model") model.Name="AvatarSourceMATRIXHUB" local pending=0 local function async(fn) pending=pending+1 task.spawn(function() pcall(fn) pending=pending-1 end) end local bc=Instance.new("BodyColors") bc.HeadColor3=desc.HeadColor bc.TorsoColor3=desc.TorsoColor bc.LeftArmColor3=desc.LeftArmColor bc.RightArmColor3=desc.RightArmColor bc.LeftLegColor3=desc.LeftLegColor bc.RightLegColor3=desc.RightLegColor bc.Parent=model local function loadInto(id,class,rename) if id and id>0 then async(function() local o=findClass01(loadAsset01(id),class) if o then if rename then o.Name=rename end o.Parent=model end end) end end loadInto(desc.Shirt,"Shirt") loadInto(desc.Pants,"Pants") loadInto(desc.GraphicTShirt,"ShirtGraphic") loadInto(desc.Face,"Decal","face") local okA,accs=pcall(function() return desc:GetAccessories(true) end) if okA and type(accs)=="table" then for _,a in ipairs(accs) do if a.AssetId and a.AssetId>0 then async(function() local acc=findClass01(loadAsset01(a.AssetId),"Accessory") if acc then local wl=acc:FindFirstChildWhichIsA("WrapLayer",true) if wl then if a.Order then wl.Order=a.Order end if a.Puffiness then wl.Puffiness=a.Puffiness end end acc.Parent=model end end) end end end local t0=os.clock() while pending>0 and os.clock()-t0<25 do task.wait(0.05) end return model end
+function attachByAttachments01(model,acc) local handle=acc:FindFirstChild("Handle") if not handle or not handle:IsA("BasePart") then acc.Parent=model return false end for _,d in ipairs(handle:GetChildren()) do if d:IsA("Weld") or d:IsA("Motor6D") or d:IsA("WeldConstraint") then d:Destroy() end end for _,a in ipairs(handle:GetChildren()) do if a:IsA("Attachment") then local target for _,p in ipairs(model:GetChildren()) do if p:IsA("BasePart") then local t=p:FindFirstChild(a.Name) if t and t:IsA("Attachment") then target=t break end end end if target then local w=Instance.new("Weld") w.Name="AccessoryWeldMATRIXHUB" w.Part0=handle w.Part1=target.Parent w.C0=a.CFrame w.C1=target.CFrame w.Parent=handle acc.Parent=model return true end end end acc.Parent=model return false end
+function prepShell01(model) for _,d in ipairs(model:GetDescendants()) do if d:IsA("LuaSourceContainer") or d:IsA("Tool") or d:IsA("ForceField") or d:IsA("Sound") or d:IsA("BillboardGui") or d:IsA("SurfaceGui") then pcall(function() d:Destroy() end) end end for _,d in ipairs(model:GetDescendants()) do if d:IsA("BasePart") then pcall(function() d.Anchored=false d.CanCollide=false d.CanTouch=false d.CanQuery=false d.Massless=true end) end end local root=model:FindFirstChild("HumanoidRootPart") if root then root.Anchored=true end local h=model:FindFirstChildOfClass("Humanoid") if h then pcall(function() h.DisplayDistanceType=Enum.HumanoidDisplayDistanceType.None end) pcall(function() h.HealthDisplayType=Enum.HumanoidHealthDisplayType.AlwaysOff end) pcall(function() h.BreakJointsOnDeath=false end) pcall(function() h.RequiresNeck=false end) pcall(function() h.EvaluateStateMachine=false end) pcall(function() h.AutoRotate=false end) pcall(function() h.WalkSpeed=0 end) pcall(function() h.PlatformStand=true end) end end
+function templateFromDescription01(desc,rig) for attempt=1,3 do local m=withTimeout01(30,function() return Players01:CreateHumanoidModelFromDescription(desc,rig) end) if typeof(m)=="Instance" then local h=m:FindFirstChildOfClass("Humanoid") if m:FindFirstChild("HumanoidRootPart") and h and h.RigType==rig then return m end pcall(function() m:Destroy() end) end task.wait(0.3) end return nil end
+function templateFromAssets01(desc,char) local base local okc=pcall(function() char.Archivable=true for _,d in ipairs(char:GetDescendants()) do pcall(function() d.Archivable=true end) end for inst,t in pairs(State01.hidden) do if inst.Parent then inst.Transparency=t end end base=char:Clone() for inst in pairs(State01.hidden) do if inst.Parent then inst.Transparency=1 end end end) if not okc or not base then return nil end for _,d in ipairs(base:GetDescendants()) do if d:IsA("LuaSourceContainer") or d:IsA("Tool") or d:IsA("Accoutrement") or d:IsA("CharacterAppearance") or d:IsA("BillboardGui") or d:IsA("SurfaceGui") or d:IsA("Highlight") or d:IsA("ForceField") then pcall(function() d:Destroy() end) end end local src=buildFromAssets01(desc) for _,c in ipairs(src:GetChildren()) do if c:IsA("CharacterAppearance") then c.Parent=base end end local head=base:FindFirstChild("Head") local face=src:FindFirstChild("face") if head and face then for _,d in ipairs(head:GetChildren()) do if d:IsA("Decal") then d:Destroy() end end face.Parent=head end for _,a in ipairs(src:GetChildren()) do if a:IsA("Accoutrement") then attachByAttachments01(base,a) end end pcall(function() src:Destroy() end) return base end
+function lowestLeg01(model) local root=model:FindFirstChild("HumanoidRootPart") if not root then return nil end local cf={[root]=CFrame.identity} local joints={} for _,d in ipairs(model:GetDescendants()) do if d:IsA("Motor6D") and d.Part0 and d.Part1 then joints[#joints+1]=d end end local changed,guard=true,0 while changed and guard<30 do changed=false guard=guard+1 for _,j in ipairs(joints) do local a,b=j.Part0,j.Part1 if cf[a] and not cf[b] then cf[b]=cf[a]*j.C0*j.C1:Inverse() changed=true elseif cf[b] and not cf[a] then cf[a]=cf[b]*j.C1*j.C0:Inverse() changed=true end end end local low for p,c in pairs(cf) do if LEG_NAMES_MATRIXHUB[p.Name] and p.Parent==model then local s=p.Size local ext=0.5*(math.abs(c.RightVector.Y)*s.X+math.abs(c.UpVector.Y)*s.Y+math.abs(c.LookVector.Y)*s.Z) local y=c.Position.Y-ext if not low or y<low then low=y end end end return low end
+function hideReal01(char) local function hide(p) if State01.hidden[p]==nil then State01.hidden[p]=p.Transparency end if p.Transparency~=1 then p.Transparency=1 end end for _,c in ipairs(char:GetChildren()) do if c:IsA("BasePart") and c.Name~="HumanoidRootPart" then hide(c) elseif c:IsA("Accoutrement") then for _,d in ipairs(c:GetDescendants()) do if d:IsA("BasePart") then hide(d) end end end end end
+function setShellLTM01(v) for _,p in ipairs(State01.shellParts) do pcall(function() p.LocalTransparencyModifier=v end) end end
+function unmount01() for _,c in ipairs(State01.conns) do pcall(function() c:Disconnect() end) end State01.conns={} if State01.shell then pcall(function() State01.shell:Destroy() end) end for inst,t in pairs(State01.hidden) do if inst.Parent then pcall(function() inst.Transparency=t end) end end State01.shell,State01.sRoot,State01.char=nil,nil,nil State01.shellParts,State01.hidden,State01.pairList={},{},{} State01.mirror,State01.sAnimator,State01.animActive,State01.c0Dirty={},nil,false,false State01.fp=false end
+function noCollide01() for _,p in ipairs(State01.shellParts) do if p.CanCollide then p.CanCollide=false end if p.CanTouch then p.CanTouch=false end if p.CanQuery then p.CanQuery=false end end end
+function poseTransform01(rm) local p0,p1=rm.Part0,rm.Part1 if p0 and p1 then return (p0.CFrame*rm.C0):Inverse()*(p1.CFrame*rm.C1) end return rm.Transform end
+function resetC001() for _,pr in ipairs(State01.pairList) do local sm=pr[2] if sm.Parent then sm.C0=pr[3] end end State01.c0Dirty=false end
+function syncPose01() local shell,char=State01.shell,State01.char if not shell or not char or not char.Parent then return end if State01.animActive then if State01.c0Dirty then resetC001() end return end for _,pr in ipairs(State01.pairList) do local rm,sm,baseC0=pr[1],pr[2],pr[3] if rm.Parent and sm.Parent then local ok,tr=pcall(poseTransform01,rm) if ok and tr then sm.C0=baseC0*tr end end end State01.c0Dirty=true end
+function mirrorAnimations01() local char,shell,sAnim=State01.char,State01.shell,State01.sAnimator if not char or not shell or not sAnim or not sAnim.Parent then State01.animActive=false return end local rHum=char:FindFirstChildOfClass("Humanoid") local rAnim=rHum and rHum:FindFirstChildOfClass("Animator") if not rAnim then State01.animActive=false return end local okT,tracks=pcall(function() return rAnim:GetPlayingAnimationTracks() end) if not okT or type(tracks)~="table" then State01.animActive=false return end local seen,count={},0 for _,rt in ipairs(tracks) do local anim=rt.Animation if anim and anim.AnimationId~="" then seen[rt]=true local m=State01.mirror[rt] if not m then local ok,st=pcall(function() return sAnim:LoadAnimation(anim) end) if ok and st then m=st State01.mirror[rt]=st pcall(function() st.Priority=rt.Priority st.Looped=rt.Looped st:Play(0.1,math.max(rt.WeightCurrent,0.01),rt.Speed) end) end end if m then pcall(function() if not m.IsPlaying then m:Play(0.1,math.max(rt.WeightCurrent,0.01),rt.Speed) end m.Priority=rt.Priority m.Looped=rt.Looped m:AdjustWeight(math.max(rt.WeightCurrent,0.01),0) m:AdjustSpeed(rt.Speed) local len=rt.Length if len and len>0 then local d=math.abs(m.TimePosition-rt.TimePosition) if rt.Looped then d=math.min(d,len-d) end if d>0.25 then m.TimePosition=rt.TimePosition end end end) count=count+1 end end end for rt,st in pairs(State01.mirror) do if not seen[rt] then pcall(function() st:Stop(0.1) end) State01.mirror[rt]=nil end end State01.animActive=count>0 end
+function onStep01() local shell,char,sRoot=State01.shell,State01.char,State01.sRoot if not shell or not char or not sRoot or not char.Parent then return end local hrp=char:FindFirstChild("HumanoidRootPart") if not hrp then return end local want=workspace.CurrentCamera or workspace if shell.Parent~=want then shell.Parent=want end for inst in pairs(State01.hidden) do if inst.Parent and inst.Transparency~=1 then inst.Transparency=1 end end noCollide01() sRoot.CFrame=hrp.CFrame*State01.offset mirrorAnimations01() syncPose01() local now=os.clock() if now-State01.lastScan>0.3 then State01.lastScan=now hideReal01(char) end local cam=workspace.CurrentCamera local head=char:FindFirstChild("Head") if cam and head then local fp=(cam.CFrame.Position-head.Position).Magnitude<1.6 if fp~=State01.fp then State01.fp=fp setShellLTM01(fp and 1 or 0) end end end
+function mount01(char,hum,template) unmount01() local hrp=char:FindFirstChild("HumanoidRootPart") if not hrp then return false end local shell=template:Clone() shell.Name=SHELL_NAME_MATRIXHUB local sRoot=shell:FindFirstChild("HumanoidRootPart") if not sRoot then shell:Destroy() return false end local sh=shell:FindFirstChildOfClass("Humanoid") local sAnimator if sh then pcall(function() sh.WalkSpeed=0 end) pcall(function() sh.JumpPower=0 end) pcall(function() sh.AutoRotate=false end) pcall(function() sh.PlatformStand=true end) sAnimator=sh:FindFirstChildOfClass("Animator") if not sAnimator then sAnimator=Instance.new("Animator") sAnimator.Parent=sh end end local list={} for _,rm in ipairs(char:GetDescendants()) do if rm:IsA("Motor6D") and rm.Parent and rm.Parent.Parent==char then local sp=shell:FindFirstChild(rm.Parent.Name) local sm=sp and sp:FindFirstChild(rm.Name) if sm and sm:IsA("Motor6D") then list[#list+1]={rm,sm,sm.C0} end end end local dy=0 local lowR,lowS=lowestLeg01(char),lowestLeg01(shell) if lowR and lowS then dy=math.clamp(lowR-lowS,-8,8) end State01.offset=CFrame.new(0,dy,0) sRoot.Anchored=true shell.PrimaryPart=sRoot shell:PivotTo(hrp.CFrame*State01.offset) local parts={} for _,d in ipairs(shell:GetDescendants()) do if d:IsA("BasePart") then pcall(function() d.CanCollide=false d.CanTouch=false d.CanQuery=false d.Massless=true end) parts[#parts+1]=d end end State01.shell,State01.sRoot,State01.char=shell,sRoot,char State01.sAnimator,State01.mirror,State01.animActive,State01.c0Dirty=sAnimator,{},false,false State01.shellParts,State01.pairList=parts,list State01.fp=false shell.Parent=workspace.CurrentCamera or workspace hideReal01(char) State01.lastScan=os.clock() State01.conns[#State01.conns+1]=RunService01.RenderStepped:Connect(onStep01) return true end
+function buildTemplate01(desc,rig,char) local template,mode=templateFromDescription01(desc,rig),"model" if not template then template,mode=templateFromAssets01(desc,char),"assets" end if not template then return nil end prepShell01(template) preload01(template) return template,mode end
+function evictBuilds01() while #BuildOrder01>MAX_BUILDS_01 do local victim for i,id in ipairs(BuildOrder01) do local b=Build01[id] if b and b.state~="building" and b.template~=State01.template then victim=i break end end if not victim then return end local id=table.remove(BuildOrder01,victim) local b=Build01[id] Build01[id]=nil if b and b.template then pcall(function() b.template:Destroy() end) end end end
+function ensureBuild01(entry) local char=LocalPlayer01.Character local hum=char and char:FindFirstChildOfClass("Humanoid") if not hum then return nil end local rig=hum.RigType local b=Build01[entry.id] if b and b.rig==rig and b.state~="failed" then return b end if b then local i=table.find(BuildOrder01,entry.id) if i then table.remove(BuildOrder01,i) end if b.template and b.template~=State01.template then pcall(function() b.template:Destroy() end) end end b={state="building",rig=rig} Build01[entry.id]=b BuildOrder01[#BuildOrder01+1]=entry.id task.spawn(function() local ok,t,mode=pcall(buildTemplate01,entry.desc,rig,char) if ok and t then b.template,b.mode,b.state=t,mode,"ready" else b.state="failed" end evictBuilds01() end) return b end
+current01=nil local busy01=false local applying01=false
+function resolveUser01(text) text=string.match(text or "","^%s*(.-)%s*$") if text=="" then return nil end local id,name if text:match("^%d+$") then id=tonumber(text) local ok,n=pcall(Players01.GetNameFromUserIdAsync,Players01,id) if ok then name=n else local ok2,id2=pcall(Players01.GetUserIdFromNameAsync,Players01,text) if ok2 then id=id2 else return nil end end else local ok,uid=pcall(Players01.GetUserIdFromNameAsync,Players01,text) if not ok then return nil end id=uid end if not name then local ok,n=pcall(Players01.GetNameFromUserIdAsync,Players01,id) name=ok and n or text end return id,name end
+function search01(text) if busy01 then return false end busy01=true local id,name=resolveUser01(text) if not id then busy01=false return false end local desc for _=1,3 do local ok,d=pcall(Players01.GetHumanoidDescriptionFromUserId,Players01,id) if ok and d then desc=d break end task.wait(0.3) end if not desc then busy01=false return false end current01={id=id,name=name,desc=desc} ensureBuild01(current01) busy01=false return true end
+function applyAvatar01(entry) local char=LocalPlayer01.Character local hum=char and char:FindFirstChildOfClass("Humanoid") local hrp=char and char:FindFirstChild("HumanoidRootPart") if not hum or not hrp then return false end local b=ensureBuild01(entry) if not b then return false end if b.state=="building" then while b.state=="building" do task.wait(0.1) end end if b.state~="ready" or not b.template then Build01[entry.id]=nil return false end local template=b.template char=LocalPlayer01.Character hum=char and char:FindFirstChildOfClass("Humanoid") if not hum then return false end State01.template=template State01.desc=entry.desc return mount01(char,hum,template) end
+function copyCurrent01() if applying01 then return end if not current01 then return end applying01=true local cur=current01 local ok,success=pcall(applyAvatar01,cur) applying01=false return success end
+function restoreAvatar01() unmount01() State01.template,State01.desc=nil,nil end
 LocalPlayer01.CharacterAdded:Connect(function(char)
     unmount01()
     local hum=char:WaitForChild("Humanoid",15) if not hum then return end
@@ -6123,7 +6123,7 @@ LocalPlayer01.CharacterAdded:Connect(function(char)
     local th=State01.template:FindFirstChildOfClass("Humanoid") if not th or th.RigType~=hum.RigType then return end
     mount01(char,hum,State01.template)
 end)
-local userParaCopiar01 = "Loser"
+userParaCopiar01 = "Loser"
 Animaciones:Section({ Title = "AVATAR", Icon = "user" })
 Animaciones:Input({
     Title = "COPY AVATAR BETA",
@@ -6153,12 +6153,12 @@ Animaciones:Button({
 
 AutoKills:Section({ Title = "HITBOX EXPANDER", Icon = "box" })
 
-local hitboxEnabled = false
-local hitboxInvisible = false
-local hitboxSize = 3.5
-local hitboxColor = Color3.fromRGB(170, 0, 255)
+hitboxEnabled = false
+hitboxInvisible = false
+hitboxSize = 3.5
+hitboxColor = Color3.fromRGB(170, 0, 255)
 
-local function limpiarHitboxes()
+function limpiarHitboxes()
     for _, targetPlayer in ipairs(Players:GetPlayers()) do
         local character = targetPlayer.Character
         if character then
@@ -6303,16 +6303,16 @@ Otros:Button({
 
 Otros:Section({ Title = "MODO STREAMER", Icon = "user-x" })
 
-local spoofNameText = "MATRIXHUB"
-local isWorkspaceLooping = false
+spoofNameText = "MATRIXHUB"
+isWorkspaceLooping = false
 
 -- Seguimiento por eventos: evita recorrer todo el juego cada segundo.
-local nameRootConnections = {}
-local nameTextConnections = {}
-local trackedNameLabels = {}
-local modifiedNameLabels = setmetatable({}, { __mode = "k" })
+nameRootConnections = {}
+nameTextConnections = {}
+trackedNameLabels = {}
+modifiedNameLabels = setmetatable({}, { __mode = "k" })
 
-local function safeReplace(str, findText, replaceText)
+function safeReplace(str, findText, replaceText)
     if type(str) ~= "string" or type(findText) ~= "string" or findText == "" then
         return str
     end
@@ -6324,7 +6324,7 @@ local function safeReplace(str, findText, replaceText)
     end))
 end
 
-local function processText(v, myName, myDisp)
+function processText(v, myName, myDisp)
     if not v or not v.Parent then return end
     if not (v:IsA("TextLabel") or v:IsA("TextBox") or v:IsA("TextButton")) then return end
 
@@ -6352,7 +6352,7 @@ local function processText(v, myName, myDisp)
     end
 end
 
-local function disconnectNameWatcher()
+function disconnectNameWatcher()
     for _, connection in ipairs(nameRootConnections) do
         if connection then connection:Disconnect() end
     end
@@ -6365,7 +6365,7 @@ local function disconnectNameWatcher()
     table.clear(trackedNameLabels)
 end
 
-local function attachNameTextObject(v)
+function attachNameTextObject(v)
     if not isWorkspaceLooping or trackedNameLabels[v] then return end
     if not (v:IsA("TextLabel") or v:IsA("TextBox") or v:IsA("TextButton")) then return end
 
@@ -6381,7 +6381,7 @@ local function attachNameTextObject(v)
     pcall(processText, v, player.Name, player.DisplayName)
 end
 
-local function watchNameRoot(root)
+function watchNameRoot(root)
     if not root or not isWorkspaceLooping then return end
 
     table.insert(nameRootConnections, root.DescendantAdded:Connect(attachNameTextObject))
@@ -6453,15 +6453,15 @@ Otros:Input({
     end
 })
 
-local KillSoundEnabled = MATRIXHUB_CONFIG.KillSoundEnabled == true
-local SelectedKillSound = MATRIXHUB_CONFIG.SelectedKillSound or "ES HACKER"
-local KillSoundVolume = math.clamp(tonumber(MATRIXHUB_CONFIG.KillSoundVolume) or 1, 1, 3)
+KillSoundEnabled = MATRIXHUB_CONFIG.KillSoundEnabled == true
+SelectedKillSound = MATRIXHUB_CONFIG.SelectedKillSound or "ES HACKER"
+KillSoundVolume = math.clamp(tonumber(MATRIXHUB_CONFIG.KillSoundVolume) or 1, 1, 3)
 -- Estas variables se declaran antes de PlayKillSound para que el detector
 -- de kills y los controles de la interfaz compartan el mismo estado.
-local CustomKillSoundId = tostring(MATRIXHUB_CONFIG.CustomKillSoundId or ""):gsub("%D", "")
-local UseCustomKillSoundId = MATRIXHUB_CONFIG.UseCustomKillSound == true and CustomKillSoundId ~= ""
+CustomKillSoundId = tostring(MATRIXHUB_CONFIG.CustomKillSoundId or ""):gsub("%D", "")
+UseCustomKillSoundId = MATRIXHUB_CONFIG.UseCustomKillSound == true and CustomKillSoundId ~= ""
 
-local KillSounds = {
+KillSounds = {
     { Name = "ES HACKER",       Id = "126835547301650" },
     { Name = "DOMIDIOS VOLVÍ",         Id = "75227901457581" },
     { Name = "BOYKA APLICACIÓN",         Id = "74574513441326" },
@@ -6480,7 +6480,7 @@ local KillSounds = {
 
 }
 
-local savedSoundExists = false
+savedSoundExists = false
 for _, soundOption in ipairs(KillSounds) do
     if soundOption.Name == SelectedKillSound then
         savedSoundExists = true
@@ -6493,20 +6493,20 @@ if not savedSoundExists then
     SaveMatrixHubConfig()
 end
 
-local KillSoundPlayer = Instance.new("Sound")
+KillSoundPlayer = Instance.new("Sound")
 KillSoundPlayer.Name = "MATRIXHUB_KillSound"
 KillSoundPlayer.Volume = KillSoundVolume
 KillSoundPlayer.Looped = false
 KillSoundPlayer.Parent = game:GetService("SoundService")
 
-local function GetKillSoundIdByName(soundName)
+function GetKillSoundIdByName(soundName)
     for _, s in ipairs(KillSounds) do
         if s.Name == soundName then return s.Id end
     end
     return KillSounds[1].Id
 end
 
-local function PlayKillSound()
+function PlayKillSound()
     if not KillSoundEnabled then return end
 
     local soundId = GetKillSoundIdByName(SelectedKillSound)
@@ -6521,8 +6521,8 @@ local function PlayKillSound()
     KillSoundPlayer:Play()
 end
 
-local lastKillSoundTime = 0
-local function TryPlayKillSound()
+lastKillSoundTime = 0
+function TryPlayKillSound()
     if not KillSoundEnabled then return end
     local now = tick()
     if now - lastKillSoundTime < 0.08 then return end
@@ -6530,7 +6530,7 @@ local function TryPlayKillSound()
     PlayKillSound()
 end
 
-local function SetupKillSoundDetector()
+function SetupKillSoundDetector()
     local KILL_STAT_NAMES = { kos = true, kills = true, kill = true, ko = true, killed = true, eliminations = true, kills_count = true }
     local function HookStatValue(stat)
         if not stat or not (stat:IsA("IntValue") or stat:IsA("NumberValue")) then return end
@@ -6607,7 +6607,7 @@ Sonidos:Input({
     end
 })
 
-local KillSoundDropdownValues = {}
+KillSoundDropdownValues = {}
 for _, s in ipairs(KillSounds) do table.insert(KillSoundDropdownValues, s.Name) end
 
 Sonidos:Dropdown({
@@ -6681,17 +6681,17 @@ Sonidos:Button({
 
 Movimiento:Section({ Title = "ANTI CHEATS V2", Icon = "shield-check", Opened = true })
 
-local MATRIXHUB_frozen = false
-local MATRIXHUB_cframeOn = false
-local MATRIXHUB_flyConn = nil
-local MATRIXHUB_altura = 100
-local MATRIXHUB_baseY = 0
-local MATRIXHUB_flyDownEnabled = false
-local MATRIXHUB_flyDownBaseY = 0
-local MATRIXHUB_speed = 1.2
-local MATRIXHUB_LP = game:GetService("Players").LocalPlayer
-local MATRIXHUB_keys = {Up=false, Down=false, Left=false, Right=false, Space=false, Shift=false}
-local MATRIXHUB_noclipOn = true
+MATRIXHUB_frozen = false
+MATRIXHUB_cframeOn = false
+MATRIXHUB_flyConn = nil
+MATRIXHUB_altura = 100
+MATRIXHUB_baseY = 0
+MATRIXHUB_flyDownEnabled = false
+MATRIXHUB_flyDownBaseY = 0
+MATRIXHUB_speed = 1.2
+MATRIXHUB_LP = game:GetService("Players").LocalPlayer
+MATRIXHUB_keys = {Up=false, Down=false, Left=false, Right=false, Space=false, Shift=false}
+MATRIXHUB_noclipOn = true
 
 game:GetService("UserInputService").InputBegan:Connect(function(i, gp)
     if gp and game:GetService("UserInputService"):GetFocusedTextBox() then return end
@@ -6711,7 +6711,7 @@ game:GetService("UserInputService").InputEnded:Connect(function(i)
     if i.KeyCode == Enum.KeyCode.LeftShift then MATRIXHUB_keys.Shift = false end
 end)
 
-local function MATRIXHUB_Noclip(char, dir)
+function MATRIXHUB_Noclip(char, dir)
     if not MATRIXHUB_noclipOn then return end
     if dir.Magnitude == 0 then return end
     local hrp = char:FindFirstChild("HumanoidRootPart")
@@ -6878,7 +6878,7 @@ Movimiento:Slider({
 -- NOCLIP // PANEL FLOTANTE MATRIX
 -- Encapsulado en una función para no sumar decenas de locales al registro
 -- de launchMatrixHub (el límite de 200 ya nos ha dado suficiente guerra).
-local function MATRIXHUB_CreateNoclipPanel()
+function MATRIXHUB_CreateNoclipPanel()
     local U = game:GetService("UserInputService")
     local LP = Players.LocalPlayer
     local PG = LP:WaitForChild("PlayerGui")
@@ -7301,8 +7301,8 @@ end)
 
 -- AUTO-GUARDADO DE PREFERENCIAS: respalda la configuración aunque un control
 -- no dispare su callback de guardado. No reactiva funciones de juego al iniciar.
-local MATRIXHUB_AUTOSAVE_ENV = (type(getgenv) == "function" and getgenv()) or _G or {}
-local MATRIXHUB_AUTOSAVE_TOKEN = {}
+MATRIXHUB_AUTOSAVE_ENV = (type(getgenv) == "function" and getgenv()) or _G or {}
+MATRIXHUB_AUTOSAVE_TOKEN = {}
 MATRIXHUB_AUTOSAVE_ENV.__MATRIXHUB_AUTOSAVE_TOKEN = MATRIXHUB_AUTOSAVE_TOKEN
 task.spawn(function()
     while MATRIXHUB_AUTOSAVE_ENV.__MATRIXHUB_AUTOSAVE_TOKEN == MATRIXHUB_AUTOSAVE_TOKEN do
@@ -7319,15 +7319,15 @@ task.spawn(function()
     end
 end)
 
-local MATRIXHUB_RENOWN_ENV = (type(getgenv) == "function" and getgenv()) or _G or {}
-local MATRIXHUB_RENOWN_TAGS = {
+MATRIXHUB_RENOWN_ENV = (type(getgenv) == "function" and getgenv()) or _G or {}
+MATRIXHUB_RENOWN_TAGS = {
     espectroggwiwi = "CREADOR",
     demonis6999 = "CREADOR DE CONTENIDO"
 }
-local MATRIXHUB_RENOWN_CONNECTIONS = {}
-local MATRIXHUB_RENOWN_LABELS = setmetatable({}, { __mode = "k" })
+MATRIXHUB_RENOWN_CONNECTIONS = {}
+MATRIXHUB_RENOWN_LABELS = setmetatable({}, { __mode = "k" })
 
-local function MATRIXHUB_RENOWN_REPLACE(text, playerName, displayName, role)
+function MATRIXHUB_RENOWN_REPLACE(text, playerName, displayName, role)
     if type(text) ~= "string" or text == "" then return text end
     local result = text
     for _, name in ipairs({ playerName, displayName }) do
@@ -7341,7 +7341,7 @@ local function MATRIXHUB_RENOWN_REPLACE(text, playerName, displayName, role)
     return result
 end
 
-local function MATRIXHUB_RENOWN_IS_TARGET_LABEL(label, character)
+function MATRIXHUB_RENOWN_IS_TARGET_LABEL(label, character)
     if not label or not label:IsA("TextLabel") then return false end
     local billboard = label:FindFirstAncestorWhichIsA("BillboardGui")
     if not billboard then return false end
@@ -7350,7 +7350,7 @@ local function MATRIXHUB_RENOWN_IS_TARGET_LABEL(label, character)
     return adornee ~= nil and (adornee == character or adornee:IsDescendantOf(character))
 end
 
-local function MATRIXHUB_RENOWN_APPLY_LABEL(player, character, label)
+function MATRIXHUB_RENOWN_APPLY_LABEL(player, character, label)
     if not player or not character or not label or not label.Parent then return end
     local role = MATRIXHUB_RENOWN_TAGS[string.lower(player.Name)]
     if not role or not MATRIXHUB_RENOWN_IS_TARGET_LABEL(label, character) then return end
@@ -7364,7 +7364,7 @@ local function MATRIXHUB_RENOWN_APPLY_LABEL(player, character, label)
     end
 end
 
-local function MATRIXHUB_RENOWN_RESTORE_PLAYER(player)
+function MATRIXHUB_RENOWN_RESTORE_PLAYER(player)
     local character = player and player.Character
     if not character then return end
     for label, originalText in pairs(MATRIXHUB_RENOWN_LABELS) do
@@ -7378,7 +7378,7 @@ local function MATRIXHUB_RENOWN_RESTORE_PLAYER(player)
     end
 end
 
-local function MATRIXHUB_RENOWN_DISCONNECT(player)
+function MATRIXHUB_RENOWN_DISCONNECT(player)
     local connections = MATRIXHUB_RENOWN_CONNECTIONS[player]
     if connections then
         for _, connection in ipairs(connections) do
@@ -7390,7 +7390,7 @@ local function MATRIXHUB_RENOWN_DISCONNECT(player)
     end
 end
 
-local function MATRIXHUB_RENOWN_TRACK(player)
+function MATRIXHUB_RENOWN_TRACK(player)
     if not player or MATRIXHUB_RENOWN_CONNECTIONS[player] then return end
     if not MATRIXHUB_RENOWN_TAGS[string.lower(player.Name)] then return end
     local connections = {}
@@ -7434,7 +7434,7 @@ local function MATRIXHUB_RENOWN_TRACK(player)
     end))
 end
 
-local function MATRIXHUB_RENOWN_CLEANUP()
+function MATRIXHUB_RENOWN_CLEANUP()
     for player in pairs(MATRIXHUB_RENOWN_CONNECTIONS) do
         MATRIXHUB_RENOWN_DISCONNECT(player)
         MATRIXHUB_RENOWN_RESTORE_PLAYER(player)
@@ -7451,8 +7451,8 @@ for _, targetPlayer in ipairs(Players:GetPlayers()) do
     MATRIXHUB_RENOWN_TRACK(targetPlayer)
 end
 
-local MATRIXHUB_RENOWN_PLAYER_ADDED = Players.PlayerAdded:Connect(MATRIXHUB_RENOWN_TRACK)
-local MATRIXHUB_RENOWN_PLAYER_REMOVING = Players.PlayerRemoving:Connect(function(targetPlayer)
+MATRIXHUB_RENOWN_PLAYER_ADDED = Players.PlayerAdded:Connect(MATRIXHUB_RENOWN_TRACK)
+MATRIXHUB_RENOWN_PLAYER_REMOVING = Players.PlayerRemoving:Connect(function(targetPlayer)
     MATRIXHUB_RENOWN_DISCONNECT(targetPlayer)
     MATRIXHUB_RENOWN_RESTORE_PLAYER(targetPlayer)
 end)
