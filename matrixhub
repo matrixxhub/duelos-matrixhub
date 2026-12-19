@@ -1419,12 +1419,16 @@ local autoShootAgresivoEnabled = false
 local autoShootTargetPart = "Cabeza"
 local altoFireEnabled = false
 local autoSacarArmaEnabled = false
-local autoShootKnifeEnabled = false
-local matrixMacroEnabled = false
-local matrixMacroEquipDelay = 0.04
-local matrixMacroShootDelay = 0.10
-local matrixTriggerBotEnabled = false
-local matrixTriggerBotRange = 35
+local matrixCombatState = {
+    Knife = false,
+    Macro = false,
+    MacroEquipDelay = 0.04,
+    MacroShootDelay = 0.10,
+    TriggerBot = false,
+    TriggerRange = 35,
+    MacroBusy = false,
+    TriggerLastShot = 0
+}
 local silentAimManualEnabled = false
 local silentAimFovEnabled = false
 local silentAimTargetPart = "Cabeza"
@@ -1465,7 +1469,7 @@ Cheats:Toggle({
     Title = "SILENT KNIFE",
     Value = false,
     Callback = function(v)
-        autoShootKnifeEnabled = v == true
+        matrixCombatState.Knife = v == true
         if not v and not autoShootEnabled and not autoShootAgresivoEnabled then
             if getgenv then getgenv().MatrixHubTargetPart = nil end
         end
@@ -1474,27 +1478,27 @@ Cheats:Toggle({
 Cheats:Toggle({
     Title = "MACRO",
     Value = false,
-    Callback = function(v) matrixMacroEnabled = v == true end
+    Callback = function(v) matrixCombatState.Macro = v == true end
 })
 Cheats:Slider({
     Title = "MACRO // TIEMPO DE EQUIPAR",
     Value = { Min = 0, Max = 0.25, Default = 0.04 },
-    Callback = function(v) matrixMacroEquipDelay = math.clamp(tonumber(v) or 0.04, 0, 0.25) end
+    Callback = function(v) matrixCombatState.MacroEquipDelay = math.clamp(tonumber(v) or 0.04, 0, 0.25) end
 })
 Cheats:Slider({
     Title = "MACRO // TIEMPO DE DISPARO",
     Value = { Min = 0.02, Max = 0.5, Default = 0.10 },
-    Callback = function(v) matrixMacroShootDelay = math.clamp(tonumber(v) or 0.10, 0.02, 0.5) end
+    Callback = function(v) matrixCombatState.MacroShootDelay = math.clamp(tonumber(v) or 0.10, 0.02, 0.5) end
 })
 Cheats:Toggle({
     Title = "TRIGGERBOT",
     Value = false,
-    Callback = function(v) matrixTriggerBotEnabled = v == true end
+    Callback = function(v) matrixCombatState.TriggerBot = v == true end
 })
 Cheats:Slider({
     Title = "TRIGGERBOT // RANGO",
     Value = { Min = 5, Max = 150, Default = 35 },
-    Callback = function(v) matrixTriggerBotRange = math.clamp(tonumber(v) or 35, 5, 150) end
+    Callback = function(v) matrixCombatState.TriggerRange = math.clamp(tonumber(v) or 35, 5, 150) end
 })
 
 Cheats:Section({ Title = "MOVIMIENTO ESPECIAL", Icon = "activity", Opened = true })
@@ -4679,9 +4683,7 @@ if hookmetamethod and getnamecallmethod and checkcaller then
     end)
 end
 local matrixCombatInput = game:GetService("UserInputService")
-local matrixMacroBusy = false
-local matrixTriggerLastShot = 0
-
+ 
 local function matrixFindGun(character)
     local backpack = LP:FindFirstChildOfClass("Backpack")
     if character then
@@ -4698,31 +4700,31 @@ local function matrixFindGun(character)
 end
 
 local function matrixRunMacro()
-    if matrixMacroBusy or not matrixMacroEnabled or estaEnLobby() then return end
+    if matrixCombatState.MacroBusy or not matrixCombatState.Macro or estaEnLobby() then return end
     local character = LP.Character
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     if not character or not humanoid or humanoid.Health <= 0 then return end
     local gun = matrixFindGun(character)
     if not gun then return end
-    matrixMacroBusy = true
+    matrixCombatState.MacroBusy = true
     task.spawn(function()
         pcall(function()
             if gun.Parent ~= character then
                 humanoid:EquipTool(gun)
-                task.wait(matrixMacroEquipDelay)
+                task.wait(matrixCombatState.MacroEquipDelay)
             end
             if gun.Parent == character and esPistola(gun) then
                 gun:Activate()
-                task.wait(matrixMacroShootDelay)
+                task.wait(matrixCombatState.MacroShootDelay)
                 if gun.Parent == character then gun:Deactivate() end
             end
         end)
-        matrixMacroBusy = false
+        matrixCombatState.MacroBusy = false
     end)
 end
 
 matrixCombatInput.InputBegan:Connect(function(input, processed)
-    if processed or not matrixMacroEnabled then return end
+    if processed or not matrixCombatState.Macro then return end
     if input.UserInputType == Enum.UserInputType.MouseButton1
         or input.UserInputType == Enum.UserInputType.Touch
         or input.KeyCode == Enum.KeyCode.ButtonR2 then
@@ -4734,17 +4736,25 @@ task.spawn(function()
     local params = RaycastParams.new()
     params.FilterType = Enum.RaycastFilterType.Exclude
     while task.wait(0.03) do
-        if not matrixTriggerBotEnabled or estaEnLobby() then continue end
+        if not matrixCombatState.TriggerBot or estaEnLobby() then continue end
         local character = LP.Character
         local root = character and character:FindFirstChild("HumanoidRootPart")
         local humanoid = character and character:FindFirstChildOfClass("Humanoid")
         local currentTool = character and character:FindFirstChildOfClass("Tool")
-        if not root or not humanoid or humanoid.Health <= 0 or not currentTool or not esPistola(currentTool) then continue end
+        if not root or not humanoid or humanoid.Health <= 0 then continue end
+        if not currentTool or not esPistola(currentTool) then
+            currentTool = matrixFindGun(character)
+            if not currentTool then continue end
+            pcall(function() humanoid:EquipTool(currentTool) end)
+            task.wait(0.04)
+            currentTool = character:FindFirstChildOfClass("Tool")
+            if not currentTool or not esPistola(currentTool) then continue end
+        end
         local currentCamera = workspace.CurrentCamera
         if not currentCamera then continue end
         local center = currentCamera.ViewportSize * 0.5
         local closestPart
-        local closestDistance = matrixTriggerBotRange
+        local closestDistance = matrixCombatState.TriggerRange
         local origin = currentCamera.CFrame.Position
         for _, targetPlayer in ipairs(Players:GetPlayers()) do
             if targetPlayer ~= LP and esEnemigoValido(targetPlayer) then
@@ -4766,8 +4776,8 @@ task.spawn(function()
                 end
             end
         end
-        if closestPart and os.clock() - matrixTriggerLastShot >= 0.10 then
-            matrixTriggerLastShot = os.clock()
+        if closestPart and os.clock() - matrixCombatState.TriggerLastShot >= 0.10 then
+            matrixCombatState.TriggerLastShot = os.clock()
             pcall(function()
                 currentTool:Activate()
                 task.delay(0.04, function()
@@ -4781,12 +4791,12 @@ end)
 task.spawn(function()
     local params = RaycastParams.new() params.FilterType = Enum.RaycastFilterType.Exclude
     while task.wait(0.1) do
-        if (autoShootEnabled or autoShootAgresivoEnabled or autoShootKnifeEnabled) and not estaEnLobby() then
+        if (autoShootEnabled or autoShootAgresivoEnabled or matrixCombatState.Knife) and not estaEnLobby() then
             local char = LP.Character
             if not char or not char:FindFirstChild("HumanoidRootPart") then continue end
             local arma = char:FindFirstChildOfClass("Tool")
             if not arma or not arma:FindFirstChild("Handle") then getgenv().MatrixHubTargetPart = nil continue end
-            if esCuchillo(arma) and not autoShootKnifeEnabled then getgenv().MatrixHubTargetPart = nil continue end
+            if esCuchillo(arma) and not matrixCombatState.Knife then getgenv().MatrixHubTargetPart = nil continue end
             local closestPart = nil local shortest = math.huge
             local myPos = char.HumanoidRootPart.Position local headPos = char:FindFirstChild("Head") and char.Head.Position or myPos
             for _, p in pairs(Players:GetPlayers()) do
