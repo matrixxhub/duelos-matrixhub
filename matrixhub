@@ -4658,7 +4658,7 @@ task.spawn(function()
     end
 end)
 getgenv().MatrixHubTargetPart = nil
-oldNamecall
+local oldNamecall
 if hookmetamethod and getnamecallmethod and checkcaller then
     oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
         local method = getnamecallmethod()
