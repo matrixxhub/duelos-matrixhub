@@ -35,8 +35,144 @@ local function merge(target, source)
     return target
 end
 
+local function boundedNumber(value, fallback, minimum, maximum)
+    local number = tonumber(value)
+    if not number then
+        return fallback
+    end
+    return math.clamp(number, minimum, maximum)
+end
+
+local function normalizeConfig(config)
+    if type(config.Image) ~= "string" then
+        config.Image = "rbxassetid://0"
+    end
+    if type(config.ExpressionImages) ~= "table" then
+        config.ExpressionImages = {}
+    end
+    for state, image in pairs(config.ExpressionImages) do
+        if type(state) ~= "string" or type(image) ~= "string" then
+            config.ExpressionImages[state] = nil
+        end
+    end
+    if typeof(config.Size) ~= "UDim2" then
+        config.Size = Config.Size
+    end
+    if typeof(config.StartPosition) ~= "UDim2" then
+        config.StartPosition = Config.StartPosition
+    end
+    if typeof(config.Accent) ~= "Color3" then
+        config.Accent = Config.Accent
+    end
+    if typeof(config.AccentSoft) ~= "Color3" then
+        config.AccentSoft = Config.AccentSoft
+    end
+    if typeof(config.Gold) ~= "Color3" then
+        config.Gold = Config.Gold
+    end
+    if typeof(config.Panel) ~= "Color3" then
+        config.Panel = Config.Panel
+    end
+    if typeof(config.PanelSoft) ~= "Color3" then
+        config.PanelSoft = Config.PanelSoft
+    end
+    if typeof(config.Text) ~= "Color3" then
+        config.Text = Config.Text
+    end
+    if typeof(config.Muted) ~= "Color3" then
+        config.Muted = Config.Muted
+    end
+
+    if type(config.RoamRect) ~= "table" then
+        config.RoamRect = copyValue(Config.RoamRect)
+    end
+    local rect = config.RoamRect
+    rect.MinX = boundedNumber(rect.MinX, Config.RoamRect.MinX, 0, 0.95)
+    rect.MaxX = boundedNumber(rect.MaxX, Config.RoamRect.MaxX, 0.05, 1)
+    rect.MinY = boundedNumber(rect.MinY, Config.RoamRect.MinY, 0, 0.95)
+    rect.MaxY = boundedNumber(rect.MaxY, Config.RoamRect.MaxY, 0.05, 1)
+    if rect.MinX >= rect.MaxX or rect.MinY >= rect.MaxY then
+        config.RoamRect = copyValue(Config.RoamRect)
+    end
+
+    if type(config.SafeZones) ~= "table" then
+        config.SafeZones = {}
+    end
+    local safeZones = {}
+    for _, zone in ipairs(config.SafeZones) do
+        if type(zone) == "table" then
+            local minX = tonumber(zone.MinX)
+            local maxX = tonumber(zone.MaxX)
+            local minY = tonumber(zone.MinY)
+            local maxY = tonumber(zone.MaxY)
+            if minX and maxX and minY and maxY
+                and minX >= 0 and maxX <= 1 and minX < maxX
+                and minY >= 0 and maxY <= 1 and minY < maxY then
+                table.insert(safeZones, {
+                    MinX = minX,
+                    MaxX = maxX,
+                    MinY = minY,
+                    MaxY = maxY
+                })
+            end
+        end
+    end
+    config.SafeZones = safeZones
+
+    if type(config.Movement) ~= "table" then
+        config.Movement = copyValue(Config.Movement)
+    end
+    config.Movement.MinWait = math.floor(boundedNumber(config.Movement.MinWait, 8, 3, 60))
+    config.Movement.MaxWait = math.floor(boundedNumber(config.Movement.MaxWait, 17, config.Movement.MinWait, 120))
+    config.Movement.MinDuration = boundedNumber(config.Movement.MinDuration, 2.8, 0.5, 12)
+    config.Movement.MaxDuration = boundedNumber(config.Movement.MaxDuration, 5.5, config.Movement.MinDuration, 18)
+    config.Movement.Padding = math.floor(boundedNumber(config.Movement.Padding, 12, 0, 80))
+    config.Movement.Enabled = config.Movement.Enabled ~= false
+
+    if type(config.Animation) ~= "table" then
+        config.Animation = copyValue(Config.Animation)
+    end
+    config.Animation.MinIdleWait = math.floor(boundedNumber(config.Animation.MinIdleWait, 4, 2, 30))
+    config.Animation.MaxIdleWait = math.floor(boundedNumber(config.Animation.MaxIdleWait, 9, config.Animation.MinIdleWait, 60))
+    config.Animation.Enabled = config.Animation.Enabled ~= false
+
+    if type(config.Interaction) ~= "table" then
+        config.Interaction = copyValue(Config.Interaction)
+    end
+    config.Interaction.DragThreshold = boundedNumber(config.Interaction.DragThreshold, 8, 3, 30)
+    config.Interaction.Enabled = config.Interaction.Enabled ~= false
+    config.Interaction.DragEnabled = config.Interaction.DragEnabled ~= false
+
+    if type(config.Dialogue) ~= "table" then
+        config.Dialogue = copyValue(Config.Dialogue)
+    end
+    config.Dialogue.Width = math.floor(boundedNumber(config.Dialogue.Width, 286, 180, 420))
+    config.Dialogue.Height = math.floor(boundedNumber(config.Dialogue.Height, 310, 180, 560))
+    config.Dialogue.MaxMessages = math.floor(boundedNumber(config.Dialogue.MaxMessages, 12, 4, 30))
+    config.Dialogue.TypeSpeed = boundedNumber(config.Dialogue.TypeSpeed, 0.012, 0.004, 0.05)
+    config.Dialogue.Enabled = config.Dialogue.Enabled ~= false
+
+    if type(config.Performance) ~= "table" then
+        config.Performance = copyValue(Config.Performance)
+    end
+    config.Performance.PauseWhenHidden = config.Performance.PauseWhenHidden ~= false
+    config.Performance.ReducedMotion = config.Performance.ReducedMotion == true
+
+    if config.OnQuestion ~= nil and type(config.OnQuestion) ~= "function" then
+        config.OnQuestion = nil
+    end
+    if config.OnMoodChanged ~= nil and type(config.OnMoodChanged) ~= "function" then
+        config.OnMoodChanged = nil
+    end
+    if config.OnInteraction ~= nil and type(config.OnInteraction) ~= "function" then
+        config.OnInteraction = nil
+    end
+
+    return config
+end
+
 function Mika.new(overrides)
-    local config = merge(copyValue(Config), overrides or {})
+    local config = normalizeConfig(merge(copyValue(Config), overrides or {}))
     local self = setmetatable({
         Config = config,
         Started = false,
