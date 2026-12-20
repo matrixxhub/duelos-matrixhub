@@ -79,6 +79,26 @@ function AnimationController:SetState(state)
     }, Enum.EasingStyle.Quad)
 end
 
+function AnimationController:Blink()
+    if self.Destroyed or self.CurrentState ~= "idle" then
+        return
+    end
+    local blinkImage = self.Config.ExpressionImages.blink
+    if type(blinkImage) ~= "string" or blinkImage == "" then
+        return
+    end
+    local character = self.Renderer.Character
+    local idleImage = self.Config.ExpressionImages.idle or self.Config.Image
+    if not character or not character.Parent then
+        return
+    end
+    character.Image = blinkImage
+    task.wait(0.12)
+    if not self.Destroyed and self.CurrentState == "idle" and character.Parent then
+        character.Image = idleImage
+    end
+end
+
 function AnimationController:PlayGesture(name)
     if self.Destroyed then
         return
@@ -125,9 +145,11 @@ function AnimationController:Start()
                 continue
             end
             local roll = math.random(1, 100)
-            if roll <= 42 then
+            if roll <= 32 then
+                self:Blink()
+            elseif roll <= 48 then
                 self:PlayGesture("nod")
-            elseif roll <= 66 then
+            elseif roll <= 64 then
                 self:PlayGesture("wave")
             elseif roll <= 82 then
                 self:SetState("thinking")
