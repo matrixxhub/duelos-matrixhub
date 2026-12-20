@@ -313,6 +313,7 @@ function Mika:SetImage(image)
     end
     self.Config.Image = image
     self.Renderer.Character.Image = image
+    self.Renderer.AvatarFallback.Visible = image == "rbxassetid://0"
     return true
 end
 
@@ -323,6 +324,7 @@ function Mika:SetExpressionImage(state, image)
     self.Config.ExpressionImages[state] = image
     if self.Animation.CurrentState == state and self.Renderer.Character.Parent then
         self.Renderer.Character.Image = image
+        self.Renderer.AvatarFallback.Visible = image == "rbxassetid://0"
     end
     return true
 end
