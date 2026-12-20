@@ -74,11 +74,27 @@ function CharacterRenderer.new(config)
         self.Scale = create("UIScale", {
             Scale = math.clamp(camera.ViewportSize.X / 520, 0.72, 1)
         }, self.Root)
-        table.insert(self.Connections, camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+        local function updateScale()
             if self.Scale and self.Scale.Parent then
                 self.Scale.Scale = math.clamp(camera.ViewportSize.X / 520, 0.72, 1)
             end
-        end))
+        end
+        table.insert(self.Connections, camera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale))
+
+        local viewport = camera.ViewportSize
+        local scale = self.Scale.Scale
+        local halfWidth = (config.Size.X.Scale * viewport.X + config.Size.X.Offset) * scale * 0.5
+        local halfHeight = (config.Size.Y.Scale * viewport.Y + config.Size.Y.Offset) * scale * 0.5
+        local startX = viewport.X * config.StartPosition.X.Scale + config.StartPosition.X.Offset
+        local startY = viewport.Y * config.StartPosition.Y.Scale + config.StartPosition.Y.Offset
+        local minX = math.min(halfWidth + 6, viewport.X * 0.5)
+        local minY = math.min(halfHeight + 6, viewport.Y * 0.5)
+        local maxX = math.max(minX, viewport.X - halfWidth - 6)
+        local maxY = math.max(minY, viewport.Y - halfHeight - 6)
+        self.Root.Position = UDim2.fromOffset(
+            math.clamp(startX, minX, maxX),
+            math.clamp(startY, minY, maxY)
+        )
     end
 
     self.Shadow = create("ImageLabel", {
