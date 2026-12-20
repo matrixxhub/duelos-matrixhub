@@ -47,6 +47,9 @@ local function normalizeConfig(config)
     if type(config.Image) ~= "string" then
         config.Image = "rbxassetid://0"
     end
+    if type(config.HairImage) ~= "string" then
+        config.HairImage = ""
+    end
     if type(config.ExpressionImages) ~= "table" then
         config.ExpressionImages = {}
     end
@@ -268,6 +271,23 @@ function Mika:SetVisible(visible)
             self.Movement:Start()
         end
     end
+end
+
+function Mika:SetImage(image)
+    if self.Destroyed or type(image) ~= "string" or image == "" then
+        return false
+    end
+    self.Config.Image = image
+    self.Renderer.Character.Image = image
+    return true
+end
+
+function Mika:SetExpressionImage(state, image)
+    if self.Destroyed or type(state) ~= "string" or type(image) ~= "string" or image == "" then
+        return false
+    end
+    self.Config.ExpressionImages[state] = image
+    return true
 end
 
 function Mika:SetResponseHandler(handler)
