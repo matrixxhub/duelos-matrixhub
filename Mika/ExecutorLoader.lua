@@ -1,29 +1,7 @@
 local baseUrl = "https://raw.githubusercontent.com/matrixxhub/duelos-matrixhub/feature/mika-interactive-mascot-2026-12-20/Mika/"
-local cachedModules = {}
 
-local function fetchModule(name)
-    if cachedModules[name] then
-        return cachedModules[name]
-    end
-    local okFetch, source = pcall(function()
-        return game:HttpGet(baseUrl .. name .. ".lua")
-    end)
-    if not okFetch or type(source) ~= "string" or source == "" then
-        error("No se pudo descargar el módulo Mika: " .. tostring(name))
-    end
-    if type(loadstring) ~= "function" then
-        error("Este entorno no permite compilar módulos con loadstring.")
-    end
-    local compiled, compileError = loadstring(source)
-    if type(compiled) ~= "function" then
-        error("Error de compilación en Mika/" .. name .. ": " .. tostring(compileError))
-    end
-    local okRun, result = pcall(compiled)
-    if not okRun then
-        error("Error al cargar Mika/" .. name .. ": " .. tostring(result))
-    end
-    cachedModules[name] = result
-    return result
+if type(loadstring) ~= "function" then
+    error("Este entorno no permite compilar módulos con loadstring.")
 end
 
 local okInit, initSource = pcall(function()
@@ -47,12 +25,14 @@ local replacements = {
 for pattern, replacement in pairs(replacements) do
     local updated, count = string.gsub(initSource, pattern, replacement, 1)
     if count ~= 1 then
-        error("No se pudo preparar la dependencia de Mika: " .. pattern)
+        error("No se pudo preparar una dependencia de Mika.")
     end
     initSource = updated
 end
 
-local wrappedSource = "local function fetchModule(name)\n"
+local wrappedSource = "local baseUrl = " .. string.format("%q", baseUrl) .. "\n"
+    .. "local cachedModules = {}\n"
+    .. "local function fetchModule(name)\n"
     .. "    if cachedModules[name] then return cachedModules[name] end\n"
     .. "    local okFetch, source = pcall(function() return game:HttpGet(baseUrl .. name .. '.lua') end)\n"
     .. "    if not okFetch or type(source) ~= 'string' or source == '' then error('No se pudo descargar Mika/' .. name) end\n"
