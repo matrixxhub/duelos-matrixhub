@@ -38,7 +38,7 @@ function InteractionController:_pointerPosition(input)
 end
 
 function InteractionController:_begin(input)
-    if self.Destroyed or not self.Config.Interaction.DragEnabled then
+    if self.Destroyed or not self.Config.Interaction.Enabled or not self.Config.Interaction.DragEnabled then
         return
     end
     local inputType = input.UserInputType
@@ -129,15 +129,18 @@ function InteractionController:_finish()
         self.SuppressActivated = false
         if not self.Destroyed then
             self.Animation:SetState("idle")
-            self.Movement:Start()
+            if self.Config.Movement.Enabled then
+                self.Movement:Start()
+            end
         end
     end)
 end
 
+function InteractionController:SetEnabled(enabled)
+    self.Config.Interaction.Enabled = enabled == true
+end
+
 function InteractionController:_bind()
-    if not self.Config.Interaction.Enabled then
-        return
-    end
     local button = self.Renderer.Character
     self:_connect(button.InputBegan, function(input)
         self:_begin(input)
@@ -151,8 +154,16 @@ function InteractionController:_bind()
             self:_finish()
         end
     end)
+    self:_connect(UserInputService.InputBegan, function(input, gameProcessed)
+        if self.Destroyed or gameProcessed then
+            return
+        end
+        if input.KeyCode == Enum.KeyCode.RightShift and type(self.Callbacks.OnHotkey) == "function" then
+            self.Callbacks.OnHotkey()
+        end
+    end)
     self:_connect(button.Activated, function()
-        if self.Destroyed or self.SuppressActivated then
+        if self.Destroyed or not self.Config.Interaction.Enabled or self.SuppressActivated then
             return
         end
         if self.HasMoved then
