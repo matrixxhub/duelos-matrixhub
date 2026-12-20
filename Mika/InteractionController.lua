@@ -54,6 +54,7 @@ function InteractionController:_begin(input)
     self.StartCenter = root.AbsolutePosition + root.AbsoluteSize * 0.5
     self.Movement:Stop()
     self.Animation:SetState("surprised")
+    self.Renderer:SetHairTilt(0)
 
     if type(self.Callbacks.OnDragStart) == "function" then
         self.Callbacks.OnDragStart()
@@ -97,6 +98,7 @@ function InteractionController:_update(input)
     local y = math.clamp(self.StartCenter.Y + delta.Y, half.Y + 6, viewport.Y - half.Y - 6)
     root.Position = UDim2.fromOffset(x, y)
     root.Rotation = math.clamp(delta.X * 0.025, -7, 7)
+    self.Renderer:SetHairTilt(-delta.X * 0.035)
 end
 
 function InteractionController:_finish()
@@ -105,6 +107,7 @@ function InteractionController:_finish()
     end
     local wasDragging = self.HasMoved
     self.Dragging = false
+    self.Renderer:SetHairTilt(0)
     self.DragInput = nil
     self.DragStart = nil
     self.StartCenter = nil
