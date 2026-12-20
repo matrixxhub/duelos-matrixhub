@@ -73,8 +73,12 @@ function MovementController:MoveTo(point, duration)
     if camera then
         local viewport = camera.ViewportSize
         local half = root.AbsoluteSize * 0.5
-        local x = math.clamp(point.X, half.X + 8, viewport.X - half.X - 8)
-        local y = math.clamp(point.Y, half.Y + 8, viewport.Y - half.Y - 8)
+        local minX = math.min(half.X + 8, viewport.X * 0.5)
+        local minY = math.min(half.Y + 8, viewport.Y * 0.5)
+        local maxX = math.max(minX, viewport.X - half.X - 8)
+        local maxY = math.max(minY, viewport.Y - half.Y - 8)
+        local x = math.clamp(point.X, minX, maxX)
+        local y = math.clamp(point.Y, minY, maxY)
         goal = UDim2.fromOffset(x, y)
     end
 
