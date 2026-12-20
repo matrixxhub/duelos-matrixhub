@@ -127,6 +127,37 @@ function CharacterRenderer.new(config)
     }, self.Root)
     corner(self.Glow, 90)
 
+    self.AvatarFallback = create("Frame", {
+        Name = "AvatarFallback",
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0.5, 0, 0.44, 0),
+        Size = UDim2.fromOffset(112, 112),
+        BackgroundColor3 = config.PanelSoft,
+        BackgroundTransparency = 0.04,
+        BorderSizePixel = 0,
+        Visible = config.Image == "rbxassetid://0",
+        ZIndex = 2
+    }, self.Root)
+    corner(self.AvatarFallback, 56)
+    create("UIStroke", {
+        Color = config.Accent,
+        Thickness = 1.5,
+        Transparency = 0.28
+    }, self.AvatarFallback)
+    create("UIGradient", {
+        Rotation = 135,
+        Color = ColorSequence.new(config.PanelSoft, config.AccentSoft)
+    }, self.AvatarFallback)
+    create("TextLabel", {
+        BackgroundTransparency = 1,
+        Size = UDim2.fromScale(1, 1),
+        Text = "M",
+        TextColor3 = config.Accent,
+        TextSize = 52,
+        Font = Enum.Font.GothamBold,
+        ZIndex = 3
+    }, self.AvatarFallback)
+
     self.Character = create("ImageButton", {
         Name = "Character",
         AnchorPoint = Vector2.new(0.5, 0.5),
@@ -205,6 +236,9 @@ function CharacterRenderer:SetExpression(state)
     local image = self.Config.ExpressionImages[state] or self.Config.Image
     if type(image) == "string" and image ~= "" then
         self.Character.Image = image
+        if self.AvatarFallback then
+            self.AvatarFallback.Visible = image == "rbxassetid://0"
+        end
     end
     self.Status.Text = string.upper(self.Config.Name .. "  •  " .. tostring(state))
 end
