@@ -1,0 +1,191 @@
+local CharacterRenderer = {}
+CharacterRenderer.__index = CharacterRenderer
+
+local function create(className, properties, parent)
+    local object = Instance.new(className)
+    for property, value in pairs(properties or {}) do
+        object[property] = value
+    end
+    object.Parent = parent
+    return object
+end
+
+local function corner(parent, radius)
+    return create("UICorner", {
+        CornerRadius = UDim.new(0, radius)
+    }, parent)
+end
+
+function CharacterRenderer.new(config)
+    local self = setmetatable({}, CharacterRenderer)
+    self.Config = config
+    self.Connections = {}
+    self.Destroyed = false
+
+    local player = game:GetService("Players").LocalPlayer
+    local parent
+    local gethuiFunction = gethui
+
+    if type(gethuiFunction) == "function" then
+        local ok, result = pcall(gethuiFunction)
+        if ok and result then
+            parent = result
+        end
+    end
+
+    if not parent then
+        local coreGui = game:GetService("CoreGui")
+        local ok = pcall(function()
+            parent = coreGui
+            local probe = Instance.new("ScreenGui")
+            probe.Parent = coreGui
+            probe:Destroy()
+        end)
+        if not ok then
+            parent = player:WaitForChild("PlayerGui")
+        end
+    end
+
+    local old = parent:FindFirstChild("MatrixHubMika")
+    if old then
+        old:Destroy()
+    end
+
+    self.Gui = create("ScreenGui", {
+        Name = "MatrixHubMika",
+        ResetOnSpawn = false,
+        IgnoreGuiInset = true,
+        DisplayOrder = 950,
+        ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    }, parent)
+
+    self.Root = create("Frame", {
+        Name = "MikaRoot",
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = config.StartPosition,
+        Size = config.Size,
+        BackgroundTransparency = 1,
+        ClipsDescendants = false,
+        Active = true
+    }, self.Gui)
+
+    self.Shadow = create("ImageLabel", {
+        Name = "Shadow",
+        BackgroundTransparency = 1,
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0.5, 0, 0.53, 13),
+        Size = UDim2.new(1, 30, 1, 24),
+        Image = "rbxassetid://1316045217",
+        ImageColor3 = Color3.new(0, 0, 0),
+        ImageTransparency = 0.48,
+        ScaleType = Enum.ScaleType.Slice,
+        SliceCenter = Rect.new(10, 10, 118, 118),
+        ZIndex = 1
+    }, self.Root)
+
+    self.Glow = create("Frame", {
+        Name = "Glow",
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.54),
+        Size = UDim2.new(0.88, 0, 0.84, 0),
+        BackgroundColor3 = config.Accent,
+        BackgroundTransparency = 0.94,
+        BorderSizePixel = 0,
+        ZIndex = 1
+    }, self.Root)
+    corner(self.Glow, 90)
+
+    self.Character = create("ImageButton", {
+        Name = "Character",
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        AutoButtonColor = false,
+        Image = config.Image,
+        ImageTransparency = 0,
+        ScaleType = Enum.ScaleType.Fit,
+        ZIndex = 3
+    }, self.Root)
+
+    self.Ring = create("UIStroke", {
+        Color = config.Accent,
+        Transparency = 0.78,
+        Thickness = 1.2
+    }, self.Glow)
+
+    self.Status = create("TextLabel", {
+        Name = "Status",
+        AnchorPoint = Vector2.new(0.5, 1),
+        Position = UDim2.new(0.5, 0, 1, -1),
+        Size = UDim2.fromOffset(88, 21),
+        BackgroundColor3 = config.Panel,
+        BackgroundTransparency = 0.08,
+        BorderSizePixel = 0,
+        Text = "MIKA  •  IDLE",
+        TextColor3 = config.Accent,
+        TextSize = 9,
+        Font = Enum.Font.GothamMedium,
+        ZIndex = 5
+    }, self.Root)
+    corner(self.Status, 8)
+    create("UIStroke", {
+        Color = config.Accent,
+        Transparency = 0.72,
+        Thickness = 1
+    }, self.Status)
+
+    self.Hint = create("TextLabel", {
+        Name = "Hint",
+        AnchorPoint = Vector2.new(0.5, 0),
+        Position = UDim2.new(0.5, 0, 1, 5),
+        Size = UDim2.new(1, 40, 0, 18),
+        BackgroundTransparency = 1,
+        Text = "toca para conversar",
+        TextColor3 = config.Muted,
+        TextSize = 10,
+        Font = Enum.Font.Gotham,
+        TextTransparency = 0.15,
+        ZIndex = 5
+    }, self.Root)
+
+    return self
+end
+
+function CharacterRenderer:SetExpression(state)
+    if self.Destroyed then
+        return
+    end
+    local image = self.Config.ExpressionImages[state] or self.Config.Image
+    if type(image) == "string" and image ~= "" then
+        self.Character.Image = image
+    end
+    self.Status.Text = string.upper(self.Config.Name .. "  •  " .. tostring(state))
+end
+
+function CharacterRenderer:SetVisible(visible)
+    if self.Gui and self.Gui.Parent then
+        self.Root.Visible = visible
+    end
+end
+
+function CharacterRenderer:IsVisible()
+    return self.Root and self.Root.Visible and self.Gui.Enabled
+end
+
+function CharacterRenderer:Destroy()
+    if self.Destroyed then
+        return
+    end
+    self.Destroyed = true
+    for _, connection in ipairs(self.Connections) do
+        connection:Disconnect()
+    end
+    table.clear(self.Connections)
+    if self.Gui then
+        self.Gui:Destroy()
+    end
+end
+
+return CharacterRenderer
