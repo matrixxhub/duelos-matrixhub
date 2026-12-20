@@ -97,6 +97,20 @@ function DialogueUI:_build()
         ZIndex = 22
     }, self.Header)
 
+    self.InteractionButton = create("TextButton", {
+        AnchorPoint = Vector2.new(1, 0),
+        Position = UDim2.new(1, -34, 0, 0),
+        Size = UDim2.fromOffset(86, 28),
+        BackgroundColor3 = config.Interaction.Enabled and theme.AccentSoft or theme.PanelSoft,
+        BorderSizePixel = 0,
+        Text = config.Interaction.Enabled and "TOQUE ON" or "TOQUE OFF",
+        TextColor3 = theme.Text,
+        TextSize = 9,
+        Font = Enum.Font.GothamBold,
+        ZIndex = 22
+    }, self.Header)
+    addCorner(self.InteractionButton, 8)
+
     self.CloseButton = create("TextButton", {
         AnchorPoint = Vector2.new(1, 0),
         Position = UDim2.new(1, 0, 0, 0),
@@ -174,6 +188,14 @@ function DialogueUI:_build()
     }, self.Panel)
     addCorner(self.Send, 8)
 
+    self:_connect(self.InteractionButton.Activated, function()
+        self.Config.Interaction.Enabled = not self.Config.Interaction.Enabled
+        self.InteractionButton.Text = self.Config.Interaction.Enabled and "TOQUE ON" or "TOQUE OFF"
+        self.InteractionButton.BackgroundColor3 = self.Config.Interaction.Enabled and self.Config.AccentSoft or self.Config.PanelSoft
+        if type(self.Config.OnInteractionChanged) == "function" then
+            self.Config.OnInteractionChanged(self.Config.Interaction.Enabled)
+        end
+    end)
     self:_connect(self.CloseButton.Activated, function()
         self:Close()
     end)
@@ -198,7 +220,7 @@ function DialogueUI:_build()
         end)
     end
 
-    self:AddMessage("Mika", "Hola. Puedes preguntarme algo o arrastrarme a otra parte de la pantalla.", false)
+    self:AddMessage("Mika", "Hola. Toca mi personaje para abrir este chat. Puedes desactivar la interacción aquí; usa RightShift para volver a abrirlo.", false)
     self:_position()
 end
 
