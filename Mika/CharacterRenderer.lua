@@ -69,6 +69,18 @@ function CharacterRenderer.new(config)
         Active = true
     }, self.Gui)
 
+    local camera = workspace.CurrentCamera
+    if camera then
+        self.Scale = create("UIScale", {
+            Scale = math.clamp(camera.ViewportSize.X / 520, 0.72, 1)
+        }, self.Root)
+        table.insert(self.Connections, camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+            if self.Scale and self.Scale.Parent then
+                self.Scale.Scale = math.clamp(camera.ViewportSize.X / 520, 0.72, 1)
+            end
+        end))
+    end
+
     self.Shadow = create("ImageLabel", {
         Name = "Shadow",
         BackgroundTransparency = 1,
