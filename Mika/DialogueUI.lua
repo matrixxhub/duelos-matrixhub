@@ -1,5 +1,3 @@
-local UserInputService = game:GetService("UserInputService")
-
 local DialogueUI = {}
 DialogueUI.__index = DialogueUI
 
@@ -178,6 +176,12 @@ function DialogueUI:_build()
     self:_connect(self.Renderer.Root:GetPropertyChangedSignal("AbsoluteSize"), function()
         self:_position()
     end)
+    local camera = workspace.CurrentCamera
+    if camera then
+        self:_connect(camera:GetPropertyChangedSignal("ViewportSize"), function()
+            self:_position()
+        end)
+    end
 
     self:AddMessage("Mika", "Hola. Puedes preguntarme algo o arrastrarme a otra parte de la pantalla.", false)
     self:_position()
@@ -192,16 +196,18 @@ function DialogueUI:_position()
         return
     end
     local viewport = camera.ViewportSize
+    local width = math.max(160, math.min(self.Config.Dialogue.Width, viewport.X - 16))
+    local height = math.max(180, math.min(self.Config.Dialogue.Height, viewport.Y - 16))
+    self.Panel.Size = UDim2.fromOffset(width, height)
+
     local root = self.Renderer.Root
     local center = root.AbsolutePosition + root.AbsoluteSize * 0.5
-    local width = self.Panel.AbsoluteSize.X
-    local height = self.Panel.AbsoluteSize.Y
     local x = center.X + root.AbsoluteSize.X * 0.5 + 12
     if x + width > viewport.X - 8 then
         x = center.X - root.AbsoluteSize.X * 0.5 - width - 12
     end
-    local y = math.clamp(center.Y - height * 0.5, 8, viewport.Y - height - 8)
-    x = math.clamp(x, 8, viewport.X - width - 8)
+    local y = math.clamp(center.Y - height * 0.5, 8, math.max(8, viewport.Y - height - 8))
+    x = math.clamp(x, 8, math.max(8, viewport.X - width - 8))
     self.Panel.Position = UDim2.fromOffset(x, y)
 end
 
