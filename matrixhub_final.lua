@@ -6970,7 +6970,13 @@ task.spawn(function()
                 return mikaLoader()
             end)
             if okMika and type(mikaResult) == "table" then
-                local mikaEnvironment = (type(getgenv) == "function" and getgenv()) or _G
+                local mikaEnvironment = _G
+                if type(getgenv) == "function" then
+                    local okEnvironment, environment = pcall(getgenv)
+                    if okEnvironment and type(environment) == "table" then
+                        mikaEnvironment = environment
+                    end
+                end
                 if type(mikaEnvironment) == "table" then
                     mikaEnvironment.MATRIXHUB_MIKA = mikaResult
                 end
