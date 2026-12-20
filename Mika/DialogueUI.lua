@@ -1,6 +1,21 @@
 local DialogueUI = {}
 DialogueUI.__index = DialogueUI
 
+local function prefixUtf8(value, maximum)
+    local ok, length = pcall(utf8.len, value)
+    if not ok or not length then
+        return string.sub(value, 1, math.min(#value, maximum * 4))
+    end
+    if length <= maximum then
+        return value
+    end
+    local nextByte = utf8.offset(value, maximum + 1)
+    if not nextByte then
+        return value
+    end
+    return string.sub(value, 1, nextByte - 1)
+end
+
 local function create(className, properties, parent)
     local object = Instance.new(className)
     for property, value in pairs(properties or {}) do
@@ -215,6 +230,7 @@ function DialogueUI:AddMessage(speaker, text, animate)
     if self.Destroyed then
         return
     end
+    text = prefixUtf8(tostring(text), 1200)
     local entry = create("Frame", {
         BackgroundTransparency = 1,
         Size = UDim2.new(1, 0, 0, 0),
@@ -266,11 +282,13 @@ function DialogueUI:AddMessage(speaker, text, animate)
         local token = self.TypingToken
         task.spawn(function()
             local value = tostring(text)
-            for index = 1, #value do
+            local length = utf8.len(value) or #value
+            for index = 1, length do
                 if self.Destroyed or token ~= self.TypingToken or not body.Parent then
                     return
                 end
-                body.Text = string.sub(value, 1, index)
+                local nextByte = utf8.offset(value, index + 1)
+                body.Text = nextByte and string.sub(value, 1, nextByte - 1) or value
                 task.wait(self.Config.Dialogue.TypeSpeed)
             end
         end)
@@ -319,6 +337,7 @@ function DialogueUI:Submit()
     if type(question) ~= "string" or question:match("^%s*$") then
         return
     end
+    question = prefixUtf8(question, 500)
     self.Input.Text = ""
     self:AddMessage("Tú", question, false)
     self.Animation:SetState("thinking")
