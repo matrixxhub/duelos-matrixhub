@@ -6960,6 +6960,30 @@ task.spawn(function()
     end
     if startupWindowMain and startupWindowMain.Parent then
         startupWindowMain.Visible = true
+        task.spawn(function()
+            local okMika, mikaResult = pcall(function()
+                local mikaSource = game:HttpGet("https://raw.githubusercontent.com/matrixxhub/duelos-matrixhub/feature/mika-interactive-mascot-2026-12-20/Mika/ExecutorLoader.lua")
+                local mikaLoader, mikaCompileError = loadstring(mikaSource)
+                if type(mikaLoader) ~= "function" then
+                    error("No se pudo compilar el cargador: " .. tostring(mikaCompileError))
+                end
+                return mikaLoader()
+            end)
+            if okMika and type(mikaResult) == "table" then
+                local mikaEnvironment = _G
+                if type(getgenv) == "function" then
+                    local okEnvironment, environment = pcall(getgenv)
+                    if okEnvironment and type(environment) == "table" then
+                        mikaEnvironment = environment
+                    end
+                end
+                if type(mikaEnvironment) == "table" then
+                    mikaEnvironment.MATRIXHUB_MIKA = mikaResult
+                end
+            else
+                warn("[MATRIXHUB] Mika no pudo iniciar: " .. tostring(mikaResult))
+            end
+        end)
     end
 end)
 
