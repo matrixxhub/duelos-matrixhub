@@ -43,6 +43,9 @@ function AnimationController:SetState(state)
     end
     self.CurrentState = state
     self.Renderer:SetExpression(state)
+    if state ~= "dragging" then
+        self.Renderer:SetHairTilt(0)
+    end
     local root = self.Renderer.Root
     if not root or not root.Parent then
         return
@@ -157,7 +160,7 @@ function AnimationController:Start()
             if self.Renderer.HairLayer and math.random(1, 100) <= 35 then
                 self.Renderer:SetHairTilt(math.random(-2, 2))
                 task.wait(0.45)
-                if self.Destroyed or not self.Renderer:IsVisible() then
+                if self.Destroyed or not self.Renderer:IsVisible() or self.CurrentState ~= "idle" then
                     continue
                 end
                 self.Renderer:SetHairTilt(0)
