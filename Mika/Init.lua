@@ -248,8 +248,24 @@ function Mika:CloseDialogue()
 end
 
 function Mika:SetVisible(visible)
-    if self.Renderer then
-        self.Renderer:SetVisible(visible == true)
+    if self.Destroyed or not self.Renderer then
+        return
+    end
+    local shouldShow = visible == true
+    self.Renderer:SetVisible(shouldShow)
+    if not shouldShow then
+        if self.Dialogue then
+            self.Dialogue:Close()
+        end
+        self.Movement:Stop()
+        self.Animation:Stop()
+    elseif self.Started then
+        if self.Config.Animation.Enabled then
+            self.Animation:Start()
+        end
+        if self.Config.Movement.Enabled then
+            self.Movement:Start()
+        end
     end
 end
 
