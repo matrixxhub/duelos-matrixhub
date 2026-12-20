@@ -90,7 +90,7 @@ Si una expresión no tiene imagen configurada, Mika conserva la imagen base y us
 - `RoamRect`: rectángulo normalizado donde Mika puede moverse.
 - `SafeZones`: rectángulos normalizados que debe evitar, cada uno con `MinX`, `MaxX`, `MinY` y `MaxY`.
 - `Performance.PauseWhenHidden`: pausa decisiones de animación y movimiento cuando está oculta.
-- `Performance.ReducedMotion`: desactiva el ciclo de animaciones autónomas.
+- `Performance.ReducedMotion`: desactiva el ciclo de animaciones y el desplazamiento autónomo.
 - `Dialogue.MaxMessages`: limita el historial.
 - `OnQuestion`: función local opcional que devuelve una respuesta de texto.
 
