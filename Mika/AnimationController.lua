@@ -94,7 +94,7 @@ function AnimationController:Blink()
     end
     character.Image = blinkImage
     task.wait(0.12)
-    if not self.Destroyed and self.CurrentState == "idle" and character.Parent then
+    if not self.Destroyed and self.Renderer:IsVisible() and self.CurrentState == "idle" and character.Parent then
         character.Image = idleImage
     end
 end
@@ -110,16 +110,20 @@ function AnimationController:PlayGesture(name)
     if name == "wave" then
         self:_tween(root, 0.18, { Rotation = -7 }, Enum.EasingStyle.Quad)
         task.wait(0.2)
+        if self.Destroyed or not self.Renderer:IsVisible() then return end
         self:_tween(root, 0.22, { Rotation = 6 }, Enum.EasingStyle.Quad)
         task.wait(0.24)
+        if self.Destroyed or not self.Renderer:IsVisible() then return end
         self:_tween(root, 0.25, { Rotation = 0 }, Enum.EasingStyle.Quad)
     elseif name == "nod" then
         self:_tween(root, 0.16, { Rotation = 4 }, Enum.EasingStyle.Quad)
         task.wait(0.18)
+        if self.Destroyed or not self.Renderer:IsVisible() then return end
         self:_tween(root, 0.2, { Rotation = 0 }, Enum.EasingStyle.Quad)
     elseif name == "stretch" then
         self:_tween(root, 0.35, { Size = self.Config.Size + UDim2.fromOffset(5, 8) })
         task.wait(0.4)
+        if self.Destroyed or not self.Renderer:IsVisible() then return end
         self:_tween(root, 0.4, { Size = self.Config.Size })
     end
 end
