@@ -93,9 +93,15 @@ function AnimationController:Blink()
         return
     end
     character.Image = blinkImage
+    if self.Renderer.AvatarFallback then
+        self.Renderer.AvatarFallback.Visible = false
+    end
     task.wait(0.12)
     if not self.Destroyed and self.Renderer:IsVisible() and self.CurrentState == "idle" and character.Parent then
         character.Image = idleImage
+        if self.Renderer.AvatarFallback then
+            self.Renderer.AvatarFallback.Visible = idleImage == "rbxassetid://0"
+        end
     end
 end
 
