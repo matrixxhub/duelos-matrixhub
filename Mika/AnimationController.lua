@@ -154,6 +154,14 @@ function AnimationController:Start()
             if self.CurrentState ~= "idle" then
                 continue
             end
+            if self.Renderer.HairLayer and math.random(1, 100) <= 35 then
+                self.Renderer:SetHairTilt(math.random(-2, 2))
+                task.wait(0.45)
+                if self.Destroyed or not self.Renderer:IsVisible() then
+                    continue
+                end
+                self.Renderer:SetHairTilt(0)
+            end
             local roll = math.random(1, 100)
             if roll <= 32 then
                 self:Blink()
