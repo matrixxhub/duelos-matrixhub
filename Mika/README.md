@@ -39,6 +39,22 @@ mascot:Start()
 
 Reemplaza `path.to.Mika.Init` por la ruta real del Folder dentro de tu proyecto. La mascota se ejecuta localmente; no necesita RemoteEvents ni permisos del servidor para dibujar su interfaz.
 
+## Inicio desde el executor de MatrixHub
+
+El cargador descarga los módulos de esta rama y los ejecuta sin requerir que existan ModuleScripts dentro del juego:
+
+```lua
+local MikaMascot = loadstring(game:HttpGet("https://raw.githubusercontent.com/matrixxhub/duelos-matrixhub/feature/mika-interactive-mascot-2026-12-20/Mika/ExecutorLoader.lua"))()
+```
+
+El cargador devuelve la instancia creada. Para cerrarla y liberar sus conexiones:
+
+```lua
+MikaMascot:Destroy()
+```
+
+El cargador utiliza `loadstring` y `game:HttpGet`, por lo que esta ruta es para el executor de MatrixHub. En Roblox Studio utiliza la instalación mediante ModuleScripts.
+
 ## Integración con el sistema local de preguntas
 
 El módulo no realiza peticiones HTTP ni utiliza Gemini, Groq o servicios externos. Puedes conectar una función local:
@@ -58,6 +74,7 @@ El campo `Image` y las entradas de `ExpressionImages` requieren IDs de imágenes
 Para expresiones faciales reales, prepara una imagen por estado y configura:
 
 - `idle`
+- `blink`
 - `happy`
 - `thinking`
 - `surprised`
