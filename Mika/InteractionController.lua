@@ -94,8 +94,12 @@ function InteractionController:_update(input)
     local viewport = camera.ViewportSize
     local root = self.Renderer.Root
     local half = root.AbsoluteSize * 0.5
-    local x = math.clamp(self.StartCenter.X + delta.X, half.X + 6, viewport.X - half.X - 6)
-    local y = math.clamp(self.StartCenter.Y + delta.Y, half.Y + 6, viewport.Y - half.Y - 6)
+    local minX = math.min(half.X + 6, viewport.X * 0.5)
+    local minY = math.min(half.Y + 6, viewport.Y * 0.5)
+    local maxX = math.max(minX, viewport.X - half.X - 6)
+    local maxY = math.max(minY, viewport.Y - half.Y - 6)
+    local x = math.clamp(self.StartCenter.X + delta.X, minX, maxX)
+    local y = math.clamp(self.StartCenter.Y + delta.Y, minY, maxY)
     root.Position = UDim2.fromOffset(x, y)
     root.Rotation = math.clamp(delta.X * 0.025, -7, 7)
     self.Renderer:SetHairTilt(-delta.X * 0.035)
