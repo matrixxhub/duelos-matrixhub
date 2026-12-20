@@ -69,9 +69,9 @@ La función debe devolver una cadena. Si devuelve otra cosa o falla, Mika utiliz
 
 ## Recursos visuales
 
-El campo `Image` y las entradas de `ExpressionImages` requieren IDs de imágenes publicados en Roblox. La ilustración conceptual no se convierte automáticamente en un asset de Roblox. Sube la ilustración desde Creator Dashboard y coloca el ID resultante en `Config.lua` o en la configuración de `Mika.new`.
+El campo `Image`, el campo opcional `HairImage` y las entradas de `ExpressionImages` requieren IDs de imágenes publicados en Roblox. `HairImage` debe ser una capa PNG transparente que contenga solo cabello y accesorios; Mika la inclina suavemente durante el arrastre. La ilustración conceptual no se convierte automáticamente en un asset de Roblox. Sube la ilustración desde Creator Dashboard y coloca el ID resultante en `Config.lua` o en la configuración de `Mika.new`.
 
-Para expresiones faciales reales, prepara una imagen por estado y configura:
+Para expresiones faciales reales, prepara una imagen por estado y configura. También puedes cambiar imágenes después de iniciar con `mascot:SetImage(id)` y `mascot:SetExpressionImage("happy", id)`. Estados recomendados:
 
 - `idle`
 - `blink`
