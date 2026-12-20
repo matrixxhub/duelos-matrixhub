@@ -7153,7 +7153,10 @@ task.spawn(function()
                 return mikaLoader()
             end)
             if okMika and type(mikaResult) == "table" then
-                MATRIXHUB_EXEC_ENV.MATRIXHUB_MIKA = mikaResult
+                local mikaEnvironment = (type(getgenv) == "function" and getgenv()) or _G
+                if type(mikaEnvironment) == "table" then
+                    mikaEnvironment.MATRIXHUB_MIKA = mikaResult
+                end
             else
                 warn("[MATRIXHUB] Mika no pudo iniciar: " .. tostring(mikaResult))
             end
