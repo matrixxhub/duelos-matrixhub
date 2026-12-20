@@ -43,6 +43,60 @@ local function boundedNumber(value, fallback, minimum, maximum)
     return math.clamp(number, minimum, maximum)
 end
 
+local settingsPath = "MATRIXHUB/MikaSettings.json"
+
+local function getExecutorFunction(name)
+    local environment = _G
+    if type(getgenv) == "function" then
+        local ok, result = pcall(getgenv)
+        if ok and type(result) == "table" then
+            environment = result
+        end
+    end
+    local candidate = environment and environment[name]
+    if type(candidate) == "function" then
+        return candidate
+    end
+    candidate = _G and _G[name]
+    if type(candidate) == "function" then
+        return candidate
+    end
+    return nil
+end
+
+local function loadInteractionSetting()
+    local read = getExecutorFunction("readfile")
+    if not read then
+        return nil
+    end
+    local ok, raw = pcall(read, settingsPath)
+    if not ok or type(raw) ~= "string" then
+        return nil
+    end
+    local decodedOk, data = pcall(function()
+        return game:GetService("HttpService"):JSONDecode(raw)
+    end)
+    if decodedOk and type(data) == "table" and type(data.InteractionEnabled) == "boolean" then
+        return data.InteractionEnabled
+    end
+    return nil
+end
+
+local function saveInteractionSetting(enabled)
+    local write = getExecutorFunction("writefile")
+    if not write then
+        return
+    end
+    local makeFolder = getExecutorFunction("makefolder")
+    local isFolder = getExecutorFunction("isfolder")
+    if makeFolder and (not isFolder or not isFolder("MATRIXHUB")) then
+        pcall(makeFolder, "MATRIXHUB")
+    end
+    pcall(write, settingsPath, game:GetService("HttpService"):JSONEncode({
+        InteractionEnabled = enabled == true
+    }))
+end
+
 local function normalizeConfig(config)
     if type(config.Name) ~= "string" or config.Name == "" then
         config.Name = Config.Name
@@ -194,6 +248,11 @@ end
 
 function Mika.new(overrides)
     local config = normalizeConfig(merge(copyValue(Config), overrides or {}))
+    local savedInteraction = loadInteractionSetting()
+    if savedInteraction ~= nil then
+        config.Interaction.Enabled = savedInteraction
+    end
+    config.OnInteractionChanged = saveInteractionSetting
     local registry = _G
     if type(getgenv) == "function" then
         local ok, environment = pcall(getgenv)
@@ -239,6 +298,11 @@ function Mika.new(overrides)
                     self.Dialogue:Open()
                 end
             end,
+            OnHotkey = function()
+                if not self.Destroyed and self.Dialogue then
+                    self.Dialogue:Toggle()
+                end
+            end,
             OnDragStart = function()
                 if not self.Destroyed then
                     self.Personality:SetMood("surprised")
@@ -263,9 +327,6 @@ function Mika:Start()
     self.Started = true
     if self.Config.Animation.Enabled then
         self.Animation:Start()
-    end
-    if self.Config.Movement.Enabled then
-        self.Movement:Start()
     end
     return true
 end
@@ -313,7 +374,6 @@ function Mika:SetImage(image)
     end
     self.Config.Image = image
     self.Renderer.Character.Image = image
-    self.Renderer.AvatarFallback.Visible = image == "rbxassetid://0"
     return true
 end
 
@@ -324,7 +384,6 @@ function Mika:SetExpressionImage(state, image)
     self.Config.ExpressionImages[state] = image
     if self.Animation.CurrentState == state and self.Renderer.Character.Parent then
         self.Renderer.Character.Image = image
-        self.Renderer.AvatarFallback.Visible = image == "rbxassetid://0"
     end
     return true
 end
