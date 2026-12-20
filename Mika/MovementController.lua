@@ -92,7 +92,7 @@ function MovementController:MoveTo(point, duration)
 end
 
 function MovementController:Start()
-    if self.Active or self.Destroyed or not self.Config.Movement.Enabled then
+    if self.Active or self.Destroyed or not self.Config.Movement.Enabled or self.Config.Performance.ReducedMotion then
         return
     end
     self.Active = true
