@@ -6748,7 +6748,7 @@ Movimiento:Slider({
 -- NOCLIP // PANEL FLOTANTE MATRIX
 -- Encapsulado en una función para no sumar decenas de locales al registro
 -- de launchMatrixHub (el límite de 200 ya nos ha dado suficiente guerra).
-local function MATRIXHUB_CreateNoclipPanel()
+_G.MATRIXHUB_CreateNoclipPanel = function()
     local U = game:GetService("UserInputService")
     local LP = Players.LocalPlayer
     local PG = LP:WaitForChild("PlayerGui")
@@ -6837,7 +6837,7 @@ local function MATRIXHUB_CreateNoclipPanel()
         conn = RunService.Heartbeat:Connect(step)
     end
 
-    local main, stroke, line, dot, status
+    local main, stroke, line, dot, status, outline, rain, glyphs
     local function setActive(value)
         active = value == true
         if active then start() else stop() end
@@ -6878,12 +6878,12 @@ local function MATRIXHUB_CreateNoclipPanel()
     panel.Visible = MATRIXHUB_CONFIG.ButtonVisibility.Noclip == true
     Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 11)
 
-    local outline = Instance.new("UIStroke")
+    outline = Instance.new("UIStroke")
     outline.Color = OFF
     outline.Thickness = 1.5
     outline.Parent = panel
 
-    local rain, glyphs = {}, { "0", "1", "M", "X" }
+    rain, glyphs = {}, { "0", "1", "M", "X" }
     for i = 1, 7 do
         local label = Instance.new("TextLabel")
         label.BackgroundTransparency = 1
@@ -7132,7 +7132,7 @@ local function MATRIXHUB_CreateNoclipPanel()
     end
 end
 
-MATRIXHUB_CreateNoclipPanel()
+_G.MATRIXHUB_CreateNoclipPanel()
 
 -- WindUI conserva su apertura normal; el splash la cubre durante la carga.
 
