@@ -1,6 +1,7 @@
 local Config = {
     Name = "Mika",
     Image = "rbxassetid://0",
+    HairImage = "",
     ExpressionImages = {},
     Accent = Color3.fromRGB(42, 196, 119),
     AccentSoft = Color3.fromRGB(24, 92, 64),
