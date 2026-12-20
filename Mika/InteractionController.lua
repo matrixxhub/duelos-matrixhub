@@ -151,6 +151,10 @@ function InteractionController:_bind()
         if self.Destroyed or self.SuppressActivated then
             return
         end
+        if self.HasMoved then
+            self.HasMoved = false
+            return
+        end
         self.Animation:SetState("happy")
         if type(self.Callbacks.OnSelect) == "function" then
             self.Callbacks.OnSelect()
