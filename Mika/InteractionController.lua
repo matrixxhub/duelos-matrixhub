@@ -128,6 +128,9 @@ function InteractionController:_finish()
 end
 
 function InteractionController:_bind()
+    if not self.Config.Interaction.Enabled then
+        return
+    end
     local button = self.Renderer.Character
     self:_connect(button.InputBegan, function(input)
         self:_begin(input)
