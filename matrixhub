@@ -1100,6 +1100,7 @@ local Cheats = MATRIXHUB:Tab({ Title = "CHEATS", Icon = "crosshair" })
 local Visuales = MATRIXHUB:Tab({ Title = "VISIÓN", Icon = "eye" })
 local Botones = MATRIXHUB:Tab({ Title = "ATAJOS", Icon = "app-window" })
 local Movimiento = MATRIXHUB:Tab({ Title = "MOVIMIENTO", Icon = "person-standing" })
+local ExtraScripts = MATRIXHUB:Tab({ Title = "EXTRA ESCRIPS", Icon = "package-plus" })
 local Animaciones = MATRIXHUB:Tab({ Title = "AVATAR", Icon = "footprints" })
 local AutoFarm = MATRIXHUB:Tab({ Title = "AUTOFARMEAR", Icon = "coins" })
 local AutoKills = MATRIXHUB:Tab({ Title = "AUTO KILL", Icon = "skull" })
@@ -1107,6 +1108,28 @@ local Settings = MATRIXHUB:Tab({ Title = "CONFIGURACIÓN", Icon = "settings" })
 local Otros = MATRIXHUB:Tab({ Title = "HERRAMIENTAS", Icon = "wrench" })
 local Sonidos = MATRIXHUB:Tab({ Title = "SONIDOS", Icon = "volume-2" })
 local Creditos = MATRIXHUB:Tab({ Title = "LEGADO", Icon = "gem" })
+
+ExtraScripts:Section({ Title = "EXTRA ESCRIPS", Icon = "code", Opened = true })
+
+ExtraScripts:Button({
+    Title = "ASISTENTE DE IA MIKO",
+    Icon = "bot",
+    Callback = function()
+        local source = "https://raw.githubusercontent.com/matrixxhub/instrucciones.gg/main/ia.local"
+        local ok, err = pcall(function()
+            local response = game:HttpGet(source)
+            local execute = loadstring(response)
+            if type(execute) ~= "function" then
+                error("No se pudo compilar el asistente Miko")
+            end
+            task.spawn(execute)
+        end)
+        if not ok then
+            warn("[MATRIXHUB] No se pudo iniciar Miko: " .. tostring(err))
+        end
+    end
+})
+
  
 -- MATRIXHUB // CREDITOS
 Creditos:Section({ Title = "CRÉDITOS", Icon = "crown", Opened = true })
