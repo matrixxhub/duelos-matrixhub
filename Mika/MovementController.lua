@@ -4,13 +4,26 @@ local MovementController = {}
 MovementController.__index = MovementController
 
 function MovementController.new(renderer, config)
-    return setmetatable({
+    local self = setmetatable({
         Renderer = renderer,
         Config = config,
         Active = false,
         Destroyed = false,
-        CurrentTween = nil
+        CurrentTween = nil,
+        ViewportConnection = nil
     }, MovementController)
+
+    local camera = workspace.CurrentCamera
+    if camera then
+        self.ViewportConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+            if self.CurrentTween then
+                self.CurrentTween:Cancel()
+                self.CurrentTween = nil
+            end
+        end)
+    end
+
+    return self
 end
 
 function MovementController:_insideSafeZone(x, y)
@@ -136,6 +149,10 @@ function MovementController:Destroy()
     end
     self.Destroyed = true
     self:Stop()
+    if self.ViewportConnection then
+        self.ViewportConnection:Disconnect()
+        self.ViewportConnection = nil
+    end
 end
 
 return MovementController
