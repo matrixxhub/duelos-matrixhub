@@ -44,6 +44,11 @@ local function boundedNumber(value, fallback, minimum, maximum)
 end
 
 local function normalizeConfig(config)
+    if type(config.Name) ~= "string" or config.Name == "" then
+        config.Name = Config.Name
+    else
+        config.Name = string.sub(config.Name, 1, 24)
+    end
     if type(config.Image) ~= "string" then
         config.Image = "rbxassetid://0"
     end
@@ -176,10 +181,23 @@ end
 
 function Mika.new(overrides)
     local config = normalizeConfig(merge(copyValue(Config), overrides or {}))
+    local registry = _G
+    if type(getgenv) == "function" then
+        local ok, environment = pcall(getgenv)
+        if ok and type(environment) == "table" then
+            registry = environment
+        end
+    end
+    local previous = registry.__MATRIXHUB_MIKA_INSTANCE
+    if type(previous) == "table" and type(previous.Destroy) == "function" then
+        pcall(previous.Destroy, previous)
+    end
+
     local self = setmetatable({
         Config = config,
         Started = false,
-        Destroyed = false
+        Destroyed = false,
+        Registry = registry
     }, Mika)
 
     self.Renderer = CharacterRenderer.new(config)
@@ -221,6 +239,7 @@ function Mika.new(overrides)
         }
     )
 
+    registry.__MATRIXHUB_MIKA_INSTANCE = self
     return self
 end
 
@@ -309,6 +328,9 @@ function Mika:Destroy()
         return
     end
     self.Destroyed = true
+    if self.Registry and self.Registry.__MATRIXHUB_MIKA_INSTANCE == self then
+        self.Registry.__MATRIXHUB_MIKA_INSTANCE = nil
+    end
     if self.Interaction then
         self.Interaction:Destroy()
     end
