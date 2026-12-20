@@ -29,10 +29,8 @@ local Config = {
     },
     Animation = {
         Enabled = true,
-        MinIdleWait = 4,
-        MaxIdleWait = 9,
-        BlinkMin = 2.4,
-        BlinkMax = 5.8
+        MinIdleWait = 8,
+        MaxIdleWait = 16
     },
     Interaction = {
         Enabled = true,
