@@ -260,9 +260,11 @@ function Mika:SetVisible(visible)
         if self.Dialogue then
             self.Dialogue:Close()
         end
-        self.Movement:Stop()
-        self.Animation:Stop()
-    elseif self.Started then
+        if self.Config.Performance.PauseWhenHidden then
+            self.Movement:Stop()
+            self.Animation:Stop()
+        end
+    elseif self.Started and self.Config.Performance.PauseWhenHidden then
         self.Animation:SetState("idle")
         if self.Config.Animation.Enabled then
             self.Animation:Start()
