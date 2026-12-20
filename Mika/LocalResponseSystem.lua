@@ -3,6 +3,10 @@ LocalResponseSystem.__index = LocalResponseSystem
 
 local function normalize(text)
     local result = string.lower(tostring(text or ""))
+    result = result:gsub("Á", "a"):gsub("É", "e"):gsub("Í", "i"):gsub("Ó", "o"):gsub("Ú", "u")
+    result = result:gsub("á", "a"):gsub("é", "e"):gsub("í", "i"):gsub("ó", "o"):gsub("ú", "u")
+    result = result:gsub("Ü", "u"):gsub("ü", "u"):gsub("Ñ", "n"):gsub("ñ", "n")
+    result = result:gsub("¿", " "):gsub("¡", " ")
     result = result:gsub("[%p%c]", " ")
     result = result:gsub("%s+", " ")
     return result
