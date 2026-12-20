@@ -105,3 +105,16 @@ Llama `mascot:Destroy()` al cerrar o reemplazar la interfaz. Esto desconecta los
 ## Limitaciones de esta primera integración
 
 La base incluye movimiento, arrastre, panel, estados y respuestas locales. Los parpadeos y gestos faciales auténticos dependen de disponer de imágenes faciales separadas; una única ilustración no contiene los fotogramas necesarios para animar ojos y boca de forma real.
+
+## Estado actual de la interfaz
+
+- Mika permanece fija en una posición de pantalla y no se desplaza automáticamente.
+- El tamaño inicial del personaje se redujo a 76 × 92 píxeles de interfaz.
+- El arrastre está desactivado para mantener la posición estable.
+- El panel incluye el control `TOQUE ON / TOQUE OFF`.
+- Al desactivar la interacción, tocar a Mika deja de abrir el chat.
+- `RightShift` abre o minimiza el panel incluso cuando la interacción está desactivada.
+- La preferencia se guarda en `MATRIXHUB/MikaSettings.json` si el executor ofrece `readfile` y `writefile`.
+- Se eliminó la letra provisional usada como sustituto del retrato. Si no hay una imagen configurada, no se muestra una M falsa.
+
+La validación realizada hasta ahora es estática. Falta probar el panel, el atajo y el guardado en Roblox con el executor objetivo.
