@@ -308,6 +308,9 @@ function Mika:SetExpressionImage(state, image)
         return false
     end
     self.Config.ExpressionImages[state] = image
+    if self.Animation.CurrentState == state and self.Renderer.Character.Parent then
+        self.Renderer.Character.Image = image
+    end
     return true
 end
 
