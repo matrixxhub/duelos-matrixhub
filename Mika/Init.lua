@@ -37,7 +37,7 @@ end
 
 local function boundedNumber(value, fallback, minimum, maximum)
     local number = tonumber(value)
-    if not number then
+    if not number or number ~= number or number == math.huge or number == -math.huge then
         return fallback
     end
     return math.clamp(number, minimum, maximum)
@@ -63,11 +63,24 @@ local function normalizeConfig(config)
             config.ExpressionImages[state] = nil
         end
     end
-    if typeof(config.Size) ~= "UDim2" then
+    if typeof(config.Size) ~= "UDim2" or config.Size.X.Scale ~= 0 or config.Size.Y.Scale ~= 0 then
         config.Size = Config.Size
+    else
+        config.Size = UDim2.fromOffset(
+            boundedNumber(config.Size.X.Offset, 154, 80, 240),
+            boundedNumber(config.Size.Y.Offset, 214, 120, 300)
+        )
     end
     if typeof(config.StartPosition) ~= "UDim2" then
         config.StartPosition = Config.StartPosition
+    else
+        local start = config.StartPosition
+        config.StartPosition = UDim2.new(
+            boundedNumber(start.X.Scale, 0.82, 0, 1),
+            boundedNumber(start.X.Offset, 0, -500, 500),
+            boundedNumber(start.Y.Scale, 0.72, 0, 1),
+            boundedNumber(start.Y.Offset, 0, -500, 500)
+        )
     end
     if typeof(config.Accent) ~= "Color3" then
         config.Accent = Config.Accent
