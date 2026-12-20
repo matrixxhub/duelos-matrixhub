@@ -10,7 +10,7 @@ local Config = {
     PanelSoft = Color3.fromRGB(17, 27, 23),
     Text = Color3.fromRGB(232, 242, 235),
     Muted = Color3.fromRGB(139, 158, 145),
-    Size = UDim2.fromOffset(154, 214),
+    Size = UDim2.fromOffset(76, 92),
     StartPosition = UDim2.new(0.82, 0, 0.72, 0),
     RoamRect = {
         MinX = 0.68,
@@ -20,7 +20,7 @@ local Config = {
     },
     SafeZones = {},
     Movement = {
-        Enabled = true,
+        Enabled = false,
         MinWait = 8,
         MaxWait = 17,
         MinDuration = 2.8,
@@ -34,7 +34,7 @@ local Config = {
     },
     Interaction = {
         Enabled = true,
-        DragEnabled = true,
+        DragEnabled = false,
         DragThreshold = 8,
         ReturnAfterDrag = false
     },
