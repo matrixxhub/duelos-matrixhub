@@ -121,6 +121,19 @@ function CharacterRenderer.new(config)
         ZIndex = 3
     }, self.Root)
 
+    if type(config.HairImage) == "string" and config.HairImage ~= "" then
+        self.HairLayer = create("ImageLabel", {
+            Name = "HairLayer",
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.fromScale(0.5, 0.5),
+            Size = UDim2.fromScale(1, 1),
+            BackgroundTransparency = 1,
+            Image = config.HairImage,
+            ScaleType = Enum.ScaleType.Fit,
+            ZIndex = 4
+        }, self.Root)
+    end
+
     self.Ring = create("UIStroke", {
         Color = config.Accent,
         Transparency = 0.78,
@@ -174,6 +187,12 @@ function CharacterRenderer:SetExpression(state)
         self.Character.Image = image
     end
     self.Status.Text = string.upper(self.Config.Name .. "  •  " .. tostring(state))
+end
+
+function CharacterRenderer:SetHairTilt(angle)
+    if self.HairLayer and self.HairLayer.Parent then
+        self.HairLayer.Rotation = math.clamp(tonumber(angle) or 0, -12, 12)
+    end
 end
 
 function CharacterRenderer:SetVisible(visible)
