@@ -47,10 +47,14 @@ El cargador descarga los módulos de esta rama y los ejecuta sin requerir que ex
 local MikaMascot = loadstring(game:HttpGet("https://raw.githubusercontent.com/matrixxhub/duelos-matrixhub/feature/mika-interactive-mascot-2026-12-20/Mika/ExecutorLoader.lua"))()
 ```
 
-El cargador devuelve la instancia creada. Para cerrarla y liberar sus conexiones:
+Los archivos principales `matrixhub` y `matrixhub_final.lua` de esta rama ya llaman al cargador automáticamente cuando termina la pantalla de inicio. También puedes ejecutar el cargador por separado para probar Mika.
+
+La instancia queda disponible en `MATRIXHUB_MIKA` dentro del entorno del executor. Puedes ocultarla, mostrarla o destruirla:
 
 ```lua
-MikaMascot:Destroy()
+MATRIXHUB_MIKA:SetVisible(false)
+MATRIXHUB_MIKA:SetVisible(true)
+MATRIXHUB_MIKA:Destroy()
 ```
 
 El cargador utiliza `loadstring` y `game:HttpGet`, por lo que esta ruta es para el executor de MatrixHub. En Roblox Studio utiliza la instalación mediante ModuleScripts.
@@ -71,7 +75,7 @@ La función debe devolver una cadena. Si devuelve otra cosa o falla, Mika utiliz
 
 El campo `Image`, el campo opcional `HairImage` y las entradas de `ExpressionImages` requieren IDs de imágenes publicados en Roblox. `HairImage` debe ser una capa PNG transparente que contenga solo cabello y accesorios; Mika la inclina suavemente durante el arrastre. La ilustración conceptual no se convierte automáticamente en un asset de Roblox. Sube la ilustración desde Creator Dashboard y coloca el ID resultante en `Config.lua` o en la configuración de `Mika.new`.
 
-Para expresiones faciales reales, prepara una imagen por estado y configura. También puedes cambiar imágenes después de iniciar con `mascot:SetImage(id)` y `mascot:SetExpressionImage("happy", id)`. Estados recomendados:
+Para expresiones faciales reales, prepara una imagen por estado y configúrala en `ExpressionImages`. También puedes cambiar imágenes después de iniciar con `mascot:SetImage(id)` y `mascot:SetExpressionImage("happy", id)`. Estados recomendados:
 
 - `idle`
 - `blink`
