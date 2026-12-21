@@ -6004,99 +6004,185 @@ local hitboxEnabled = false
 local hitboxInvisible = false
 local hitboxSize = 3.5
 local hitboxColor = Color3.fromRGB(170, 0, 255)
+local hitboxOriginals = setmetatable({}, { __mode = "k" })
+local hitboxWorkerRunning = false
+local hitboxWorkerToken = 0
+local hitboxStepConnection = nil
+
+local function restaurarHitbox(part)
+    local original = hitboxOriginals[part]
+    if not original then
+        return
+    end
+    hitboxOriginals[part] = nil
+    if part and part.Parent then
+        pcall(function()
+            part.Size = original.Size
+            part.Transparency = original.Transparency
+            part.Color = original.Color
+            part.CanCollide = original.CanCollide
+            part.Massless = original.Massless
+        end)
+    end
+end
 
 local function limpiarHitboxes()
-    for _, targetPlayer in ipairs(Players:GetPlayers()) do
-        local character = targetPlayer.Character
-        if character then
-            local hitbox = character:FindFirstChild("MATRIXHUB_HITBOX")
-            if hitbox then hitbox:Destroy() end
-        end
+    for part in pairs(hitboxOriginals) do
+        restaurarHitbox(part)
     end
+end
+
+local function detenerHitboxWorker()
+    hitboxWorkerToken = hitboxWorkerToken + 1
+    hitboxWorkerRunning = false
+    if hitboxStepConnection then
+        pcall(function()
+            hitboxStepConnection:Disconnect()
+        end)
+        hitboxStepConnection = nil
+    end
+    limpiarHitboxes()
+end
+
+local function iniciarHitboxWorker()
+    if hitboxWorkerRunning or not hitboxEnabled then
+        return
+    end
+
+    hitboxWorkerToken = hitboxWorkerToken + 1
+    local workerToken = hitboxWorkerToken
+    hitboxWorkerRunning = true
+
+    if hitboxStepConnection then
+        pcall(function()
+            hitboxStepConnection:Disconnect()
+        end)
+        hitboxStepConnection = nil
+    end
+
+    hitboxStepConnection = RunService.Stepped:Connect(function()
+        for part in pairs(hitboxOriginals) do
+            if part.Parent and part.CanCollide then
+                pcall(function()
+                    part.CanCollide = false
+                end)
+            end
+        end
+    end)
+
+    task.spawn(function()
+        while hitboxEnabled and workerToken == hitboxWorkerToken do
+            task.wait(0.2)
+
+            if not hitboxEnabled or workerToken ~= hitboxWorkerToken then
+                break
+            end
+
+            if not IsInMatchStrict() then
+                limpiarHitboxes()
+                continue
+            end
+
+            local targetSize = Vector3.new(hitboxSize, hitboxSize, hitboxSize)
+            local targetTransparency = hitboxInvisible and 1 or 0.6
+
+            for _, targetPlayer in ipairs(Players:GetPlayers()) do
+                if targetPlayer ~= player then
+                    local character = targetPlayer.Character
+                    local rootPart = character and character:FindFirstChild("HumanoidRootPart")
+                    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+
+                    if rootPart and humanoid and humanoid.Health > 0 and isEnemy(targetPlayer) then
+                        if not hitboxOriginals[rootPart] then
+                            hitboxOriginals[rootPart] = {
+                                Size = rootPart.Size,
+                                Transparency = rootPart.Transparency,
+                                Color = rootPart.Color,
+                                CanCollide = rootPart.CanCollide,
+                                Massless = rootPart.Massless
+                            }
+                        end
+
+                        pcall(function()
+                            if rootPart.Size ~= targetSize then
+                                rootPart.Size = targetSize
+                            end
+                            if rootPart.Transparency ~= targetTransparency then
+                                rootPart.Transparency = targetTransparency
+                            end
+                            if rootPart.Color ~= hitboxColor then
+                                rootPart.Color = hitboxColor
+                            end
+                            if rootPart.CanCollide then
+                                rootPart.CanCollide = false
+                            end
+                        end)
+                    elseif rootPart then
+                        restaurarHitbox(rootPart)
+                    end
+                end
+            end
+
+            for part in pairs(hitboxOriginals) do
+                if not part.Parent then
+                    hitboxOriginals[part] = nil
+                end
+            end
+        end
+
+        if workerToken == hitboxWorkerToken then
+            hitboxWorkerRunning = false
+            if hitboxStepConnection then
+                pcall(function()
+                    hitboxStepConnection:Disconnect()
+                end)
+                hitboxStepConnection = nil
+            end
+            limpiarHitboxes()
+        end
+    end)
 end
 
 AutoKills:Toggle({
     Title = "HITBOX [VISIBLE]",
     Value = false,
     Callback = function(Value)
-        hitboxEnabled = Value
-        if not Value then limpiarHitboxes() end
+        hitboxEnabled = Value == true
+        if hitboxEnabled then
+            iniciarHitboxWorker()
+        else
+            detenerHitboxWorker()
+        end
     end
 })
 
 AutoKills:Toggle({
     Title = "HITBOX [INVISIBLE]",
     Value = false,
-    Callback = function(Value) hitboxInvisible = Value end
+    Callback = function(Value)
+        hitboxInvisible = Value == true
+    end
 })
 
 AutoKills:Slider({
     Title = "TAMAÑO",
     Step = 0.5,
-    Value = { Min = 1.0, Max = 40.0, Default = 5.0 },
-    Callback = function(v) hitboxSize = v end
+    Value = { Min = 1.0, Max = 28.0, Default = 3.5 },
+    Callback = function(v)
+        hitboxSize = tonumber(v) or 3.5
+    end
 })
 
 AutoKills:Colorpicker({
     Title = "COLOR DE LA HITBOX",
     Default = Color3.fromRGB(170, 0, 255),
-    Callback = function(c) hitboxColor = c end
-})
-
-task.spawn(function()
-    while task.wait(0.2) do
-        if not hitboxEnabled then continue end
-        if not IsInMatchStrict() then
-            limpiarHitboxes()
-            continue
-        end
-        local tamanoObjetivo = Vector3.new(hitboxSize, hitboxSize, hitboxSize)
-        local transObjetivo = hitboxInvisible and 1 or 0.6
-        for _, targetPlayer in ipairs(Players:GetPlayers()) do
-            if targetPlayer ~= player and isEnemy(targetPlayer) then
-                local character = targetPlayer.Character
-                if character then
-                    local rootPart = character:FindFirstChild("HumanoidRootPart")
-                    local humanoid = character:FindFirstChildOfClass("Humanoid")
-                    if rootPart and humanoid and humanoid.Health > 0 then
-                        local hitbox = character:FindFirstChild("MATRIXHUB_HITBOX")
-                        if not hitbox then
-                            hitbox = Instance.new("Part")
-                            hitbox.Name = "MATRIXHUB_HITBOX"
-                            hitbox.Size = tamanoObjetivo
-                            hitbox.Transparency = transObjetivo
-                            hitbox.Color = hitboxColor
-                            hitbox.CanCollide = false
-                            hitbox.Massless = true
-                            hitbox.CanQuery = true
-                            hitbox.CFrame = rootPart.CFrame
-                            hitbox.Parent = character
-                            local weld = Instance.new("WeldConstraint")
-                            weld.Part0 = rootPart
-                            weld.Part1 = hitbox
-                            weld.Parent = hitbox
-                        else
-                            if hitbox.Size ~= tamanoObjetivo then hitbox.Size = tamanoObjetivo end
-                            if hitbox.Transparency ~= transObjetivo then hitbox.Transparency = transObjetivo end
-                            if hitbox.Color ~= hitboxColor then hitbox.Color = hitboxColor end
-                            if not hitbox.CanQuery then hitbox.CanQuery = true end
-                        end
-                    else
-                        local hitbox = character:FindFirstChild("MATRIXHUB_HITBOX")
-                        if hitbox then hitbox:Destroy() end
-                    end
-                end
-            else
-                local char = targetPlayer.Character
-                if char then
-                    local hb = char:FindFirstChild("MATRIXHUB_HITBOX")
-                    if hb then hb:Destroy() end
-                end
-            end
+    Callback = function(c)
+        if typeof(c) == "Color3" then
+            hitboxColor = c
         end
     end
-end)
- 
+})
+
 -- SATURACIÓN VISUAL: postprocesado local; no modifica assets del juego.
 if not Lighting:FindFirstChild("MATRIXHUB_LOCAL_COLOR_CORRECTION") then
     Instance.new("ColorCorrectionEffect", Lighting).Name = "MATRIXHUB_LOCAL_COLOR_CORRECTION"
